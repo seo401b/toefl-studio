@@ -10,6 +10,7 @@ const deep = "gpt-6.3-astra",
   coach = "gpt-6.2-sol",
   quick = "gpt-6.1-terra";
 export const routes = {
+  speakingSet: [quick, 2000],
   sentence: [quick, 2000],
   variation: [quick, 1000],
   talk: [quick, 1200],

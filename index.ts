@@ -1,3 +1,4 @@
+import { gradeVoice } from "./voice.mjs";
 import { routes, reserve, cost, backupModel } from "./routes.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { schemas } from "./schema.ts";
@@ -68,6 +69,8 @@ Deno.serve(async (req) => {
       return reply({ ready: !!key, budget: await budget(0) });
     if (!key)
       return reply({ error: "Supabase에 OPENAI_API_KEY 등록 필요" }, 503);
+    if (action === "voice")
+      return await gradeVoice(data, key, db, budget, reply);
     const input = JSON.stringify(data);
     if (!Object.hasOwn(routes, action) || !input || input.length > 24000)
       return reply({ error: "입력 길이나 요청을 확인하세요" }, 400);

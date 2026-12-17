@@ -1,3 +1,4 @@
+import Speaking from "./Speaking.tsx";
 import { Notebook, NoteLink, Usage } from "./Notebook.tsx";
 import React, { useState as use, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -320,7 +321,12 @@ function Studio({ sync, ready }) {
               {[
                 ["drill", "문장 회상", "8개 표현으로 시작", BookOpen],
                 ["exam", "실전 Writing", "이메일 7분 · 토론 10분", Clock3],
-                ["speaking", "인터뷰 연습", "45초 답변 · 녹음", AudioLines],
+                [
+                  "speaking",
+                  "Speaking 실전",
+                  "따라 말하기 · 인터뷰",
+                  AudioLines,
+                ],
               ].map(([k, t, d, I]: any) => (
                 <button className="panel" key={k} onClick={() => go(k)}>
                   <i>
@@ -402,9 +408,9 @@ function Studio({ sync, ready }) {
                   : "미연결 · 기본 문제와 자가 비교 가능"}
               </p>
               <p>
-                AI 기능을 쓰면 문제와 입력한 답안이 OpenAI에 전송됩니다. 녹음은
-                현재 화면에서만 재생되며 받아쓰기는 브라우저 음성 서비스를
-                사용합니다.
+                AI 기능을 쓰면 문제와 답안이 OpenAI에 전송됩니다. 실전 음성 채점
+                시 녹음도 전송됩니다. 녹음은 현재 화면에서만 재생되며 받아쓰기는
+                브라우저 음성 서비스를 사용합니다.
               </p>
               <button onClick={() => backup()}>전체 백업</button>{" "}
               <button onClick={() => backup(true)}>충돌 사본</button>{" "}
@@ -431,6 +437,8 @@ function Studio({ sync, ready }) {
               </button>
             </section>
           </>
+        ) : page === "speaking" ? (
+          <Speaking ready={ready} go={go} key={version} />
         ) : (
           <iframe
             key={version}

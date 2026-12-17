@@ -21,7 +21,7 @@ export function Usage() {
   const l = state.lastUsage;
   return (
     <section>
-      <h3>AI 모델과 사용액</h3>
+      <h3>AI 모델과 사용액</h3><div className="row route">Speaking 녹음 채점<b>gpt-audio-1.5</b></div>
       {budget && (
         <>
           <div className="row">
@@ -37,7 +37,7 @@ export function Usage() {
       </p>
       {[
         ["문장 첨삭 · 짧은 문제 생성", "sentence"],
-        ["실전 첨삭 · 논리 · 말하기 · 보완 문제", "writing"],
+        ["실전 영작 · 논리 · 발화문 · 보완 문제", "writing"],
         ["직접 요청한 심층 분석", "diagnose"],
       ].map(([name, k]) => (
         <div key={k} className="row route">
@@ -45,7 +45,7 @@ export function Usage() {
           <b>{routes[k][0]}</b>
         </div>
       ))}
-      <p>모델 접근이 제한되면 GPT-5.4 또는 mini로 전환합니다.</p>
+      <p>텍스트 모델 접근이 제한되면 GPT-5.4 또는 mini로 전환합니다.</p>
       {l && (
         <span>
           최근 호출 · {l.model} {l.bill != null && usd(l.bill)}

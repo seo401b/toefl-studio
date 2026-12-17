@@ -556,3 +556,63 @@ hr {
     display: block;
   }
 }
+
+.oral .panel.active {
+  border-color: #2564db;
+  box-shadow: inset 0 0 0 1px #2564db;
+}
+.oral .actions {
+  margin: 14px 0;
+}
+.oral audio {
+  display: block;
+  width: 100%;
+  margin: 16px 0;
+}
+.oral .booth {
+  text-align: center;
+  padding: 65px 6%;
+}
+.booth h1 {
+  color: #145dda;
+  margin: 60px auto;
+  font-size: 34px;
+}
+.wave {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  background: #f4f8ff;
+  border-radius: 12px;
+  padding: 4px;
+}
+.wave div {
+  flex: 1;
+  background: #4284fa;
+  margin: 0 0.04%;
+}
+.oralmsg {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 18px;
+  background: #102d57;
+  color: white;
+  padding: 16px 24px;
+  min-width: 260px;
+  border-radius: 12px;
+  z-index: 5;
+}
+@media (max-width: 680px) {
+  .oral .grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .oral .panel i {
+    float: left;
+    margin-right: 15px;
+  }
+  .oral .panel h3 {
+    margin: 4px;
+  }
+}

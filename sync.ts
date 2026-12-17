@@ -117,7 +117,14 @@ export async function ask(action: string, data: any = {}) {
   if (r.data.budget) budget = r.data.budget;
   if (r.data.model)
     save("lastUsage", { action, model: r.data.model, bill: r.data.bill });
-  const event = capture(action, data, r.data.result);
+  const event =
+    action === "voice"
+      ? capture(
+          "speech",
+          { question: data.question, answer: r.data.result.transcript },
+          r.data.result,
+        )
+      : capture(action, data, r.data.result);
   if (event?.items.length && !state.notebook?.some((x) => x.id === event.id))
     save("notebook", [event, ...(state.notebook || [])].slice(0, 800));
   return r.data;

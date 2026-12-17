@@ -80,3 +80,10 @@ schemas.diagnose = obj({
   summary: S,
   insights: arr(obj({ patterns: arr(S), cause: S, evidence: S, next: S })),
 });
+
+schemas.speakingSet = obj({
+  place: S,
+  topic: S,
+  repeat: arr(S),
+  interview: arr(S),
+});
