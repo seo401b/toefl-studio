@@ -344,7 +344,6 @@ export function Notebook({ ready, go }) {
                       </small>
                       <p>{t.instruction}</p>
                       <p className="point">{t.material}</p>
-                      <p>확인할 점 · {t.criterion}</p>
                       {t.fields.map((f, i) => (
                         <label key={i}>
                           {f.prompt}
@@ -403,6 +402,7 @@ export function Notebook({ ready, go }) {
                       {(res || p.revealed) && (
                         <>
                           <h4>예시와 해설</h4>
+                          <p>채점 기준 · {t.criterion}</p>
                           {t.fields.map((x, i) => (
                             <p key={i} className="en">
                               {x.sample}
