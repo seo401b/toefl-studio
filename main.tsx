@@ -1,3 +1,4 @@
+import WritingExam from "./WritingExam";
 import { Home, Trends } from "./Dashboard";
 import { order, notePages } from "./progress.mjs";
 import Listening from "./Listening";
@@ -407,6 +408,8 @@ function Studio({ sync, ready }) {
               </button>
             </section>
           </>
+        ) : page === "exam" && exam === null ? (
+          <WritingExam go={go} ready={ready} />
         ) : page === "speaking" ? (
           <Speaking ready={ready} go={go} key={version} />
         ) : (

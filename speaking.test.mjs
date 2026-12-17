@@ -57,3 +57,9 @@ const r = await gradeVoice(
 );
 assert.equal(r.result.score, 4);
 console.log("Speaking set, WAV, scoring and cost checks passed");
+
+for (const set of sets)
+  assert.deepEqual(
+    questions(set, "mini").map((x) => x.type),
+    ["repeat", "repeat", "repeat", "interview", "interview"],
+  );

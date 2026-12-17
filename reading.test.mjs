@@ -117,3 +117,58 @@ assert.equal(
   readNotes([...saved.readingHistory, ...saved.readingHistory]).length,
   17,
 );
+
+import { passageId } from "./progress.mjs";
+import { focusWord } from "./readbank.mjs";
+import { listenBank, listenIds } from "./listenbank.mjs";
+import { refill, needed } from "./refill.mjs";
+const freshOnly = additional.slice(-22);
+const stock = {
+  readSeen: [...bank.flat(), ...additional.slice(0, -22)].map(passageId),
+};
+for (let round = 0; round < 2; round++) {
+  const full = available(stock).full;
+  assert.equal(full.flatMap(items).length, 50);
+  stock.readSeen.push(...full.map(passageId));
+}
+assert.equal(available(stock).pool.length, 0);
+for (const p of [...bank.flat(), ...additional]) {
+  assert.ok(valid(p), p.title);
+  for (const q of p.questions || [])
+    if (q.prompt.includes("“")) {
+      const range = focusWord(p, q);
+      assert.ok(range, q.prompt);
+      assert.equal(
+        p.text.slice(...range).toLowerCase(),
+        q.prompt.split("“")[1].split("”")[0].toLowerCase(),
+      );
+    }
+}
+const mock = {
+  readSeen: stock.readSeen.filter((x) => !freshOnly.map(passageId).includes(x)),
+};
+const pool = available(mock).full;
+mock.readSeen.push(
+  ...pool.map(passageId),
+  passageId(available(mock).groups[0][2]),
+);
+assert.deepEqual(needed(mock), [1, 0, 0]);
+let calls = 0;
+const save = (k, v) => (mock[k] = v);
+const fake = async () => {
+  calls++;
+  return { result: { ...bank[0][0], text: bank[0][0].text + " Extra words." } };
+};
+await Promise.all([refill(mock, save, fake), refill(mock, save, fake)]);
+assert.equal(calls, 1);
+assert.deepEqual(needed(mock), [0, 0, 0]);
+const all = listenIds("full");
+assert.equal(new Set(all).size, 47);
+assert.equal(listenIds("mini").length, 12);
+for (const [track, q, opts, k, reason] of listenBank) {
+  assert.equal(new Set(opts).size, 4);
+  assert.ok(opts[k] && q && reason);
+}
+console.log(
+  "Two unseen forms, term highlighting, replenishment, listening tests OK",
+);

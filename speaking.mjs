@@ -71,7 +71,15 @@ export function questions(s, mode) {
       limit: 45,
       number: i + 1,
     })),
-  ].filter((q) => mode === "all" || mode === q.type);
+  ].filter(
+    (q) =>
+      mode === "all" ||
+      mode === q.type ||
+      (mode === "mini" &&
+        (q.type === "repeat"
+          ? [1, 4, 7].includes(q.number)
+          : [1, 4].includes(q.number))),
+  );
 }
 export function wav(samples) {
   const bytes = new Uint8Array(44 + samples.length * 2),

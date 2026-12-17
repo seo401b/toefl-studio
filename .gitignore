@@ -7,3 +7,5 @@ source/server.py
 test-results/
 .local*
 source/data.js
+
+.voicegen/

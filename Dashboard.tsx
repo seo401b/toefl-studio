@@ -36,7 +36,7 @@ export function Home({ go, open, q, level, due }) {
     ).length;
   const actions = [
     "독해 훈련",
-    "듣기 미니 훈련",
+    "듣기 실전·미니",
     "실전 Writing",
     "Speaking 실전",
   ];
@@ -136,9 +136,9 @@ export function Home({ go, open, q, level, due }) {
                     state.readDraft
                       ? "이어 풀기 가능"
                       : "새 지문 " + available(state).pool.length + "개",
-                    "대화 · 공지 · 강의",
-                    "이메일 · 토론",
-                    "따라 말하기 · 인터뷰",
+                    "실전 29분 · 미니 8분",
+                    "실전 23분 · 미니 10분",
+                    "실전 11문항 · 미니 5문항",
                   ][i]
                 }
               </p>

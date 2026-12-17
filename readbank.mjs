@@ -312,3 +312,326 @@ One approach is to illuminate an exhibit only when a visitor is nearby. A sensor
     ],
   ),
 );
+
+export function focusWord(p, q) {
+  const term =
+    q.prompt.match(/[“"‘']([^”"’']{1,65})[”"’']/)?.[1] ??
+    q.prompt.match(/(?:the word|the phrase)\s+([a-z-]+)/i)?.[1];
+  if (!term) return null;
+  const lower = p.text.toLowerCase(),
+    needle = term.trim().toLowerCase();
+  if (!needle) return null;
+  let best = -1,
+    dist = Infinity;
+  for (
+    let start = 0;
+    (start = lower.indexOf(needle, start)) !== -1;
+    start += needle.length
+  ) {
+    if (
+      /[a-z]/i.test(lower[start - 1] || "") ||
+      /[a-z]/i.test(lower[start + needle.length] || "")
+    )
+      continue;
+    const gap = Math.abs(start - p.text.indexOf(q.quote));
+    if (gap < dist) {
+      best = start;
+      dist = gap;
+    }
+  }
+  return best < 0 ? null : [best, best + needle.length];
+}
+
+additional.push(
+  words(
+    "How dunes move",
+    "Sand dunes can travel slowly across a desert. When the wind blows over loose sand, it lifts small grains from the ground and carries them up the gentle slope of the dune. At the crest, wind speed drops and grains fall down the steeper side. Each grain travels only a short distance, but the combined effect of many such movements gradually shifts the entire dune. Plants can slow this process by holding sand in place.",
+    "wind 앞 정관사|단수 주어 wind의 동사|모래의 느슨한 상태|wind를 받는 대명사|작은 크기를 뜻하는 형용사|출발점을 나타내는 전치사|지면을 뜻하는 명사|lifts와 병렬인 단수 동사|위쪽을 나타내는 전치사|완만한 경사를 나타내는 형용사",
+  ),
+  words(
+    "Ice on lakes",
+    "Lakes usually freeze from the surface downward. During cold nights the water near the surface loses heat and becomes cooler than the water below it. As the temperature falls, the upper layer eventually freezes. Ice is less dense than liquid water, so the new layer stays on top. It also limits further heat loss. This allows fish and other organisms to survive beneath the ice through much of the winter.",
+    "추운 밤을 수식하는 형용사|water 앞 정관사|표면 가까이를 뜻하는 전치사|수면을 뜻하는 명사|열을 뜻하는 명사|단수 주어 water에 맞춘 동사|비교급과 연결되는 접속사|비교 대상인 물|표면의 물을 가리키는 대명사|temperature를 한정하는 관사",
+  ),
+  words(
+    "Why writers revise",
+    "Early drafts rarely capture every part of an argument. Skilled writers often read their work aloud because they can hear problems that are difficult to notice on the page. An awkward transition, for instance, may become obvious when a reader pauses unexpectedly. Hearing the passage also helps a writer decide whether a sentence contains too many separate ideas. In some cases, dividing that sentence into two shorter ones makes the argument clearer.",
+    "글을 쓰는 사람들의 복수형|주어 writers의 현재형 동사|자신의 글을 뜻하는 명사|이유를 이끄는 접속사|가능을 나타내는 조동사|발견하는 문제들의 복수형|선행사 problems에 맞는 복수 동사|형용사 difficult 뒤의 부정사 표지|종이 위를 뜻하는 전치사|글이 적힌 면을 가리키는 명사",
+  ),
+  words(
+    "Exploring the ocean floor",
+    "Detailed maps of the ocean floor depend on sound. Research ships send short pulses of sound toward the bottom and record the time each signal takes to return. Since sound travels at a known speed under specific conditions, scientists can estimate the depth of the water. Repeating this measurement along many paths reveals underwater mountains and valleys. Changes in water temperature must be considered because they can affect the speed of sound.",
+    "연구선의 복수형|음파 길이를 나타내는 형용사|pulses와 sound를 연결|바닥을 향하는 방향|해저를 뜻하는 명사|send와 병렬인 동사|기록하는 시간|each 뒤 단수 명사|takes 뒤의 부정사 표지|원인을 설명하는 접속사",
+  ),
+  read(
+    1,
+    "Read an email.",
+    `Subject: Return of submitted artwork
+
+Dear exhibitors,
+
+The student exhibition closes this Thursday. Please pick up your work between noon and four on Friday. We have to clear the gallery that afternoon, so anything left at four will be moved to the art office in Building C. Large framed pieces are an exception. They will remain in the gallery until the movers arrive Monday morning.
+
+Bring your exhibition receipt. If you have lost it, a student ID is also acceptable.
+
+Lena Park
+Gallery Assistant`,
+    [
+      "예외 조건|Where will a large framed painting most likely be on Saturday?|In Building C/In the gallery/At the owner's home/In the moving truck|1|They will remain in the gallery until the movers arrive Monday morning.|금요일 이동 규칙에서 대형 액자 작품은 제외됩니다.",
+      "지시어|What does “it” refer to?|A student ID/The exhibition/A receipt/A painting|2|Bring your exhibition receipt. If you have lost it|분실했을 때 학생증으로 대신하는 것은 수령증입니다.",
+    ],
+  ),
+  read(
+    1,
+    "Read a text exchange.",
+    `May 8
+
+Rosa 11:12   The community center wants our estimate by noon. Have you priced the refreshments?
+Ben 11:14   Yes, but the bakery needs a final head count before it can give us a discount. I used the regular price for now.
+Rosa 11:15   That's fine. I'd rather ask for a little extra money than run short.
+Ben 11:17   I'll send you the file now. Can you forward it? My phone doesn't have the center's address.
+Rosa 11:18   Sure. I'll copy you on the email.`,
+    [
+      "추론|Why does Rosa accept Ben's estimate?|She expects fewer guests./The bakery refused a discount./The event is canceled./She wants to avoid underestimating costs.|3|I'd rather ask for a little extra money than run short.|예산이 모자라기보다 여유 있게 신청하겠다는 의미입니다.",
+      "세부 정보|What will Rosa do next?|Send the estimate to the center/Count the guests/Contact a second bakery/Change the regular price|0|Can you forward it?|Ben이 주소가 없어 전달을 요청하고 Rosa가 수락했습니다.",
+    ],
+  ),
+  read(
+    1,
+    "Read a schedule update.",
+    `Westside Fitness • Pool maintenance
+
+From March 3 through March 7, the indoor pool will open at noon rather than at six in the morning. Evening hours will not change. Anyone enrolled in a morning swimming class may attend the corresponding session at our Hill Street branch at no extra cost. This offer does not extend to individual practice.
+
+Members who prefer to wait may request a credit for missed classes. Requests must reach the front desk by March 10.`,
+    [
+      "글의 목적|Why was this update issued?|To advertise a swimming competition/To introduce a new membership fee/To explain temporary changes to pool access/To close the Hill Street branch|2|the indoor pool will open at noon rather than at six in the morning|정비 기간 동안 운영 시간과 수업 대처 방법을 공지합니다.",
+      "지시어|What does “This offer” refer to?|Free admission for guests/A free alternative class at another branch/Extra individual practice time/A permanent membership upgrade|1|may attend the corresponding session at our Hill Street branch at no extra cost|앞 문장의 무료 대체 수업을 가리킵니다.",
+    ],
+  ),
+  read(
+    1,
+    "Read a review.",
+    `★★★★★　Harbor Bike Tours
+Reviewed by N. Willis
+
+I was worried about the hills, but our guide chose a route that followed the waterfront almost the entire way. We stopped frequently to hear stories about the old warehouses. The tour includes a snack, though I would bring water if I went again. The only drinking fountain on the route was out of service. Book an early departure if you want photographs of the market before the crowds arrive.`,
+    [
+      "세부 정보|What did the reviewer appreciate about the route?|It avoided most hills./It passed several fountains./It included a boat ride./It ended at a hotel.|0|our guide chose a route that followed the waterfront almost the entire way|첫 문장의 걱정을 but 뒤의 해안 경로가 해소합니다.",
+      "추론|Who would benefit most from an early start?|A visitor who wants a longer route/A visitor who needs to rent a bike/A visitor looking for free snacks/A visitor who wants pictures with few people|3|before the crowds arrive|사람들이 몰리기 전이라 한적한 시장을 찍을 수 있습니다.",
+    ],
+  ),
+  read(
+    1,
+    "Read an email.",
+    `Subject: Research placement
+
+Hello Tori,
+
+Thank you for applying to help with our survey of neighborhood parks. All field positions have been filled. However, we could use someone to enter the information that field workers collect. This work can be done from home after a brief training session in our office. The hours are flexible, but each week's entries must be complete by Thursday evening.
+
+Please let me know by tomorrow if you would like me to reserve a place for you in training.
+
+Jerome`,
+    [
+      "글의 목적|Why is Jerome writing?|To reschedule a park visit/To ask Tori to train new staff/To offer Tori a different role/To report survey results|2|we could use someone to enter the information that field workers collect|현장 업무는 마감됐지만 자료 입력을 제안합니다.",
+      "예외 조건|Which task requires Tori to visit the office?|Entering survey data/Completing training/Sending a reply/Preparing weekly reports|1|after a brief training session in our office|입력은 재택이지만 교육만 사무실에서 진행됩니다.",
+    ],
+  ),
+  read(
+    1,
+    "Read a notice.",
+    `Mailroom • Package pickup
+
+A delivery alert from a shipping company does not mean your package is ready for pickup. Our staff must scan each item and assign it a shelf number. Wait for a second message from the mailroom before coming downstairs. Please show the code in that message at the counter.
+
+Packages not collected within five business days are transferred to central storage. A small handling fee applies there, except when the delay is due to a documented illness.`,
+    [
+      "세부 정보|When should residents go to the counter?|When a seller confirms an order/After receiving the mailroom message/When the truck arrives/After five business days|1|Wait for a second message from the mailroom before coming downstairs.|배송 회사의 알림과 우편실 수령 가능 메시지를 구분합니다.",
+      "지시어|What place does “there” refer to?|A delivery truck/A shipping company/The counter/Central storage|3|transferred to central storage|미수령 물품이 이동한 중앙 보관소가 수수료 부과 장소입니다.",
+    ],
+  ),
+  read(
+    1,
+    "Read an online listing.",
+    `Used folding table • $35
+
+The top has a few paint marks, but both legs lock securely. The table folds flat and fits in a small car. I can deliver within three miles of campus for an additional five dollars, provided you take it before Saturday. After that, my car will be in the shop. If you can pick it up yourself, I can hold it until Wednesday with a ten-dollar deposit. The deposit goes toward the purchase price.`,
+    [
+      "세부 정보|How much would a buyer pay in total for delivery two miles from campus on Friday?|35 dollars/45 dollars/40 dollars/50 dollars|2|for an additional five dollars|토요일 전 배송 조건이 충족되므로 가격 35달러에 5달러를 더합니다.",
+      "문맥 어휘|The word “hold” is closest in meaning to|reserve/carry/repair/fold|0|I can hold it until Wednesday with a ten-dollar deposit|계약금을 내면 수요일까지 다른 사람에게 팔지 않고 예약해 둔다는 뜻입니다.",
+    ],
+  ),
+  read(
+    1,
+    "Read a message exchange.",
+    `Ari 2:30   Our poster is too wide for the boards at the conference. The printer can shrink it, but that would make the labels hard to read.
+June 2:32   What if we take out the map on the right and put a link to it below the title?
+Ari 2:33   That would save just enough space. Do you still have the original file?
+June 2:35   Yes. I'll upload the map now. Can you get the revised poster to the printer by four?
+Ari 2:36   Absolutely.`,
+    [
+      "추론|Why does June suggest a link?|To reduce the poster's width without shrinking the labels/To avoid paying for printing/To locate the conference building/To make a second poster|0|take out the map on the right and put a link to it below the title|지도를 링크로 대체하면 본문의 크기를 유지하면서 폭을 줄일 수 있습니다.",
+      "세부 정보|What will Ari do?|Replace the conference boards/Upload the map/Send the updated poster to the printer/Change the printing deadline|2|Can you get the revised poster to the printer by four?|June의 요청에 Ari가 Absolutely라고 답합니다.",
+    ],
+  ),
+  read(
+    1,
+    "Read a campus newsletter.",
+    `Green Week • Repair Café
+
+Don't throw away a broken desk lamp or a torn backpack just yet. On Tuesday, volunteer repairers will show you how to fix small household items in the engineering courtyard. We provide basic tools and instruction at no charge. If an item needs a replacement part, you will need to purchase it yourself.
+
+Appointments are recommended. Walk-in visitors may be accommodated if a registered participant fails to appear within ten minutes of the scheduled time.`,
+    [
+      "세부 정보|What must visitors pay for themselves?|Instruction/Use of basic tools/An appointment/A new part|3|If an item needs a replacement part, you will need to purchase it yourself.|기본 공구와 지도는 무료지만 부품은 별도입니다.",
+      "문맥 어휘|The word “accommodated” is closest in meaning to|housed/served/charged/invited|1|Walk-in visitors may be accommodated if a registered participant fails to appear|예약자가 나타나지 않을 때 현장 방문자를 받아 줄 수 있다는 뜻입니다.",
+    ],
+  ),
+  read(
+    1,
+    "Read an email.",
+    `Subject: Orientation materials
+
+Dear volunteers,
+
+The file I sent yesterday lists last year's meeting rooms. Please discard the first page and use the attached map instead. The remaining pages are accurate, including the emergency contact list. If you have already printed the packet, you can pick up a copy of the new map at the welcome desk on Monday.
+
+Team leaders should arrive fifteen minutes early to help direct visitors to the correct rooms.
+
+Thank you,
+Alison`,
+    [
+      "글의 목적|Why did Alison send this email?|To change the emergency numbers/To correct part of a document/To cancel orientation/To recruit more team leaders|1|Please discard the first page and use the attached map instead.|첫 페이지의 방 정보만 수정합니다.",
+      "세부 정보|What are team leaders expected to do?|Print the entire packet/Update contact details/Design a new map/Help visitors find their rooms|3|help direct visitors to the correct rooms|일찍 와야 하는 목적을 나타내는 to help 뒤가 근거입니다.",
+    ],
+  ),
+  read(
+    2,
+    "The Value of a Missing Page",
+    `When historians study early printed books, a damaged copy can sometimes be more informative than a perfect one. A missing illustration, for example, may indicate that a reader valued the image enough to remove it and display it separately. A dark stain near a recipe may suggest that a book was actually used in a kitchen rather than simply stored on a shelf.
+
+Such marks are difficult to interpret in isolation. A page may have been lost during a repair, and a stain might have appeared centuries after publication. Researchers therefore examine several copies of the same edition. If the same illustration is absent from many otherwise complete copies, accidental damage becomes a less convincing explanation. Even then, another possibility remains. The printer may have run out of illustrations before all the books were assembled.
+
+To investigate this possibility, scholars look at the binding. An illustration removed by a reader may leave a narrow strip of paper near the center of the book. If no trace of the page survives and the stitching is undisturbed, the image may never have been inserted. Physical evidence thus helps researchers distinguish decisions made by readers from decisions made during production.`,
+    [
+      "주제|What does the passage mainly discuss?|The cost of printing recipes/How readers repaired books/The use of physical clues to interpret a book's history/Why printing methods improved|2|Physical evidence thus helps researchers distinguish decisions made by readers from decisions made during production.|독자의 사용 흔적과 제작 과정의 차이를 물리적 단서로 추론합니다.",
+      "추론|Why might a historian value a stained recipe page?|It may reveal how a book was used./It identifies the printer./It proves the recipe was successful./It shows when the book was printed.|0|a book was actually used in a kitchen|얼룩은 실제 사용 가능성을 보여 주지만 조리의 성공 여부까지 증명하지는 않습니다.",
+      "문맥 어휘|The phrase “in isolation” is closest in meaning to|without permission/during repairs/after publication/without other evidence|3|Researchers therefore examine several copies of the same edition.|여러 권을 비교한다는 다음 내용을 통해 다른 증거 없이 해석하는 상황임을 알 수 있습니다.",
+      "세부 정보|What production problem might explain repeated omissions?|Broken shelves/A shortage of illustrations/A change in paper color/A delay in binding repairs|1|The printer may have run out of illustrations|run out of는 재고가 떨어졌다는 뜻입니다.",
+      "지시어|What does “this possibility” refer to?|A book was used for cooking./The stain was added later./A picture was omitted during production./A reader repaired a damaged cover.|2|The printer may have run out of illustrations before all the books were assembled.|바로 앞에서 추가한 제작 중 그림 누락 가능성을 받습니다.",
+    ],
+  ),
+  read(
+    2,
+    "How Reefs Modify Waves",
+    `Coastal communities sometimes rely on offshore reefs to reduce wave damage. As a wave travels from deep water toward the shallow top of a reef, its lower portion begins to slow down. The upper portion continues forward and the wave may break, losing part of its energy before it reaches the beach.
+
+The depth of the water above the reef influences how much protection it provides. At high tide, smaller waves may pass over a reef without breaking. The shape of the reef also matters. A broad, rough surface creates friction as water moves across it. A smooth surface at the same depth may allow more energy to reach the shore.
+
+These differences complicate efforts to restore damaged reefs. A project that increases the area occupied by living coral may benefit fish but offer little additional protection if the new coral grows far below the surface. Engineers and biologists therefore sometimes measure waves on both sides of a restored section. By comparing the incoming waves with those that continue toward land, they can estimate how much energy is lost. Repeating these measurements at several stages of the tide gives a more useful picture than a single observation on a calm afternoon.`,
+    [
+      "주제|What is the passage mainly about?|Factors affecting the protection reefs provide/How fish locate coral/The origin of ocean tides/Why all beaches are shrinking|0|The depth of the water above the reef influences how much protection it provides.|수심, 지형과 파랑의 관계를 살핀 글입니다.",
+      "세부 정보|What happens to the lower part of a wave near a shallow reef?|It becomes warmer./It moves faster./It slows down./It changes direction completely.|2|its lower portion begins to slow down|upper portion과 lower portion을 구분합니다.",
+      "문맥 어휘|The word “broad” is closest in meaning to|deep/narrow/uneven/wide|3|A broad, rough surface creates friction|표면의 너비를 나타내며 표면의 거친 정도는 rough가 설명합니다.",
+      "추론|Why might new coral fail to reduce wave damage?|It attracts too many fish./It is too deep to cause waves to break./It raises sea level./It is measured at low tide.|1|if the new coral grows far below the surface|깊은 곳에서는 파도가 부서지지 않고 지나갈 수 있습니다.",
+      "글의 목적|Why take measurements on both sides of a reef?|To measure the energy lost across it/To count fish species/To determine the age of coral/To measure beach width|0|they can estimate how much energy is lost|통과 전후를 비교해 에너지 감소량을 구합니다.",
+    ],
+  ),
+  read(
+    2,
+    "Learning to Read a Map",
+    `A young child may recognize a building in a photograph but fail to identify it on a map. Photographs usually preserve many visible features of objects. Maps, in contrast, replace those features with symbols and often present a view from directly above. Understanding a map requires the reader to connect this unfamiliar view with the world experienced at ground level.
+
+One way to introduce this connection is to have children build a model of their classroom. They can first view the model from the side, where the arrangement of familiar objects is easy to recognize. They then look down on the model and draw the shapes they see. A rectangular tabletop becomes a simple outline. Moving a chair in the model and updating the drawing helps demonstrate that positions on paper correspond to positions in a space.
+
+A second challenge arises when the paper is turned around. A desk that appears on the left side of a drawing may now be on the right. Some teachers ask students to rotate the drawing until its doorway lines up with the real door. This strategy reduces the need to imagine a rotation and allows students to concentrate on the relationships among objects.`,
+    [
+      "주제|What is the primary focus of the passage?|The history of classroom furniture/The benefits of photography/The cost of school materials/How children learn to relate maps to real spaces|3|Understanding a map requires the reader to connect this unfamiliar view with the world experienced at ground level.|지도와 실제 공간의 대응을 익히는 방법입니다.",
+      "지시어|What does “those features” refer to?|Printed labels/Visible characteristics of objects/Measurements of distance/Children's drawings|1|Photographs usually preserve many visible features of objects.|앞 문장에서 사진에 보존되는 외형적 특징을 받습니다.",
+      "세부 정보|What do children do after viewing the model from the side?|Measure the door/Remove the tables/Draw what they see from above/Photograph the outside of the school|2|They then look down on the model and draw the shapes they see.|then이 다음 단계를 알려 줍니다.",
+      "문맥 어휘|The word “correspond” is closest in meaning to|match/move/object/respond verbally|0|positions on paper correspond to positions in a space|종이 위의 위치와 실제 위치가 대응한다는 의미입니다.",
+      "추론|Why align the drawing with the real door?|To make the drawing larger/To simplify mental rotation/To correct the scale/To distinguish colors|1|reduces the need to imagine a rotation|종이를 직접 돌리면 머릿속으로 회전할 필요가 줄어듭니다.",
+    ],
+  ),
+  read(
+    2,
+    "Trade at Seasonal Markets",
+    `Before permanent shops became common in some rural regions, merchants often traveled between settlements according to a fixed calendar. One village might hold a market on the first day of a cycle, another on the second, and a third on the fourth. The missing day was not necessarily a sign of weak demand. It could reflect the time needed to cross a mountain pass or travel along a rough road.
+
+A coordinated schedule offered advantages to both sellers and buyers. By visiting several villages, a specialist could reach enough customers to earn a living even if no single village could support a permanent shop. For residents, the regular arrival of merchants reduced the uncertainty involved in traveling to buy particular goods.
+
+Market days also served purposes unrelated to trade. People from surrounding farms exchanged news, arranged work, and met relatives. In some places, these activities helped a market survive the arrival of permanent shops. Although residents could buy household supplies on any day, they continued to visit on the traditional market day. Counting only the goods sold at stalls would therefore underestimate the importance of the gathering to the community.`,
+    [
+      "주제|What is the main idea?|Mountain roads were too unsafe for trade./Scheduled markets met both economic and social needs./Specialist shops eliminated markets immediately./Villagers preferred goods from distant cities.|1|Market days also served purposes unrelated to trade.|also가 상업적 기능에 사회적 기능을 더합니다.",
+      "추론|What might a gap in the market calendar suggest?|Merchants needed time to travel./Customers had no money./All goods had been sold./Shops were open every day.|0|the time needed to cross a mountain pass|수요 감소 외에 이동 시간이 원인일 수 있습니다.",
+      "문맥 어휘|The word “support” is closest in meaning to|recommend/carry/repair/sustain financially|3|a specialist could reach enough customers to earn a living|고객 수와 수입을 통해 경제적으로 유지한다는 뜻을 파악합니다.",
+      "세부 정보|What did residents do in addition to buying goods?|Build new roads/Print calendars/Arrange work/Move shops|2|exchanged news, arranged work, and met relatives|병렬 나열에서 직접 확인됩니다.",
+      "글의 목적|Why does the author mention counting goods at stalls?|To describe a tax system/To illustrate the limits of a sales measure/To calculate travel costs/To argue that prices were high|1|Counting only the goods sold at stalls would therefore underestimate the importance|판매량에는 만남과 정보 교환의 가치가 포함되지 않습니다.",
+    ],
+  ),
+  read(
+    2,
+    "The Price of a Long Migration",
+    `Some migratory birds make long flights without stopping to feed. Before departure, they store energy in the form of fat. Fat is particularly useful because a small amount of it contains considerable energy. Carrying extra fuel, however, has a cost. A heavier bird must use more energy to stay in the air, and it may be less able to escape a predator during takeoff.
+
+The ideal amount of fuel therefore depends partly on the route. Where feeding sites are abundant and reliable, a bird may benefit from carrying a relatively light load and stopping frequently. Before crossing a large body of water, the same bird may accumulate substantially more fat. The extra weight is a disadvantage during flight, but running out of fuel far from land presents a much greater risk.
+
+Weather can alter these calculations. A strong wind from behind reduces the time required to cover a given distance. Birds that wait for such conditions may complete a crossing with smaller reserves. Waiting is not always possible, however. If food at the departure site becomes scarce, a bird may lose energy while it waits for favorable winds.`,
+    [
+      "주제|What is the passage mainly about?|How birds learn new songs/Why all birds avoid water/Factors influencing the fuel birds carry/The origin of bird predators|2|The ideal amount of fuel therefore depends partly on the route.|경로와 날씨에 따라 적절한 에너지 비축량이 달라집니다.",
+      "세부 정보|What disadvantage is associated with added fat?|It can make escape more difficult./It prevents birds from storing energy./It damages feathers./It makes food harder to locate.|0|less able to escape a predator during takeoff|무거워지면 이륙할 때 포식자를 피하기 어려울 수 있습니다.",
+      "문맥 어휘|The word “accumulate” is closest in meaning to|avoid/measure/break down/build up|3|the same bird may accumulate substantially more fat|바다를 건너기 전 지방을 더 많이 축적합니다.",
+      "지시어|What does “such conditions” refer to?|Frequent stops/Wind blowing from behind/Food shortages/A longer route|1|A strong wind from behind reduces the time required|비행 시간을 줄여 주는 뒤쪽 바람입니다.",
+      "추론|When could waiting for a helpful wind be costly?|When food is running low/When feeding sites are close/When the route is familiar/When the bird has already arrived|0|a bird may lose energy while it waits for favorable winds|먹이가 부족하다면 기다리는 동안 비축량을 잃습니다.",
+    ],
+  ),
+  read(
+    2,
+    "Why Some Caves Preserve Pollen",
+    `Pollen grains have outer walls that can survive long after the plants that produced them have disappeared. By identifying pollen in layers of sediment, researchers can investigate changes in vegetation. Lakes are common sources of such evidence, but caves can provide useful records in dry regions where lakes are scarce.
+
+Interpreting a cave record requires attention to how pollen entered the cave. Wind may carry grains from widely distributed plants through an open entrance. Insects, in contrast, may bring in pollen from just a few kinds of flowers. Animals that use dry grasses to build nests can introduce large quantities of pollen from a small patch of ground. A sudden increase in grass pollen might therefore indicate a new nest rather than a change in the regional climate.
+
+To assess these possibilities, researchers collect modern samples from the floor near the entrance and from chambers farther inside. They also examine the plants currently growing outside. If samples near the entrance resemble the surrounding vegetation more closely than samples near nests do, researchers have a reason to favor the entrance deposits when reconstructing past landscapes. Even so, they must consider whether the shape of the entrance has changed over time.`,
+    [
+      "주제|What is the author primarily concerned with?|How caves form in dry environments/Which flowers insects prefer/Why animals abandon nests/How scientists interpret pollen found in caves|3|Interpreting a cave record requires attention to how pollen entered the cave.|핵심은 동굴 꽃가루의 유입 경로와 기록 해석입니다.",
+      "세부 정보|Why can caves be useful in dry regions?|Lakes may be uncommon./All pollen is carried by water./Caves contain no animals./Plants grow faster underground.|0|dry regions where lakes are scarce|호수 자료가 부족한 환경에서 동굴이 대안입니다.",
+      "추론|What might an increase in grass pollen represent?|A larger lake/A change in nesting activity/A lack of wind/The disappearance of insects|1|a new nest rather than a change in the regional climate|둥지 재료가 국지적으로 꽃가루를 증가시킬 수 있습니다.",
+      "문맥 어휘|The word “resemble” is closest in meaning to|replace/cover/be similar to/come before|2|resemble the surrounding vegetation more closely|동굴 시료와 주변 식생의 유사성을 비교합니다.",
+      "글의 목적|Why do researchers examine plants outside the cave?|To select seeds for planting/To estimate cave temperature/To date individual nests/To check how well cave samples reflect local vegetation|3|They also examine the plants currently growing outside.|현대의 실제 식생과 대조해 시료의 대표성을 판단합니다.",
+    ],
+  ),
+  read(
+    2,
+    "Testing a New Bus Route",
+    `A transport agency that wants to improve access to a hospital might introduce an express bus. After several months, officials could count the passengers using the new service. A high number might seem to demonstrate success. Yet many of these passengers may have switched from an existing bus that follows a similar route. If the purpose was to attract people who previously drove, the number of express bus passengers alone would be an inadequate measure.
+
+One alternative is to ask riders how they made the journey before the service began. A survey can reveal whether the new bus has replaced car trips. It can also identify people who previously avoided visiting the hospital because the journey was difficult. These passengers represent an improvement in access even though their use of the bus has not reduced car traffic.
+
+A further issue is the timing of the evaluation. People may need several weeks to discover the service and change their routines. On the other hand, an introductory period of free travel may temporarily increase demand. Comparing travel patterns both before and after regular fares take effect can help officials distinguish a lasting change from a short response to a special offer.`,
+    [
+      "주제|What does the passage explain?|How to design a hospital building/Why a new bus service needs several measures of success/How to calculate the cost of a car/Why fares should always be eliminated|1|the number of express bus passengers alone would be an inadequate measure|탑승 인원뿐 아니라 이전 교통수단, 접근성과 관찰 시점도 중요합니다.",
+      "지시어|Who are “these passengers” in the first paragraph?|People riding the new express bus/Hospital employees only/People who always drive/Passengers waiting at a railway station|0|the passengers using the new service|첫 문단이라는 위치 단서에 주의하세요. 신규 노선 이용자들입니다.",
+      "문맥 어휘|The word “inadequate” is closest in meaning to|expensive/precise/immediate/insufficient|3|the number of express bus passengers alone would be an inadequate measure|단일 지표만으로 충분하지 않다는 뜻입니다.",
+      "추론|Which person illustrates better access without a reduction in driving?|A former driver who now takes the bus/A passenger who switches buses/A person who now makes a previously avoided trip/A driver who continues to drive|2|people who previously avoided visiting the hospital|기존에 방문을 못 했으므로 이용 기회가 늘어도 자동차 이동량은 줄지 않습니다.",
+      "세부 정보|What could produce a temporary rise in ridership?|An initial period without fares/Reduced hospital hours/A change in the hospital location/A survey of drivers|0|an introductory period of free travel may temporarily increase demand|한시적인 무료 승차가 수요를 일시적으로 높일 수 있습니다.",
+    ],
+  ),
+  read(
+    2,
+    "The Acoustics of Small Theaters",
+    `A listener in a theater hears sound that travels directly from the stage as well as sound reflected from walls and ceilings. When a reflection reaches the listener shortly after the direct sound, the two may be perceived as a single, stronger sound. Later reflections can be troublesome, especially during spoken performances. A syllable that remains audible for too long may interfere with the next one.
+
+Designers can shorten the duration of reflected sound by adding materials that absorb sound energy. Heavy curtains are often used for this purpose. Covering every surface with absorbent material, however, may make a room feel acoustically lifeless. Musicians sometimes prefer a setting in which notes blend slightly rather than stopping abruptly.
+
+A theater used for both lectures and musical performances must accommodate these different preferences. Some small theaters have movable panels with a hard surface on one side and an absorbent surface on the other. Staff can turn the panels to expose the appropriate side. They may also adjust the room differently for a rehearsal and a public performance, because the audience itself absorbs sound. A setting chosen in an empty room may therefore produce unexpected results once the seats are occupied.`,
+    [
+      "주제|What is the main purpose of the passage?|To trace the history of theater curtains/To compare ticket prices/To explain how theaters manage sound reflections/To describe how musicians learn notes|2|A theater used for both lectures and musical performances must accommodate these different preferences.|소리의 반사가 공연에 미치는 영향과 조절 방법이 핵심입니다.",
+      "세부 정보|Why can late reflections cause problems during a lecture?|They reduce the size of the stage./They may mask the next syllable./They damage the ceiling./They make the speaker talk faster.|1|A syllable that remains audible for too long may interfere with the next one.|이전 소리가 오래 남으면 다음 음절을 방해합니다.",
+      "지시어|What does “this purpose” refer to?|Reducing the duration of reflected sound/Increasing the number of seats/Separating performers/Blocking light from the stage|0|shorten the duration of reflected sound|커튼을 쓰는 목적을 앞 문장의 동사구에서 찾습니다.",
+      "문맥 어휘|The word “abruptly” is closest in meaning to|quietly/repeatedly/gradually/suddenly|3|notes blend slightly rather than stopping abruptly|소리가 섞이는 현상과 대조되는 갑작스러운 중단입니다.",
+      "추론|Why might a room require changes when spectators arrive?|The theater becomes larger./The stage moves forward./People absorb some of the sound./Panels can no longer be moved.|2|the audience itself absorbs sound|관객이 들어오면 흡음량이 달라집니다.",
+    ],
+  ),
+);

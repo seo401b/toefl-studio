@@ -328,3 +328,12 @@
     gap: 4px;
   }
 }
+
+.rd mark.targetWord {
+  background: #ffeb93;
+  color: #132e50;
+  font-weight: 750;
+  border-bottom: 2px solid #c87910;
+  border-radius: 4px;
+  padding: 1px 3px;
+}

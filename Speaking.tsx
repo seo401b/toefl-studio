@@ -4,7 +4,8 @@ import { ask, save, state } from "./sync";
 import { talk } from "./bridge";
 import { Mic, Headphones, AudioLines } from "lucide-react";
 const modes = {
-  all: "전체 모의시험",
+  all: "실전 시험",
+  mini: "미니 시험",
   repeat: "Listen and Repeat",
   interview: "Take an Interview",
 };
@@ -302,7 +303,7 @@ export default function Speaking({ ready, go }) {
       {page === "setup" && (
         <>
           <h1>Speaking 실전 시험</h1>
-          <div className="grid">
+          <div className="grid launchers">
             {Object.entries(modes).map(([k, v], i) => (
               <button
                 key={k}
@@ -310,13 +311,16 @@ export default function Speaking({ ready, go }) {
                 className={"panel " + (mode === k ? "active" : "")}
                 onClick={() => select(k)}
               >
-                <i>{i === 1 ? <Headphones /> : <Mic />}</i>
+                <i>{i === 2 ? <Headphones /> : <Mic />}</i>
                 <h3>{v}</h3>
                 <span>
                   {
-                    ["11문항 · 약 8분", "7문항 · 각 8~12초", "4문항 · 각 45초"][
-                      i
-                    ]
+                    [
+                      "11문항 · 약 8분",
+                      "5문항 · 약 3분",
+                      "7문항 · 각 8~12초",
+                      "4문항 · 각 45초",
+                    ][i]
                   }
                 </span>
               </button>

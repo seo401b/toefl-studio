@@ -1,3 +1,5 @@
+import { refill, needed } from "./refill.mjs";
+import { focusWord } from "./readbank.mjs";
 import {
   readNotes,
   available,
@@ -144,21 +146,34 @@ function Words({ p, values, change, done, n, select }) {
 }
 function Choice({ p, n, select, values, change, done, children }) {
   const q = items(p)[n],
-    at = p.text.indexOf(q.quote);
+    at = p.text.indexOf(q.quote),
+    target = focusWord(p, q);
+  const spans = [
+    ...new Set([
+      0,
+      p.text.length,
+      ...(done ? [at, at + q.quote.length] : []),
+      ...(target || []),
+    ]),
+  ].sort((a, b) => a - b);
   return (
     <div className="rdsplit">
       <div>
         <h2>{p.title}</h2>
         <div className="rdtext">
-          {done ? (
-            <>
-              {p.text.slice(0, at)}
-              <mark>{q.quote}</mark>
-              {p.text.slice(at + q.quote.length)}
-            </>
-          ) : (
-            p.text
-          )}
+          {spans.slice(1).map((end, i) => {
+            const start = spans[i],
+              text = p.text.slice(start, end);
+            if (target && start === target[0])
+              return (
+                <mark key={start} className="targetWord">
+                  {text}
+                </mark>
+              );
+            if (done && start >= at && start < at + q.quote.length)
+              return <mark key={start}>{text}</mark>;
+            return text;
+          })}
         </div>
       </div>
       <div>
@@ -224,7 +239,7 @@ export default function Reading({ ready, notes = false, go }) {
   const active = !!run && !run.at;
   const { groups, pool, mini, full } = React.useMemo(
     () => available(state),
-    [run?.at, busy],
+    [run?.at, busy, state.readExtra],
   );
   const resumeDraft = () => {
     const r = resume(state[slot], Date.now());
@@ -324,36 +339,31 @@ export default function Reading({ ready, notes = false, go }) {
     if (next) start([next]);
     else {
       set(null);
-      error("새 지문을 모두 풀었습니다. AI 새 지문으로 훈련을 이어가세요.");
+      error(
+        "새 지문을 모두 풀었습니다. AI 연결 시 부족한 지문을 자동으로 보충합니다.",
+      );
     }
   }
-  async function generate(kind) {
-    wait(kind);
-    error("");
-    try {
-      const extra = state.readExtra || [];
-      const { result } = await ask("readingTask", {
-        kind,
-        avoid: [...bank.flat(), ...additional, ...extra]
-          .filter((p) => p.kind === kind)
-          .map((p) => p.text.slice(0, 70)),
+  useEffect(() => {
+    if (notes || !ready || active) return;
+    let alive = true;
+    const topUp = () => {
+      if (!needed(state).some(Boolean)) return;
+      wait(1);
+      refill(state, save, ask).finally(() => {
+        if (alive) {
+          wait(-1);
+          error(state.readSupply?.message || "");
+        }
       });
-      const p = { ...result, kind };
-      if (
-        !valid(p) ||
-        seenIds(state).includes(passageId(p)) ||
-        pool.some((x) => passageId(x) === passageId(p))
-      )
-        throw Error(
-          "문항 구성이나 정답 근거를 확인할 수 없어 저장하지 않았어요.",
-        );
-      save("readExtra", [p, ...extra].slice(0, 12));
-    } catch (e) {
-      error(e.message);
-    } finally {
-      wait(-1);
-    }
-  }
+    };
+    topUp();
+    const timer = setInterval(topUp, 60000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [ready, active, notes]);
   if (!run && state[slot])
     return (
       <section>
@@ -406,7 +416,11 @@ export default function Reading({ ready, notes = false, go }) {
             </div>
           </div>
           <p>
-            완료한 지문은 자동 제외합니다.{" "}
+            새 지문으로 실전{" "}
+            {Math.min(
+              ...groups.map((g, i) => Math.floor(g.length / [2, 5, 4][i])),
+            )}
+            회 가능 · 완료한 지문은 자동 제외합니다.{" "}
             {!full &&
               "30분 실전에는 새 지문이 단어 2개, 생활 5개, 학술 4개 필요합니다."}{" "}
             {!mini && "미니 실전에는 유형별로 새 지문이 하나씩 필요합니다."}
@@ -440,21 +454,18 @@ export default function Reading({ ready, notes = false, go }) {
                   >
                     연습 시작
                   </button>
-                  <button
-                    disabled={!ready || busy !== -1}
-                    onClick={() => generate(i)}
-                  >
-                    {busy === i ? "생성 중…" : "AI 새 지문"}
-                  </button>
                 </div>
               </div>
             ))}
           </div>
           <p>
             {ready
-              ? "AI 새 지문 생성 시 기존 AI 예산을 사용합니다."
+              ? "30분 실전 한 회분이 부족해지면 기존 AI 예산 안에서 자동 보충합니다."
               : "AI 미연결 · 기본 세트는 바로 풀 수 있어요."}
           </p>
+          {busy !== -1 && (
+            <p role="status">새 지문을 자동으로 준비 중입니다…</p>
+          )}
           {err && <p role="alert">{err}</p>}
         </section>
       </>
