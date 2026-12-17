@@ -1,0 +1,54 @@
+import base from './book.json'
+const contexts=[
+'The career center is running a communication workshop next week. Seats are limited, and students must show a confirmation message at the door. You submitted the online form two days ago. The registration period ends tomorrow, so submitting another form might create a duplicate booking.',
+'Your first seminar meets on Monday. Your professor has already posted a reading assignment, and the relevant chapters are available only in the print edition you ordered last week. You opened the delivery today and kept both the receipt and the packaging.',
+'Students can now book study rooms online instead of lining up at the front desk. You have tried the service several times during exam week. On two occasions, every room appeared booked even though several remained empty. The library is collecting comments before next term.',
+'Professor Lee assigned you a presentation slot for Thursday. An important appointment that you have been waiting several weeks for has just been scheduled at the same time. Your classmates will use the presentations to prepare for a test, so the timing matters.',
+'Your classmates are preparing for a demanding final exam that combines calculations with short explanations. Several students have asked for a chance to practice together outside class. Jamie missed the last session and would like to know how to participate.',
+'Our university is deciding whether to move some popular courses online next semester. The online sections would cover the same material and use the same exams. However, students would have fewer opportunities to meet face to face. Think about which students would benefit most and what they might lose.',
+'Some instructors ask students to leave their phones in bags for the entire class. Others regularly ask students to look up information or vote in live polls. Our college is considering a common policy. How should instructors balance the benefits of quick access to information with the need for sustained attention?',
+'Our faculty is reviewing a proposal that would require every undergraduate to spend one semester working in a field related to their major. The work would count toward a degree, but employers could decide whether to pay interns. Consider whether a single rule would serve students with different schedules and career goals.',
+'In our urban planning class we have studied a city whose population is growing rapidly. Most jobs are downtown, while many workers live in distant neighborhoods. Widening roads has provided only temporary relief. The city has enough funding to introduce one new policy this year. How should it use its resources?',
+'The city council wants residents to feel more connected to one another. Its budget could pay for one annual festival in the city center or a series of small gatherings in local neighborhoods. As you weigh the options, consider how participation might translate into lasting relationships.'
+]
+const views=[
+['People with evening shifts or family responsibilities can review a recorded lecture when they have time. A friend of mine would have had to drop a required course if she had been expected to attend every morning.','Students can ask follow-up questions immediately and get to know classmates. In my biology course, conversations after class helped me find a study partner and work through concepts that I had misunderstood.'],
+['In my language class, we can check unfamiliar terms before we lose track of the conversation. Looking up a difficult word takes a few seconds, and it allows everyone to keep participating in the discussion.','Even a silent screen can catch the attention of the person sitting next to it. Last week I found myself following a classmate’s video instead of listening to the instructor explain an assignment.'],
+['Many students have never worked in a professional setting. A supervised project gives them a chance to practice meeting deadlines and to learn whether their chosen career actually suits them before they graduate.','I work at a restaurant to pay rent, and the shifts overlap with standard office hours. Giving up those shifts for an unpaid position could force someone like me to postpone graduation.'],
+['I would take the bus to work if I could count on it arriving on time. Shorter waits and reliable connections would make leaving the car at home a realistic option for families in the suburbs.','A fee during peak hours would encourage people to share rides or travel at less crowded times. The city could then use the revenue to make alternative forms of transportation more affordable for commuters.'],
+['A citywide festival draws people from neighborhoods that rarely interact. Shared experiences such as watching a local band or cheering for a team give strangers something to talk about even after the event is over.','At our neighborhood dinner I met a family from my street and offered to help with their garden. I doubt we would have noticed each other in a crowd of several thousand people.']
+]
+const notes=[
+'인사 1 워크숍 담당자님께|목적 8 워크숍 등록 문제로 연락드립니다.|등록 동기 5 의사소통 능력을 키우고 진로에 필요한 실무 경험을 얻고 싶었습니다.|문제 2 이틀 전 신청서를 냈지만 확인 메일이 오지 않았습니다.|확인한 조치 3 스팸함에서도 워크숍 메일을 찾지 못했습니다.|확인 요청 6 등록이 정상 처리됐는지 알려 주시겠어요?|추가 요청 7 준비할 수 있도록 확인 메일을 보내 주시면 감사하겠습니다.|감사 3 도와주셔서 감사합니다.|맺음말 1 안부를 전하며|서명 0 Alex',
+'인사 1 서점 담당자님께|목적 8 지난주 주문한 교재 문제로 문의드립니다.|손상 묘사 1 도착 당시 여러 장이 찢어졌고 표지도 손상됐습니다.|기한 5 월요일에 시작하는 강의에 교재가 필요합니다.|영향 1 읽기 과제가 이미 나와 교재가 없으면 뒤처질까 걱정됩니다.|교환 요청 5 월요일 전에 새 책으로 교환할 수 있을까요?|대안 5 교환이 어렵다면 다른 방안을 제안해 주세요.|감사 3 도움에 감사드립니다.|맺음말 1 안부를 전하며|서명 0 Alex',
+'인사 1 도서관장님께|목적 8 새 도서관 예약 시스템에 대한 의견을 전합니다.|장점 5 방문 전에 빈 스터디룸을 확인할 수 있어 좋습니다.|효과 3 시간이 많이 절약됩니다.|어려움 4 예약을 잊어 다른 학생들이 필요한 방이 빈 채로 남습니다.|제안 3 예약 30분 전 자동 알림을 제안합니다.|보완책 6 10분 동안 입실하지 않으면 방을 다시 개방해도 좋겠습니다.|기대 효과 3 더 많은 학생이 공간을 이용할 수 있습니다.|감사 4 제안을 검토해 주셔서 감사합니다.|맺음말 1 안부를 전하며|서명 0 Alex',
+'인사 1 이 교수님께|사과 6 목요일에 발표할 수 없게 되어 죄송합니다.|사유 3 같은 시간에 갑자기 진료가 잡혔고 변경할 수 없었습니다.|준비 상황 3 슬라이드를 완성하고 연습도 했습니다.|대체 일정 5 금요일 수업 중 발표해도 될까요?|차선책 5 금요일이 어려우시면 월요일 오후도 가능합니다.|대안 4 원래 기한까지 녹화본을 내도 됩니다.|마무리 3 불편을 드려 죄송하고 이해해 주셔서 감사합니다.|맺음말 1 안부를 전하며|서명 0 Alex',
+'인사 1 제이미 안녕|초대 목적 5 기말 전 스터디를 만들 예정인데 너도 초대하고 싶어.|이유 3 함께 공부하면 약점을 찾고 어려운 주제를 이해하는 데 도움이 돼.|운영 일정 4 매주 화요일 오후 도서관에서 만날 계획이야.|진행 방식 5 문제를 풀고 번갈아 답을 설명할 거야.|참여 방법 4 수업 중 생긴 질문도 가져와도 돼.|초대 5 다음 주 화요일 오후 3시 첫 모임에 올래?|회신 요청 5 시간 괜찮은지 알려 줘.|기대 2 함께하면 좋겠다!|맺음말 0 그럼|서명 0 Alex',
+'주장 5 온라인 강의를 늘리자는 Alex에게 동의합니다.|추가 근거 5 온라인 강의는 경제적 부담을 줄여 줍니다.|구체화 5 대학생의 예산이 제한적이기 때문에 중요합니다.|사례 2 먼 곳에서 통학하는 학생은 교통비와 식비가 많이 듭니다.|작동 원리 6 온라인 강의로 지출을 줄이고 공부할 시간을 늘립니다.|결과 4 경제적 걱정을 덜고 학업에 집중할 수 있습니다.|반론 보완 4 상호작용도 중요하므로 협업 수업은 대면 토론을 병행합니다.',
+'양보와 주장 9 Alex의 의견을 이해하지만 수업 중 스마트폰을 제한해야 합니다.|근거 5 휴대폰이 수업 집중을 방해합니다.|구체화 3 학습 목적으로 써도 소셜 미디어 알림에 집중을 잃습니다.|사례 2 강의 중 메시지를 확인하다 중요한 설명을 놓칠 수 있습니다.|대안 4 교사는 특정 활동에서만 사용을 허용할 수 있습니다.|효과 4 계속 산만해지지 않고 필요한 정보에 접근합니다.|결론 3 합리적인 제한이 학습 환경을 개선합니다.',
+'주장 3 인턴십을 장려하되 일률적으로 의무화하지 말아야 합니다.|근거① 5 아르바이트생에게 재정적 어려움을 줍니다.|사례 2 무급 인턴십을 위해 유급 근무를 포기할 수 있습니다.|근거② 4 선택제라면 학업 목표에 맞는 경험을 선택할 수 있습니다.|구체화 5 연구 프로젝트나 독립 학습이 더 나은 학생도 있습니다.|대안 3 유급 인턴십과 관련 경력 인정을 제안합니다.|결론 4 재정적 압박 없이 실무 능력을 얻습니다.',
+'주장 5 대중교통 개선이 혼잡 완화에 효과적이라는 Alex에게 동의합니다.|문제 6 대중교통이 불편하거나 불규칙해 운전합니다.|해결책 6 버스 운행을 늘리고 주택가와 업무 지구를 연결합니다.|사례 2 한 시간 운전하던 통근자가 10분 간격 열차를 선택합니다.|작동 원리 4 시간을 아끼고 도로의 차량을 줄입니다.|장기 효과 5 대기 오염도 줄고 도시 접근성이 좋아집니다.',
+'주장 5 관계 형성에는 작은 지역 행사가 낫다는 Maria에게 동의합니다.|반론 대응 5 큰 행사는 신나지만 소음과 인파가 대화를 어렵게 합니다.|사례 2 작은 공연에서는 소리치지 않고 감상과 관심사를 나눕니다.|효과 3 더 깊은 관계를 맺을 수 있습니다.|추가 근거 5 소규모 행사는 참가자와 직접 소통해 운영도 쉽습니다.|결론 6 큰 행사만의 분위기는 있지만 친밀감 형성에는 작은 모임이 낫습니다.'
+]
+export const strategies={...base.groups,E6:'감사',E7:'불만·항의',D5:'비교 선택',D6:'조건부 동의',D7:'새로운 관점'}
+export const lessons=base.questions.map((q,i)=>{
+ const email=i<5
+ const hints=notes[i].split('|')
+ const rows=q.sample.split(/(?<=[.?!])\s+|\n+/).map((s,j)=>{
+ const [role,n,...ko]=hints[j].split(' '),words=s.split(' ')
+ return {role,ko:ko.join(' '),frame:words.slice(0,+n).join(' '),slot:words.slice(+n).join(' '),why:''}
+ })
+ return {...q,rows,prompt:email?contexts[i]+' '+q.prompt:'Professor • '+contexts[i]+' '+q.prompt.replace('Professor: ',''),points:q.points.map((p,k)=>email?p:p+' '+views[i-5][k])}
+})
+export const transfers=[
+['You applied for a place on a weekend field trip. Your classmates received their boarding details yesterday, but your inbox is empty. The bus leaves in two days. Write to the trip coordinator.','Explain why you want to participate.','Describe what happened after you applied.','Ask about your place and departure details.'],
+['You rented a camera from the university media center for a documentary due on Friday. During a test shoot you discovered that it could not save video. Write to the equipment manager.','Describe the fault.','Explain the deadline.','Request an exchange or another solution.'],
+['The cafeteria has introduced mobile ordering to reduce queues. You tried it during the lunch rush and noticed a problem at the collection counter. Write to the dining director.','Mention a benefit.','Describe the difficulty.','Suggest a change.'],
+['You agreed to lead a campus tour on Saturday, but your laboratory supervisor has scheduled a mandatory safety session that morning. Write to the volunteer coordinator.','Apologize.','Explain the conflict.','Propose a way to cover your shift.'],
+['You are starting a weekly English conversation circle for exchange students. Your classmate Sam wants more opportunities to speak English outside class. Write to Sam.','Explain the purpose.','Describe the format.','Invite Sam to a specific meeting.'],
+['Professor: Our university has funds to subsidize local bus passes for students. Would this be a worthwhile use of student fees?','Kai: It could reduce traffic around campus and improve air quality.','Jen: Students who walk may get little benefit from paying this fee.'],
+['Professor: Some schools now allow students to use translation apps during language lessons. Should teachers place limits on this practice?','Kai: Quick translations let beginners join conversations.','Jen: Learners may stop trying to recall words on their own.'],
+['Professor: Our college is considering requiring all graduates to complete a semester abroad. Should this experience be compulsory?','Kai: Living abroad develops independence.','Jen: Travel expenses may prevent some students from graduating.'],
+['Professor: Our city sends large quantities of edible food to landfills every day. How can local authorities most effectively reduce this waste?','Kai: Restaurants should be encouraged to donate unsold meals.','Jen: Families need advice on planning their shopping.'],
+['Professor: Students can attend one large career fair or several small meetings with employers. Which would better prepare them for job applications?','Kai: A fair offers more choices.','Jen: Small meetings allow people to ask detailed questions.']
+]

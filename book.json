@@ -1,0 +1,654 @@
+{
+  "cards": [
+    {
+      "id": "w01",
+      "group": "E1",
+      "title": "작성 목적",
+      "frame": "I am writing to **do A**.",
+      "cue": "수강 일정에 대해 문의하고자 이메일을 씁니다.",
+      "example": "I am writing to inquire about the course schedule.",
+      "transfer": "도서관 이용 시간에 대해 문의하고자 이메일을 씁니다.",
+      "answer": "I am writing to inquire about the library hours."
+    },
+    {
+      "id": "w02",
+      "group": "E1",
+      "title": "가능 여부 문의",
+      "frame": "Could you let me know whether **S + V**?",
+      "cue": "제 신청서가 승인되었는지 알려주시겠습니까?",
+      "example": "Could you let me know whether my application was approved?",
+      "transfer": "제 예약이 확정되었는지 알려주시겠습니까?",
+      "answer": "Could you let me know whether my reservation has been confirmed?"
+    },
+    {
+      "id": "w03",
+      "group": "E1",
+      "title": "이유 문의",
+      "frame": "Could you explain why **S + V**?",
+      "cue": "제 주문이 취소된 이유를 설명해 주시겠습니까?",
+      "example": "Could you explain why my order was canceled?",
+      "transfer": "제 지원서가 거절된 이유를 설명해 주시겠습니까?",
+      "answer": "Could you explain why my application was rejected?"
+    },
+    {
+      "id": "w04",
+      "group": "E1",
+      "title": "정중한 가능성 요청",
+      "frame": "Would it be possible to **do A**?",
+      "cue": "추가 비용 없이 방을 변경할 수 있을까요?",
+      "example": "Would it be possible to change my room without paying an additional fee?",
+      "transfer": "과제 제출 기한을 연장할 수 있을까요?",
+      "answer": "Would it be possible to extend the assignment deadline?"
+    },
+    {
+      "id": "w05",
+      "group": "E1",
+      "title": "정중한 요청",
+      "frame": "I would appreciate it if you could **do A**.",
+      "cue": "확인 이메일을 보내주시면 감사하겠습니다.",
+      "example": "I would appreciate it if you could send me a confirmation email.",
+      "transfer": "환불 절차를 설명해 주시면 감사하겠습니다.",
+      "answer": "I would appreciate it if you could explain the refund process."
+    },
+    {
+      "id": "w06",
+      "group": "E1",
+      "title": "기간 문의",
+      "frame": "Could you tell me how long **S + V**?",
+      "cue": "환불 절차가 얼마나 걸리는지 알려주시겠습니까?",
+      "example": "Could you tell me how long the refund process takes?",
+      "transfer": "수리하는 데 얼마나 걸릴지 알려주시겠습니까?",
+      "answer": "Could you tell me how long the repair will take?"
+    },
+    {
+      "id": "w07",
+      "group": "E2",
+      "title": "문제 제기",
+      "frame": "I am writing regarding an issue with **A**.",
+      "cue": "제 워크숍 등록 문제로 이메일을 씁니다.",
+      "example": "I am writing regarding an issue with my workshop registration.",
+      "transfer": "제 기숙사 예약 문제로 이메일을 씁니다.",
+      "answer": "I am writing regarding an issue with my dormitory reservation."
+    },
+    {
+      "id": "w08",
+      "group": "E2",
+      "title": "양보와 실패",
+      "frame": "Although I **did A**, I was unable to **do B**.",
+      "cue": "양식을 제출했지만 확인 이메일을 받지 못했습니다.",
+      "example": "Although I submitted the form, I was unable to receive a confirmation email.",
+      "transfer": "비밀번호를 재설정했지만 계정에 접속할 수 없었습니다.",
+      "answer": "Although I reset my password, I was unable to access my account."
+    },
+    {
+      "id": "w09",
+      "group": "E2",
+      "title": "시도했으나 미해결",
+      "frame": "I have already tried to **do A**, but the issue remains unresolved.",
+      "cue": "이미 기기를 재시작해 봤지만 문제가 해결되지 않았습니다.",
+      "example": "I have already tried to restart the device, but the issue remains unresolved.",
+      "transfer": "이미 고객 서비스에 연락해 봤지만 문제가 해결되지 않았습니다.",
+      "answer": "I have already tried to contact customer service, but the issue remains unresolved."
+    },
+    {
+      "id": "w10",
+      "group": "E2",
+      "title": "결과 설명",
+      "frame": "As a result, I was unable to **do A**.",
+      "cue": "그 결과 행사에 참석하지 못했습니다.",
+      "example": "As a result, I was unable to attend the event.",
+      "transfer": "그 결과 제시간에 과제를 제출하지 못했습니다.",
+      "answer": "As a result, I was unable to submit my assignment on time."
+    },
+    {
+      "id": "w11",
+      "group": "E2",
+      "title": "조건부 환불 요청",
+      "frame": "If the issue cannot be resolved, I would like to **do A**.",
+      "cue": "문제가 해결되지 않으면 전액 환불을 요청하고 싶습니다.",
+      "example": "If the issue cannot be resolved, I would like to request a full refund.",
+      "transfer": "문제가 해결되지 않으면 예약을 취소하고 싶습니다.",
+      "answer": "If the issue cannot be resolved, I would like to cancel my reservation."
+    },
+    {
+      "id": "w12",
+      "group": "D1",
+      "title": "동의 및 주장",
+      "frame": "I agree with **A** that **S + V**.",
+      "cue": "온라인 강의를 늘려야 한다는 Alex의 의견에 동의합니다.",
+      "example": "I agree with Alex that universities should offer more online courses.",
+      "transfer": "대중교통을 개선해야 한다는 Maria의 의견에 동의합니다.",
+      "answer": "I agree with Maria that cities should improve public transportation."
+    },
+    {
+      "id": "w13",
+      "group": "D1",
+      "title": "추가 근거",
+      "frame": "One additional reason is that **S + V**.",
+      "cue": "추가적인 이유는 온라인 강의가 통학 비용을 줄일 수 있다는 것입니다.",
+      "example": "One additional reason is that online courses can reduce commuting costs.",
+      "transfer": "추가적인 이유는 팀 활동이 의사소통 능력을 향상시킨다는 것입니다.",
+      "answer": "One additional reason is that group activities improve communication skills."
+    },
+    {
+      "id": "w14",
+      "group": "D1",
+      "title": "근거 심화",
+      "frame": "This is particularly important because **S + V**.",
+      "cue": "많은 대학생의 예산이 제한되어 있어 이는 특히 중요합니다.",
+      "example": "This is particularly important because many university students have limited budgets.",
+      "transfer": "많은 학생들이 아르바이트를 하므로 이는 특히 중요합니다.",
+      "answer": "This is particularly important because many students have part-time jobs."
+    },
+    {
+      "id": "w15",
+      "group": "D1",
+      "title": "사례 도입",
+      "frame": "For example, **S + V**.",
+      "cue": "예를 들어 캠퍼스에서 멀리 사는 학생은 통학에 많은 시간을 씁니다.",
+      "example": "For example, students who live far from campus spend a lot of time commuting.",
+      "transfer": "예를 들어 혼잡한 지역에 사는 사람들은 교통 체증을 자주 겪습니다.",
+      "answer": "For example, people who live in crowded areas often experience traffic jams."
+    },
+    {
+      "id": "w16",
+      "group": "D1",
+      "title": "결과",
+      "frame": "As a result, **S + V**.",
+      "cue": "그 결과 학생들은 학업에 더 집중할 수 있습니다.",
+      "example": "As a result, students can focus more on their studies.",
+      "transfer": "그 결과 직원들은 일을 더 효율적으로 끝낼 수 있습니다.",
+      "answer": "As a result, employees can complete their work more efficiently."
+    },
+    {
+      "id": "w17",
+      "group": "D2",
+      "title": "상대 의견 인정",
+      "frame": "While I understand **A's** point of view, I believe that **S + V**.",
+      "cue": "Alex의 관점은 이해하지만 스마트폰 사용을 제한해야 한다고 생각합니다.",
+      "example": "While I understand Alex's point of view, I believe that smartphone use should be limited.",
+      "transfer": "Maria의 관점은 이해하지만 대면 수업이 더 효과적이라고 생각합니다.",
+      "answer": "While I understand Maria's point of view, I believe that in-person classes are more effective."
+    },
+    {
+      "id": "w18",
+      "group": "D2",
+      "title": "핵심 이유",
+      "frame": "The main reason is that **S + V**.",
+      "cue": "가장 큰 이유는 알림이 학생들의 주의를 분산시키기 때문입니다.",
+      "example": "The main reason is that notifications distract students.",
+      "transfer": "가장 큰 이유는 실무 경험이 학생들의 자신감을 높이기 때문입니다.",
+      "answer": "The main reason is that practical experience helps students become more confident."
+    },
+    {
+      "id": "w19",
+      "group": "D2",
+      "title": "상황 설명",
+      "frame": "When **S + V**, **S + V**.",
+      "cue": "학생들이 알림을 받으면 집중력을 잃을 수 있습니다.",
+      "example": "When students receive notifications, they may lose focus.",
+      "transfer": "학생들이 함께 일할 때 서로에게서 배울 수 있습니다.",
+      "answer": "When students work together, they can learn from one another."
+    },
+    {
+      "id": "w20",
+      "group": "D2",
+      "title": "양보 후 주장",
+      "frame": "Although **S + V**, **S + V**.",
+      "cue": "스마트폰은 유용하지만 학생들의 주의를 분산시킬 수 있습니다.",
+      "example": "Although smartphones are useful, they can distract students.",
+      "transfer": "온라인 강의는 편리하지만 직접 상호작용할 기회가 더 적습니다.",
+      "answer": "Although online courses are convenient, they offer fewer opportunities for face-to-face interaction."
+    },
+    {
+      "id": "w21",
+      "group": "G",
+      "title": "help + 목적어 + 동사원형",
+      "frame": "**A** helps **B** **do C**.",
+      "cue": "온라인 교육은 학생들이 시간을 효율적으로 관리하도록 돕습니다.",
+      "example": "Online education helps students manage their time efficiently.",
+      "transfer": "독서는 학생들이 비판적 사고 능력을 기르도록 돕습니다.",
+      "answer": "Reading helps students develop critical thinking skills."
+    },
+    {
+      "id": "w22",
+      "group": "G",
+      "title": "allow + 목적어 + to",
+      "frame": "**A** allows **B** to **do C**.",
+      "cue": "온라인 교육은 학생들이 어디서든 공부할 수 있게 합니다.",
+      "example": "Online education allows students to study anywhere.",
+      "transfer": "유연한 근무 일정은 직원들이 가족과 더 많은 시간을 보낼 수 있게 합니다.",
+      "answer": "A flexible work schedule allows employees to spend more time with their families."
+    },
+    {
+      "id": "w23",
+      "group": "G",
+      "title": "make + 목적어 + 형용사",
+      "frame": "**A** makes **B** **adjective**.",
+      "cue": "규칙적인 운동은 나를 더 자신감 있게 만듭니다.",
+      "example": "Regular exercise makes me more confident.",
+      "transfer": "명확한 설명은 복잡한 주제를 이해하기 쉽게 만듭니다.",
+      "answer": "A clear explanation makes a complex topic easier to understand."
+    },
+    {
+      "id": "w24",
+      "group": "G",
+      "title": "make + 목적어 + 동사원형",
+      "frame": "**A** makes **B** **do C**.",
+      "cue": "규칙적인 운동은 내가 더 활기차게 느끼도록 합니다.",
+      "example": "Regular exercise makes me feel more energetic.",
+      "transfer": "큰 소음은 내가 불편하게 느끼도록 합니다.",
+      "answer": "Loud noise makes me feel uncomfortable."
+    },
+    {
+      "id": "w25",
+      "group": "G",
+      "title": "수단 by + V-ing",
+      "frame": "**S + V** by **doing A**.",
+      "cue": "나는 영어 팟캐스트를 들음으로써 듣기 능력을 향상시킵니다.",
+      "example": "I improve my listening skills by listening to English podcasts.",
+      "transfer": "학생들은 연습 문제를 풀면서 약점을 파악할 수 있습니다.",
+      "answer": "Students can identify their weaknesses by solving practice problems."
+    },
+    {
+      "id": "w26",
+      "group": "G",
+      "title": "without + V-ing",
+      "frame": "**S + V** without **doing A**.",
+      "cue": "학생들은 많은 돈을 쓰지 않고 공부할 수 있습니다.",
+      "example": "Students can study without spending much money.",
+      "transfer": "사람들은 집을 떠나지 않고 일할 수 있습니다.",
+      "answer": "People can work without leaving home."
+    },
+    {
+      "id": "w27",
+      "group": "G",
+      "title": "prevent + 목적어 + from",
+      "frame": "**A** prevents **B** from **doing C**.",
+      "cue": "소음은 학생들이 학업에 집중하지 못하게 합니다.",
+      "example": "Noise prevents students from concentrating on their studies.",
+      "transfer": "교통 체증은 사람들이 제시간에 도착하지 못하게 합니다.",
+      "answer": "Traffic jams prevent people from arriving on time."
+    },
+    {
+      "id": "w28",
+      "group": "G",
+      "title": "provide + 사람 + with",
+      "frame": "**A** provides **B** with **C**.",
+      "cue": "인턴십은 학생들에게 실무 경험을 쌓을 기회를 제공합니다.",
+      "example": "An internship provides students with opportunities to gain practical experience.",
+      "transfer": "도서관은 학생들에게 유용한 학습 자료를 제공합니다.",
+      "answer": "The library provides students with useful learning resources."
+    },
+    {
+      "id": "w29",
+      "group": "G",
+      "title": "consider + V-ing",
+      "frame": "**S** should consider **doing A**.",
+      "cue": "대학생들은 해외에서 공부하는 것을 고려해야 합니다.",
+      "example": "University students should consider studying abroad.",
+      "transfer": "직원들은 대중교통을 이용하는 것을 고려해야 합니다.",
+      "answer": "Employees should consider using public transportation."
+    },
+    {
+      "id": "w30",
+      "group": "G",
+      "title": "목적 to + 동사원형",
+      "frame": "**S + V** to **do A**.",
+      "cue": "많은 학생들이 실무 경험을 얻기 위해 인턴십에 참여합니다.",
+      "example": "Many students do internships to gain practical experience.",
+      "transfer": "나는 스트레스를 줄이기 위해 매일 운동합니다.",
+      "answer": "I exercise every day to reduce stress."
+    },
+    {
+      "id": "w31",
+      "group": "E3",
+      "title": "피드백 시작",
+      "frame": "I am writing to share my thoughts on **A**.",
+      "cue": "최근 워크숍에 관한 의견을 공유하고자 이메일을 씁니다.",
+      "example": "I am writing to share my thoughts on the recent workshop.",
+      "transfer": "새로운 도서관 정책에 대한 의견을 공유하고자 이메일을 씁니다.",
+      "answer": "I am writing to share my thoughts on the new library policy."
+    },
+    {
+      "id": "w32",
+      "group": "E3",
+      "title": "제안",
+      "frame": "I would suggest **doing A**.",
+      "cue": "도서관 운영 시간을 연장할 것을 제안합니다.",
+      "example": "I would suggest extending the library hours.",
+      "transfer": "더 많은 안내 표지판을 설치할 것을 제안합니다.",
+      "answer": "I would suggest installing more signs."
+    },
+    {
+      "id": "w33",
+      "group": "E3",
+      "title": "개선 아이디어",
+      "frame": "It might be helpful to **do A**.",
+      "cue": "온라인 예약 시스템을 도입하면 도움이 될 수 있습니다.",
+      "example": "It might be helpful to introduce an online reservation system.",
+      "transfer": "행사 전에 알림을 보내면 도움이 될 수 있습니다.",
+      "answer": "It might be helpful to send reminders before the event."
+    },
+    {
+      "id": "w34",
+      "group": "E4",
+      "title": "사과",
+      "frame": "I am writing to apologize for **doing A**.",
+      "cue": "회의를 놓친 것에 대해 사과하고자 이메일을 씁니다.",
+      "example": "I am writing to apologize for missing the meeting.",
+      "transfer": "과제를 늦게 제출한 것에 대해 사과하고자 이메일을 씁니다.",
+      "answer": "I am writing to apologize for submitting my assignment late."
+    },
+    {
+      "id": "w35",
+      "group": "E4",
+      "title": "일정 변경",
+      "frame": "Unfortunately, I will not be able to **do A**.",
+      "cue": "안타깝게도 금요일 회의에 참석하지 못할 것 같습니다.",
+      "example": "Unfortunately, I will not be able to attend the meeting on Friday.",
+      "transfer": "안타깝게도 내일 발표를 하지 못할 것 같습니다.",
+      "answer": "Unfortunately, I will not be able to give my presentation tomorrow."
+    },
+    {
+      "id": "w36",
+      "group": "E4",
+      "title": "대체 일정",
+      "frame": "I would be available on **day** at **time**.",
+      "cue": "월요일 오후 2시에 가능합니다.",
+      "example": "I would be available on Monday at 2 p.m.",
+      "transfer": "수요일 오전 10시에 가능합니다.",
+      "answer": "I would be available on Wednesday at 10 a.m."
+    },
+    {
+      "id": "w37",
+      "group": "E5",
+      "title": "초대",
+      "frame": "I would like to invite you to **A**.",
+      "cue": "다음 주 스터디 모임에 초대하고 싶습니다.",
+      "example": "I would like to invite you to our study group meeting next week.",
+      "transfer": "금요일 환영 행사에 초대하고 싶습니다.",
+      "answer": "I would like to invite you to our welcome event on Friday."
+    },
+    {
+      "id": "w38",
+      "group": "E5",
+      "title": "행사 목적",
+      "frame": "The main purpose of this event is to **do A**.",
+      "cue": "이 행사의 주요 목적은 신입생들이 친구를 사귀게 돕는 것입니다.",
+      "example": "The main purpose of this event is to help new students make friends.",
+      "transfer": "이 행사의 주요 목적은 학생들에게 실무 경험을 제공하는 것입니다.",
+      "answer": "The main purpose of this event is to provide students with practical experience."
+    },
+    {
+      "id": "w39",
+      "group": "E5",
+      "title": "참석 확인",
+      "frame": "Please let me know if **S + V**.",
+      "cue": "참석에 관심이 있다면 알려주세요.",
+      "example": "Please let me know if you are interested in attending.",
+      "transfer": "다른 날짜가 더 편하다면 알려주세요.",
+      "answer": "Please let me know if another date works better for you."
+    },
+    {
+      "id": "w40",
+      "group": "D3",
+      "title": "의견",
+      "frame": "In my view, **S + V**.",
+      "cue": "내 생각에는 대학들이 더 많은 인턴십 기회를 제공해야 합니다.",
+      "example": "In my view, universities should offer more internship opportunities.",
+      "transfer": "내 생각에는 도시들이 더 많은 공원을 조성해야 합니다.",
+      "answer": "In my view, cities should create more parks."
+    },
+    {
+      "id": "w41",
+      "group": "D3",
+      "title": "두 번째 근거",
+      "frame": "Another important benefit is that **S + V**.",
+      "cue": "또 다른 중요한 장점은 학생들이 돈을 절약할 수 있다는 것입니다.",
+      "example": "Another important benefit is that students can save money.",
+      "transfer": "또 다른 중요한 장점은 사람들이 더 건강해질 수 있다는 것입니다.",
+      "answer": "Another important benefit is that people can become healthier."
+    },
+    {
+      "id": "w42",
+      "group": "D4",
+      "title": "해결책 제시",
+      "frame": "One effective way to **do A** is to **do B**.",
+      "cue": "교통 혼잡을 줄이는 효과적인 방법은 대중교통을 개선하는 것입니다.",
+      "example": "One effective way to reduce traffic congestion is to improve public transportation.",
+      "transfer": "학생들의 스트레스를 줄이는 효과적인 방법은 상담 서비스를 제공하는 것입니다.",
+      "answer": "One effective way to reduce student stress is to offer counseling services."
+    },
+    {
+      "id": "w43",
+      "group": "D4",
+      "title": "문제 해결 연결",
+      "frame": "To address this issue, **S + V**.",
+      "cue": "이 문제를 해결하기 위해 대학은 더 많은 학습 공간을 제공할 수 있습니다.",
+      "example": "To address this issue, universities could provide more study spaces.",
+      "transfer": "이 문제를 해결하기 위해 도시들은 자전거 도로를 만들 수 있습니다.",
+      "answer": "To address this issue, cities could build bike lanes."
+    },
+    {
+      "id": "w44",
+      "group": "D4",
+      "title": "장기 효과",
+      "frame": "In the long run, this approach could **do A**.",
+      "cue": "장기적으로 이 접근법은 대기 오염을 줄일 수 있습니다.",
+      "example": "In the long run, this approach could reduce air pollution.",
+      "transfer": "장기적으로 이 접근법은 학생들의 학업 성과를 향상시킬 수 있습니다.",
+      "answer": "In the long run, this approach could improve students' academic performance."
+    },
+    {
+      "id": "w45",
+      "group": "B",
+      "title": "시간",
+      "frame": "This helps **A** manage their time more efficiently.",
+      "cue": "이것은 학생들이 시간을 더 효율적으로 관리하도록 돕습니다.",
+      "example": "This helps students manage their time more efficiently.",
+      "transfer": "이것은 직원들이 시간을 더 효율적으로 관리하도록 돕습니다.",
+      "answer": "This helps employees manage their time more efficiently."
+    },
+    {
+      "id": "w46",
+      "group": "B",
+      "title": "비용",
+      "frame": "This can reduce the financial burden on **A**.",
+      "cue": "이것은 대학생들의 경제적 부담을 줄일 수 있습니다.",
+      "example": "This can reduce the financial burden on university students.",
+      "transfer": "이것은 저소득 가정의 경제적 부담을 줄일 수 있습니다.",
+      "answer": "This can reduce the financial burden on low-income families."
+    },
+    {
+      "id": "w47",
+      "group": "B",
+      "title": "접근성",
+      "frame": "This makes **A** more accessible.",
+      "cue": "이것은 교육 자원에 더 쉽게 접근할 수 있도록 합니다.",
+      "example": "This makes educational resources more accessible.",
+      "transfer": "이것은 의료 서비스에 더 쉽게 접근할 수 있도록 합니다.",
+      "answer": "This makes healthcare services more accessible."
+    },
+    {
+      "id": "w48",
+      "group": "B",
+      "title": "스트레스",
+      "frame": "This helps **A** reduce stress and improve their well-being.",
+      "cue": "이것은 학생들이 스트레스를 줄이고 웰빙을 개선하도록 돕습니다.",
+      "example": "This helps students reduce stress and improve their well-being.",
+      "transfer": "이것은 직원들이 스트레스를 줄이고 웰빙을 개선하도록 돕습니다.",
+      "answer": "This helps employees reduce stress and improve their well-being."
+    },
+    {
+      "id": "w49",
+      "group": "B",
+      "title": "인간관계",
+      "frame": "This helps **A** build stronger relationships with **B**.",
+      "cue": "이것은 학생들이 급우들과 더 강한 관계를 형성하도록 돕습니다.",
+      "example": "This helps students build stronger relationships with their classmates.",
+      "transfer": "이것은 직원들이 동료들과 더 강한 관계를 형성하도록 돕습니다.",
+      "answer": "This helps employees build stronger relationships with their colleagues."
+    },
+    {
+      "id": "w50",
+      "group": "B",
+      "title": "관점 확장",
+      "frame": "This allows **A** to develop a broader perspective.",
+      "cue": "이것은 학생들이 더 넓은 관점을 기를 수 있도록 합니다.",
+      "example": "This allows students to develop a broader perspective.",
+      "transfer": "이것은 여행객들이 더 넓은 관점을 기를 수 있도록 합니다.",
+      "answer": "This allows travelers to develop a broader perspective."
+    },
+    {
+      "id": "w51",
+      "group": "B",
+      "title": "안전",
+      "frame": "This can reduce the risk of **A**.",
+      "cue": "이것은 사고와 혼란의 위험을 줄일 수 있습니다.",
+      "example": "This can reduce the risk of accidents and confusion.",
+      "transfer": "이것은 교통사고의 위험을 줄일 수 있습니다.",
+      "answer": "This can reduce the risk of traffic accidents."
+    }
+  ],
+  "groups": {
+    "E1": "요청·문의",
+    "E2": "문제 해결",
+    "D1": "주장 심화",
+    "D2": "반론 대응",
+    "G": "핵심 문법",
+    "E3": "제안·피드백",
+    "E4": "사과·일정 변경",
+    "E5": "초대·안내",
+    "D3": "두 근거",
+    "D4": "문제 해결형",
+    "B": "범용 근거"
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "type": "email",
+      "group": "E1",
+      "title": "Workshop registration",
+      "prompt": "You registered for a university workshop but did not receive a confirmation email. Write an email to the workshop coordinator.",
+      "points": [
+        "Explain why you registered.",
+        "Describe the problem.",
+        "Ask the coordinator to confirm your registration."
+      ],
+      "sample": "Dear Workshop Coordinator,\n\nI am writing regarding an issue with my workshop registration. I registered because I would like to improve my communication skills and gain practical experience for my future career.\n\nUnfortunately, although I submitted the registration form two days ago, I have not received a confirmation email. I have checked my spam folder, but I could not find any messages regarding the workshop.\n\nCould you let me know whether my registration has been successfully processed? I would appreciate it if you could send me a confirmation email so that I can prepare for the workshop.\n\nThank you for your assistance.\nBest regards,\nAlex"
+    },
+    {
+      "id": "q2",
+      "type": "email",
+      "group": "E2",
+      "title": "Damaged textbook",
+      "prompt": "You ordered a textbook from the campus bookstore, but it arrived damaged. Write an email to the bookstore manager.",
+      "points": [
+        "Describe the damage.",
+        "Explain why you need the book soon.",
+        "Request a replacement or another solution."
+      ],
+      "sample": "Dear Bookstore Manager,\n\nI am writing regarding an issue with a textbook I ordered last week. Unfortunately, several pages were torn, and the cover was damaged when the book arrived.\n\nI need the textbook for a course that begins on Monday. Since our instructor has already assigned readings, I am concerned that I will fall behind if I cannot use the book.\n\nWould it be possible to exchange it for an undamaged copy before Monday? If a replacement is unavailable, I would appreciate it if you could suggest another solution.\n\nThank you for your assistance.\nBest regards,\nAlex"
+    },
+    {
+      "id": "q3",
+      "type": "email",
+      "group": "E3",
+      "title": "Library feedback",
+      "prompt": "Your university recently introduced a new library reservation system. Write an email to the library director.",
+      "points": [
+        "Explain what you like about the system.",
+        "Describe one difficulty.",
+        "Suggest an improvement."
+      ],
+      "sample": "Dear Library Director,\n\nI am writing to share my thoughts on the new library reservation system. I appreciate being able to check which study rooms are available before visiting the library. This saves me a great deal of time.\n\nHowever, I noticed that students sometimes forget their reservations, leaving rooms empty even when others need them. I would suggest sending an automatic reminder thirty minutes before each reservation. It might also be helpful to release a room if nobody checks in within ten minutes.\n\nThis would allow more students to use the available study spaces. Thank you for considering my suggestions.\nBest regards,\nAlex"
+    },
+    {
+      "id": "q4",
+      "type": "email",
+      "group": "E4",
+      "title": "Missed presentation",
+      "prompt": "You cannot attend a scheduled presentation because of an unexpected appointment. Write an email to your instructor.",
+      "points": [
+        "Apologize for the situation.",
+        "Explain the scheduling conflict.",
+        "Propose another arrangement."
+      ],
+      "sample": "Dear Professor Lee,\n\nI am writing to apologize because I will not be able to give my presentation on Thursday. I have an unexpected medical appointment at the same time, and I have been unable to reschedule it.\n\nI have already completed my slides and practiced the presentation. Would it be possible to present during Friday’s class instead? I would also be available on Monday afternoon if Friday is inconvenient. Alternatively, I could submit a recorded version before the original deadline.\n\nI apologize for any inconvenience this may cause and appreciate your understanding.\nBest regards,\nAlex"
+    },
+    {
+      "id": "q5",
+      "type": "email",
+      "group": "E5",
+      "title": "Study group invitation",
+      "prompt": "You are organizing a study group before final exams. Write an email to a classmate.",
+      "points": [
+        "Explain why you are forming the group.",
+        "Describe how the meetings will work.",
+        "Invite your classmate to join."
+      ],
+      "sample": "Hi Jamie,\n\nI am planning to organize a study group before our final exams, and I would like to invite you to join us. I think studying together will help us identify our weaknesses and understand difficult topics more clearly.\n\nWe plan to meet in the library every Tuesday afternoon. During each meeting, we will solve practice problems and take turns explaining our answers. Everyone can also bring questions from class.\n\nWould you be interested in joining our first meeting next Tuesday at 3 p.m.? Please let me know if that time works for you.\n\nHope you can join us!\nBest,\nAlex"
+    },
+    {
+      "id": "q6",
+      "type": "discussion",
+      "group": "D1",
+      "title": "Online courses",
+      "prompt": "Professor: Should universities offer more online courses?",
+      "points": [
+        "Alex: Online courses give students more flexibility.",
+        "Maria: In-person classes provide more opportunities for interaction."
+      ],
+      "sample": "I agree with Alex that universities should offer more online courses. One additional reason is that online courses can reduce students’ financial burdens. This is particularly important because many university students have limited budgets. For example, students who live far from campus often spend a significant amount of money on transportation and meals. Taking online courses would allow them to reduce these expenses and spend more time studying. As a result, they could focus more on their academic performance without worrying as much about their financial situation. Although interaction is valuable, universities could still offer in-person discussions for courses that require collaboration."
+    },
+    {
+      "id": "q7",
+      "type": "discussion",
+      "group": "D2",
+      "title": "Smartphones in class",
+      "prompt": "Professor: Should students be allowed to use smartphones during class?",
+      "points": [
+        "Alex: Smartphones provide easy access to educational resources.",
+        "Maria: They distract students during lectures."
+      ],
+      "sample": "While I understand Alex’s point of view, I believe that smartphone use should be limited during classes. The main reason is that phones can prevent students from concentrating on their lessons. When students receive social media notifications, they may lose focus even if they originally intended to use their phones for educational purposes. For example, a student might check a message during a lecture and miss an important explanation. Teachers could instead allow smartphone use only during specific activities. This would give students access to useful information without constantly distracting them. For this reason, reasonable restrictions could improve the learning environment."
+    },
+    {
+      "id": "q8",
+      "type": "discussion",
+      "group": "D3",
+      "title": "Internship opportunities",
+      "prompt": "Professor: Should practical internships be a graduation requirement?",
+      "points": [
+        "Alex: Internships help students prepare for their careers.",
+        "Maria: A requirement could disadvantage students who need paid jobs."
+      ],
+      "sample": "In my view, universities should encourage internships but should not require them for every student. First, a requirement could create financial difficulties for students who already have part-time jobs. For example, a student might have to give up paid work to complete an unpaid internship. Another important benefit of making internships optional is that students can choose experiences that match their academic goals. Some students might benefit more from research projects or independent study. Universities could offer paid internships and recognize relevant work experience as alternatives. This approach would help students gain practical skills without imposing unnecessary financial pressure on them."
+    },
+    {
+      "id": "q9",
+      "type": "discussion",
+      "group": "D4",
+      "title": "Urban traffic",
+      "prompt": "Professor: What is the most effective way for cities to reduce traffic congestion?",
+      "points": [
+        "Alex: Cities should improve public transportation.",
+        "Maria: Cities should charge drivers for entering busy areas."
+      ],
+      "sample": "I agree with Alex that improving public transportation is an effective way to reduce congestion. One of the main problems is that people often drive because buses and trains are unreliable or inconvenient. To address this issue, cities could increase the frequency of buses and connect residential neighborhoods to major employment centers. For example, a commuter who currently spends an hour driving might choose a reliable train that arrives every ten minutes. This would help people save time and reduce the number of cars on the road. In the long run, better public transportation could also reduce air pollution and make cities more accessible."
+    },
+    {
+      "id": "q10",
+      "type": "discussion",
+      "group": "D2",
+      "title": "Small or large events",
+      "prompt": "Professor: Are small community events or large public events more beneficial?",
+      "points": [
+        "Alex: Large events bring together many people and create excitement.",
+        "Maria: Small events make it easier to have meaningful conversations."
+      ],
+      "sample": "I agree with Maria that small community events can be more beneficial, especially when the goal is to build relationships. Large events are exciting, but the noise and crowds often make meaningful conversations difficult. For example, at a small concert, people can discuss the performance and discover shared interests without shouting over the crowd. This helps them build stronger relationships with others. Small events may also be easier for organizers to manage because they can communicate with attendees more directly. Although large events offer a unique atmosphere, I believe smaller gatherings are more effective at creating a sense of connection among participants."
+    }
+  ]
+}
