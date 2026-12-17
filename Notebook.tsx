@@ -1,3 +1,4 @@
+import { Recall } from "./Recall.tsx";
 import React, { useState } from "react";
 import { Sparkles, ArrowRight, BookMarked } from "lucide-react";
 import { ask, state, save, budget } from "./sync";
@@ -21,7 +22,10 @@ export function Usage() {
   const l = state.lastUsage;
   return (
     <section>
-      <h3>AI 모델과 사용액</h3><div className="row route">Speaking 녹음 채점<b>gpt-audio-1.5</b></div>
+      <h3>AI 모델과 사용액</h3>
+      <div className="row route">
+        Speaking 녹음 채점<b>gpt-audio-1.5</b>
+      </div>
       {budget && (
         <>
           <div className="row">
@@ -57,7 +61,10 @@ export function Usage() {
 export function NoteLink({ go }) {
   const top = clusters(state)[0];
   return (
-    <button className="wide" onClick={() => go("review")}>
+    <button
+      className="wide"
+      onClick={() => go(top?.skill === "speaking" ? "oralNotes" : "review")}
+    >
       <BookMarked />
       오답노트　
       {top ? top.pattern + " · " + top.count + "회" : "첨삭한 실수 모아 보기"}
@@ -65,7 +72,7 @@ export function NoteLink({ go }) {
     </button>
   );
 }
-export function Notebook({ ready, go }) {
+export function Notebook({ ready, go, skill }) {
   const [, redraw] = useState(0),
     [selected, pick] = useState(""),
     [filter, setFilter] = useState("전체"),
@@ -73,7 +80,7 @@ export function Notebook({ ready, go }) {
     [error, fail] = useState(""),
     [hint, show] = useState(false),
     [query, search] = useState("");
-  const all = clusters(state),
+  const all = clusters(state).filter((x) => x.skill === skill),
     now = Date.now();
   const visible = all.filter(
     (x) =>
@@ -83,7 +90,7 @@ export function Notebook({ ready, go }) {
           : filter === "오늘"
             ? x.due <= now
             : x.streak >= 2)) &&
-      (x.pattern + x.area + x.rows.map((r) => r.original).join(" "))
+      (x.pattern + x.area + x.rows.map((r) => [r.original,r.context,r.spoken,r.corrected].join(" ")).join(" "))
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
@@ -91,7 +98,7 @@ export function Notebook({ ready, go }) {
     p = g?.practice,
     t = p?.task,
     res = p?.result;
-  const deep = state.diagnosis;
+
   function select(k) {
     pick(k);
     show(false);
@@ -115,7 +122,10 @@ export function Notebook({ ready, go }) {
   }
   function generate() {
     run("새 문제를 만드는 중", async () => {
-      const request = remedyRequest(g);
+      const request = {
+        ...remedyRequest(g),
+        selfReport: state.recall?.[g.rows[0].submission]?.reason,
+      };
       const { result, model } = await ask("remedy", request);
       if (
         !result.fields?.length ||
@@ -140,6 +150,7 @@ export function Notebook({ ready, go }) {
   function grade() {
     run("답안을 확인하는 중", async () => {
       const { result, model } = await ask("check", {
+        skill,
         pattern: g.pattern,
         task: t,
         responses: p.responses,
@@ -149,30 +160,10 @@ export function Notebook({ ready, go }) {
       pick(g.key);
     });
   }
-  function analyze() {
-    run("반복 원인을 비교하는 중", async () => {
-      const sampled = all
-        .slice(0, 10)
-        .map((x) => ({
-          ...evidence(x),
-          examples: evidence(x).examples.slice(0, 2),
-        }));
-      const { result, model, bill } = await ask("diagnose", {
-        patterns: sampled,
-      });
-      save("diagnosis", {
-        ...result,
-        at: Date.now(),
-        model,
-        bill,
-        size: sampled.length,
-      });
-    });
-  }
   return (
     <div className="notebook">
       <div className="row">
-        <h1>오답노트</h1>
+        <h1>{skill === "speaking" ? "Speaking" : "Writing"} 오답노트</h1>
         <span>
           유형 {all.length}개　·　반복 {all.filter((x) => x.count > 1).length}
           개　·　오늘 {all.filter((x) => x.due <= now).length}개
@@ -191,54 +182,6 @@ export function Notebook({ ready, go }) {
         </section>
       ) : (
         <>
-          <section>
-            <div className="row">
-              <h3>반복 원인 분석</h3>
-              <button disabled={!!busy || !ready} onClick={analyze}>
-                <Sparkles />
-                심층 분석 {deep ? "갱신" : "시작"}
-              </button>
-            </div>
-            <p>
-              우선순위가 높은 최대 10개 유형의 최근 답안을 비교합니다. 누를 때만
-              GPT-6.3 Astra를 요청합니다.
-            </p>
-            {deep && (
-              <>
-                <span>
-                  {date(deep.at)} · {deep.size}개 유형 · {deep.model}{" "}
-                  {deep.bill != null && usd(deep.bill)}
-                </span>
-                <p>{deep.summary}</p>
-                {deep.insights.map((x, i) => (
-                  <details key={i}>
-                    <summary>
-                      <b>원인 {i + 1}</b>
-                      {x.cause}
-                    </summary>
-                    <p>{x.evidence}</p>
-                    <p>{x.next}</p>
-                    {x.patterns.map(
-                      (name, j) =>
-                        all.some((a) => a.key === keyOf(name)) && (
-                          <button
-                            key={j}
-                            disabled={!!busy}
-                            onClick={() => {
-                              setFilter("전체");
-                              search("");
-                              select(keyOf(name));
-                            }}
-                          >
-                            {name} 연습
-                          </button>
-                        ),
-                    )}
-                  </details>
-                ))}
-              </>
-            )}
-          </section>
           <div className="tabs">
             {["전체", "반복", "오늘", "연속 통과 2회 이상"].map((x) => (
               <button
@@ -258,7 +201,7 @@ export function Notebook({ ready, go }) {
             <section className="topics">
               <input
                 type="search"
-                placeholder="유형·원문 검색"
+                placeholder="유형·문제·내 답변 검색"
                 aria-label="오답 검색"
                 disabled={!!busy}
                 value={query}
@@ -294,7 +237,9 @@ export function Notebook({ ready, go }) {
                     {g.area}　/　{g.count}회 발견　·　{g.streak}회 연속 통과
                   </small>
                   <h2>{g.pattern}</h2>
-                  <p>{g.rows[0].tip || g.rows[0].explanation}</p>
+                  {skill === "writing" && (
+                    <p>{g.rows[0].tip || g.rows[0].explanation}</p>
+                  )}
                   <div key={g.key}>
                     {g.rows.map((r, i) => (
                       <details key={i} open={i === 0}>
@@ -303,9 +248,12 @@ export function Notebook({ ready, go }) {
                           {r.source}
                         </summary>
                         {r.context && <p className="context">{r.context}</p>}
-                        <p className="weak">{r.original}</p>
+                        {r.spoken&&<p>내 발화 추정 · {r.spoken}</p>}<p className="weak">{r.original}</p>
                         <p className="flow">{r.corrected}</p>
                         <p>{r.explanation}</p>
+                        {skill === "speaking" && (
+                          <Recall row={r} ready={ready} />
+                        )}
                       </details>
                     ))}
                   </div>

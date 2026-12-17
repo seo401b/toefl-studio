@@ -103,6 +103,13 @@ export async function ask(action: string, data: any = {}) {
     data = {
       ...data,
       knownPatterns: clusters(state)
+        .filter(
+          (g) =>
+            g.skill ===
+            (action === "speech" || data.skill === "speaking"
+              ? "speaking"
+              : "writing"),
+        )
         .slice(0, 24)
         .map((g) => g.pattern),
     };
@@ -121,7 +128,11 @@ export async function ask(action: string, data: any = {}) {
     action === "voice"
       ? capture(
           "speech",
-          { question: data.question, answer: r.data.result.transcript },
+          {
+            type: data.type,
+            question: data.question,
+            answer: r.data.result.transcript,
+          },
           r.data.result,
         )
       : capture(action, data, r.data.result);

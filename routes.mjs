@@ -18,7 +18,7 @@ export const routes = {
   writing: [coach, 5500],
   logic: [coach, 4600],
   task: [coach, 4800],
-  speech: [coach, 2800],
+  recallCoach:[coach,2400],speech: [coach, 2800],
   remedy: [coach, 2500],
   check: [coach, 2600],
   diagnose: [deep, 3400],

@@ -42,9 +42,12 @@ const state = {
     ],
   },
 };
-let [g, old] = clusters(state);
-assert.equal(g.count, 2);
-assert.equal(g.rows.length, 2);
+const separate = clusters(state);
+assert.equal(separate.filter((x) => x.skill === "speaking").length, 1);
+const [g0, old] = separate.filter((x) => x.skill === "writing");
+let g = g0;
+assert.equal(g.count, 1);
+assert.equal(g.rows.length, 1);
 assert.equal(old.count, 1);
 assert.equal(old.rows.length, 2);
 g.practice = {

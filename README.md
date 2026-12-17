@@ -29,3 +29,7 @@ Speaking에서 전체 11문항, Listen and Repeat 7문항, Take an Interview 4�
 문항별 또는 일괄 채점을 선택하면 16kHz 모노 WAV 녹음과 질문을 Supabase를 통해 OpenAI로 전송합니다. 음성 모델은 gpt-audio-1.5, 권한 제한 시 gpt-audio입니다. 녹음 파일은 학습 DB에 저장하지 않습니다. 최근 25회 텍스트 결과가 동기화됩니다. 0~5점은 연습용 문항 점수이고 미채점 문항은 평균에 포함되지 않습니다. 각 문항은 1회 호출이며 예상 최대 비용 0.08달러를 우선 예약하고 사용량으로 정산합니다.
 
 [ETS 시험 안내](https://www.jp.ets.org/pdfs/toefl/toefl-ibt-test-at-a-glance.pdf) · [채점 기준](https://www.ets.org/pdfs/toefl/speaking-rubrics.pdf)
+
+## 영역별 오답과 나의 분석
+
+Speaking 오답에서 문제와 발화를 비교한 뒤 당시 느낌을 선택하고 구간별 듣기와 지연 회상을 연습합니다. 발화 원인 분석은 추정이며 이전 녹음 대신 저장된 발화문과 문제를 사용합니다. 나의 분석에서 영역별 우선순위를 확인하고 필요할 때 심층 분석을 갱신하세요. 이전 보완 문제 중 출처가 없는 기록은 Writing에 남습니다.

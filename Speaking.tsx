@@ -478,7 +478,7 @@ export default function Speaking({ ready, go }) {
                 남은 {pending.length}문항 음성 채점
               </button>
             )}{" "}
-            <button disabled={!!busy} onClick={() => go("review")}>
+            <button disabled={!!busy} onClick={() => go("oralNotes")}>
               오답노트
             </button>
             {!ready && <p>음성 채점은 AI 연결 후 사용할 수 있습니다.</p>}

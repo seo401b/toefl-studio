@@ -48,7 +48,17 @@ export function capture(action, data, result, at = Date.now()) {
       tip: cut(x.tip),
     });
   }
-  return { id, action, at, context: cut(context, 350), items };
+  return {
+    id,
+    action,
+    at,
+    skill:
+      action === "speech" || data.skill === "speaking" ? "speaking" : "writing",
+    type: data.type,
+    spoken: action === "speech" ? cut(answer, 1400) : undefined,
+    context: cut(context, 350),
+    items,
+  };
 }
 export function historyRecords(state) {
   const rows = [];
@@ -102,6 +112,9 @@ export function historyRecords(state) {
   return rows.filter(Boolean);
 }
 export function clusters(state, now = Date.now()) {
+  const audio = (state.oralHistory || [])
+    .flatMap((h) => h.rows || [])
+    .filter((x) => x.grade);
   const groups = new Map(),
     ids = new Set();
   for (const event of [
@@ -111,8 +124,24 @@ export function clusters(state, now = Date.now()) {
     if (ids.has(event.id)) continue;
     ids.add(event.id);
     for (const item of event.items) {
-      const group = groups.get(item.key) || {
-        key: item.key,
+      const skill =
+        event.skill || (event.action === "speech" ? "speaking" : "writing");
+      const key = skill === "speaking" ? "s:" + item.key : item.key;
+      const clip =
+        skill === "speaking"
+          ? audio.find(
+              (x) =>
+                x.question === event.context &&
+                capture(
+                  "speech",
+                  { question: x.question, answer: x.grade.transcript },
+                  { findings: [] },
+                )?.id === event.id,
+            )
+          : null;
+      const group = groups.get(key) || {
+        key,
+        skill,
         pattern: item.pattern,
         area: item.area,
         rows: [],
@@ -120,11 +149,13 @@ export function clusters(state, now = Date.now()) {
       group.rows.push({
         ...item,
         submission: event.id,
+        type: event.type || clip?.type,
+        spoken: event.spoken || clip?.grade.transcript,
         at: event.at,
         source: labels[event.action],
         context: event.context,
       });
-      groups.set(item.key, group);
+      groups.set(key, group);
     }
   }
   return [...groups.values()]
@@ -167,12 +198,15 @@ export function recordResult(g, result, now = Date.now()) {
 }
 export function evidence(g) {
   return {
+    skill: g.skill,
     pattern: g.pattern,
     area: g.area,
     distinctAnswers: g.count,
     consecutivePasses: g.streak,
     examples: g.rows.slice(0, 3).map((x) => ({
       source: x.source,
+      type: x.type,
+      context: cut(x.context, 180),
       original: cut(x.original, 240),
       corrected: cut(x.corrected, 240),
       reason: cut(x.explanation, 200),

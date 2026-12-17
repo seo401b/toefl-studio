@@ -87,3 +87,5 @@ schemas.speakingSet = obj({
   repeat: arr(S),
   interview: arr(S),
 });
+
+schemas.recallCoach=obj({observed:S,possible:S,alternative:S,structure:S,bundle:S,contrast:S,probe:S,steps:arr(S),transfer:S})

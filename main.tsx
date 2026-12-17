@@ -1,3 +1,4 @@
+import { Profile } from "./Recall.tsx";
 import Speaking from "./Speaking.tsx";
 import { Notebook, NoteLink, Usage } from "./Notebook.tsx";
 import React, { useState as use, useEffect } from "react";
@@ -27,6 +28,7 @@ const nav = [
   ["study", "Writing", PenLine],
   ["speaking", "Speaking", AudioLines],
   ["review", "오답노트", History],
+  ["profile", "나의 분석", Sparkles],
   ["settings", "설정", SlidersHorizontal],
 ] as const;
 const tabs = {
@@ -243,7 +245,15 @@ function Studio({ sync, ready }) {
             {nav.map(([key, label, Icon]) => (
               <button
                 key={key}
-                className={(writing ? "study" : page) === key ? "active" : ""}
+                className={
+                  (writing
+                    ? "study"
+                    : page === "oralNotes"
+                      ? "review"
+                      : page) === key
+                    ? "active"
+                    : ""
+                }
                 onClick={() => go(key)}
               >
                 <Icon />
@@ -344,56 +354,68 @@ function Studio({ sync, ready }) {
           </>
         ) : page === "study" ? (
           <Study key={id + level} {...{ list, q, level, open, go, ready }} />
-        ) : page === "review" ? (
+        ) : page === "profile" ? (
+          <Profile ready={ready} go={go} />
+        ) : page === "review" || page === "oralNotes" ? (
           <>
-            <Notebook ready={ready} go={go} />
-            <h2>일반 복습</h2>
-            <section>
-              <h3>논리 전개 · {reviews.length}개</h3>
-              {ready && reviews.some(([k, x]) => !x.passed) && (
-                <p>
-                  취약 유형 추천 ·{" "}
-                  {
-                    strategies[
-                      list.find(
-                        (t) => t.id === reviews.find(([k, x]) => !x.passed)[0],
-                      )?.group
-                    ]
-                  }{" "}
-                  문제를 열고 새 문제 생성을 선택하세요.
-                </p>
-              )}
-              {reviews.map(([k, x]) => (
-                <button
-                  className="wide"
-                  key={k}
-                  onClick={() => open(k, x.level)}
-                >
-                  {list.find((t) => t.id === k)?.title} ·{" "}
-                  {x.weak?.join(" / ") || levels[x.level]} <ChevronRight />
-                </button>
-              ))}
-              {!reviews.length && <p>오늘 예정된 구조 복습이 없습니다.</p>}
-              <button onClick={() => go("drill")}>문장 복습 {wDue}</button>{" "}
-              <button onClick={() => go("speaking")}>말하기 복습 {sDue}</button>
-            </section>
-            <section>
-              <h3>최근 말하기 피드백</h3>
-              <p>
-                {state.speaking?.lastFeedback ||
-                  "받아쓰기 후 AI 첨삭을 선택하세요."}
-              </p>
-            </section>
-            <section>
-              <h3>공통 표현 연습</h3>
-              <p>For example, …　→　As a result, …</p>
-              <p>
-                온라인 강의로 교통비를 줄인 학생의 사례와 그 결과를 두 문장으로
-                쓰고 45초 안에 말해 보세요.
-              </p>
-              <button onClick={() => open("q6", 3)}>근거와 사례 쓰기</button>{" "}
-              <button onClick={() => go("speaking")}>말하기 연습</button>
-            </section>
+            <div className="tabs">
+              <button
+                className={page === "review" ? "active" : ""}
+                onClick={() => go("review")}
+              >
+                Writing 오답
+              </button>
+              <button
+                className={page === "oralNotes" ? "active" : ""}
+                onClick={() => go("oralNotes")}
+              >
+                Speaking 오답
+              </button>
+            </div>
+            <Notebook
+              key={page}
+              skill={page === "review" ? "writing" : "speaking"}
+              ready={ready}
+              go={go}
+            />
+            {page === "review" ? (
+              <>
+                <h2>일반 복습</h2>
+                <section>
+                  <h3>논리 전개 · {reviews.length}개</h3>
+                  {ready && reviews.some(([k, x]) => !x.passed) && (
+                    <p>
+                      취약 유형 추천 ·{" "}
+                      {
+                        strategies[
+                          list.find(
+                            (t) =>
+                              t.id === reviews.find(([k, x]) => !x.passed)[0],
+                          )?.group
+                        ]
+                      }{" "}
+                      문제를 열고 새 문제 생성을 선택하세요.
+                    </p>
+                  )}
+                  {reviews.map(([k, x]) => (
+                    <button
+                      className="wide"
+                      key={k}
+                      onClick={() => open(k, x.level)}
+                    >
+                      {list.find((t) => t.id === k)?.title} ·{" "}
+                      {x.weak?.join(" / ") || levels[x.level]} <ChevronRight />
+                    </button>
+                  ))}
+                  {!reviews.length && <p>오늘 예정된 구조 복습이 없습니다.</p>}
+                  <button onClick={() => go("drill")}>
+                    문장 복습 {wDue}
+                  </button>{" "}
+                </section>
+              </>
+            ) : (
+              <button onClick={() => go("speaking")}>말하기 실전 재도전</button>
+            )}{" "}
           </>
         ) : page === "settings" ? (
           <>
