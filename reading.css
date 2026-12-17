@@ -14,7 +14,8 @@
   gap: 16px;
 }
 .rdgrid > div {
-  background: #f3f7ff;
+  background: white;
+  border: 1px solid #dbe3ef;
   padding: 20px;
   border-radius: 14px;
   display: flex;
@@ -44,14 +45,7 @@
   overflow-wrap: anywhere;
   word-break: normal;
 }
-.rd.night {
-  color: #f6f7fb;
-  background: #090c12;
-  --shade: #122243;
-  --correct: #6ceac1;
-  --mistake: #ff9989;
-  color-scheme: dark;
-}
+
 .rd :is(h2, h3, p) {
   color: inherit;
 }
@@ -90,9 +84,7 @@
     sans-serif;
   color: inherit;
 }
-.night .rdtext {
-  color: #dadde5;
-}
+
 .rdword {
   display: inline-flex;
   vertical-align: middle;
@@ -207,5 +199,132 @@
 @media (min-width: 601px) and (max-width: 949px) {
   .grid.launchers {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.rdhero,
+.rdsummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  align-items: center;
+}
+.rdhero {
+  padding: 10px 0 26px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #dbe3ef;
+}
+.rdhero > div:first-child {
+  flex: 2 1 390px;
+}
+.rdhero strong,
+.rdclock {
+  color: #195ccd;
+}
+.rdhero h1 {
+  margin: 8px 0;
+  font-size: clamp(24px, 3vw, 33px);
+}
+.rdguide {
+  flex: 1 1 230px;
+  border: 1px solid #dbe3ef;
+  border-radius: 16px;
+  padding: 20px;
+}
+.rdguide div {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+}
+.rdtop {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: white;
+  padding: 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+.rdmeter {
+  height: 5px;
+  background: #eef2fa;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+.rdmeter div {
+  height: 100%;
+  background: #2665eb;
+}
+.rdprompt {
+  border: 1px solid #ccdffb;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 16px 0;
+}
+.rdsummary {
+  border-top: 1px solid #dae3ef;
+  padding-top: 12px;
+  margin-top: 14px;
+  align-items: flex-start;
+}
+.rdsummary > div {
+  flex: 1 1 230px;
+  font-size: 14px;
+}
+.rdpace {
+  margin-bottom: 24px;
+  color: #36577d;
+}
+.rdflags {
+  margin-top: 22px;
+}
+.rdflags button,
+.rdparts button {
+  font-size: 14px;
+  padding: 7px 10px;
+}
+.rdfoot {
+  justify-content: flex-end;
+}
+.rdchosen {
+  background: #fff4d6;
+  padding: 8px;
+  border-radius: 8px;
+}
+.rdbar > button[aria-pressed="true"] {
+  background: #2064eb;
+  color: white;
+}
+.rd .rdwhy {
+  background: white;
+  border: 1px solid #b8d8cc;
+}
+@media (max-width: 720px) {
+  .rdparts {
+    flex-wrap: nowrap;
+    overflow: auto;
+  }
+  .rdparts button {
+    white-space: nowrap;
+  }
+  .rdtop {
+    font-size: 14px;
+  }
+  .rdtop button {
+    padding: 6px;
+  }
+  .rdfoot {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    padding: 10px 0;
+    gap: 6px;
+  }
+  .rdfoot button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .rdtop .rdbar {
+    gap: 4px;
   }
 }

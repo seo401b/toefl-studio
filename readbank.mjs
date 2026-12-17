@@ -172,7 +172,7 @@ export function gaps(p) {
     };
   });
 }
-export const items = (p) => (p.kind === 0 ? gaps(p) : p.questions);
+export const items = (p) => p.focus ?? (p.kind === 0 ? gaps(p) : p.questions);
 export function isRight(p, i, v) {
   const q = items(p)[i];
   return p.kind === 0
@@ -201,4 +201,82 @@ export function valid(p) {
   } catch {
     return false;
   }
+}
+export const additional = [
+  read(
+    1,
+    "Read a campus announcement.",
+    `Equipment loans • Media Center
+
+From May 1, cameras may be borrowed for three days instead of two. The new limit applies to loans that begin on or after May 1, even if you reserved the camera earlier. Microphones are still due the next day.
+
+To extend a loan, visit the desk with the equipment before it is due. We can approve an extension only if nobody has reserved the item. Please do not use the return box for cameras.`,
+    [
+      "세부 정보|A student books a camera on April 27 and picks it up on May 2. How long is the loan?|One day/Two days/Three days/Until May 3|2|The new limit applies to loans that begin on or after May 1, even if you reserved the camera earlier.|예약일이 아니라 대여 시작일을 기준으로 삼습니다. 5월 2일에 빌리면 새 규정이 적용됩니다.",
+      "예외 조건|What would prevent an extension even if the borrower brings the camera in on time?|A reservation by another user/A booking made in April/The lack of a microphone/The closure of the return box|0|We can approve an extension only if nobody has reserved the item.|only if는 필수 조건입니다. 기한 안에 방문해도 다음 예약이 있으면 연장할 수 없습니다.",
+    ],
+  ),
+  read(
+    1,
+    "Read a message thread.",
+    `9:10 Sam   The visiting speaker's train is delayed. Can we move the lecture to 4? The room is free until 6.
+
+9:13 Inez   The student volunteers have class at 4. What if we keep the 3 o'clock start and run the group activity first? That should give her an extra half hour.
+
+9:15 Sam   Good idea. I'll change the slides. Could you meet her at the station instead of setting up the chairs? I'll ask Luis to handle those.
+
+9:17 Inez   Sure. Send me the train number.`,
+    [
+      "추론|When is the speaker now expected to begin speaking?|At 3:00/At 3:30/At 4:00/At 6:00|1|keep the 3 o'clock start and run the group activity first? That should give her an extra half hour.|활동은 3시에 시작하지만 연사는 조별 활동이 끝나는 30분 뒤에 발언할 수 있습니다.",
+      "지시어|What does Sam refer to by “those”?|The slides/The volunteers/The train tickets/The chairs|3|instead of setting up the chairs? I'll ask Luis to handle those.|Inez가 역에 가는 동안 Luis에게 대신 맡길 일은 의자 배치입니다.",
+    ],
+  ),
+  read(
+    2,
+    "Reconstructing a River's Past",
+    `A river may look permanent on a map, yet its channel can shift across a valley over time. To understand where a river once flowed, researchers often begin with aerial photographs. A curved line of darker vegetation may indicate an abandoned bend. The fine material that accumulated in the bend can retain water long after the river has moved away, allowing plants to stay green during dry periods.
+
+Such a pattern is a clue, not proof. A buried irrigation ditch may also support a narrow band of healthy plants. Researchers therefore collect samples of sediment along a line crossing the suspected channel. If they find coarse gravel beneath a layer of fine mud, they have evidence that fast water once flowed there and was later replaced by quieter conditions. Samples from outside the bend provide a point of comparison.
+
+Even this evidence does not establish exactly when the change occurred. To narrow the range of possible dates, scientists may examine leaves preserved in the lowest layer of mud. A leaf that fell into the bend soon after the current slowed can help date the transition. A much older leaf washed in from upstream, however, could make the change appear earlier than it actually was.`,
+    [
+      "주제|What is the passage mainly about?|Why irrigation systems fail/How scientists investigate former river channels/How plants protect riverbanks/Why modern maps exclude small rivers|1|To understand where a river once flowed, researchers often begin with aerial photographs.|첫 문단의 위치 추적부터 마지막의 시기 추정까지 포괄하는 답을 고릅니다. 관개 수로는 반례입니다.",
+      "문맥 어휘|The word “retain” is closest in meaning to|release/locate/hold/filter|2|retain water long after the river has moved away|강이 떠난 뒤에도 식물이 푸른 이유는 물을 머금기 때문입니다.",
+      "글의 목적|Why does the author mention an irrigation ditch?|To explain how gravel forms/To show that farmers avoid valleys/To identify the age of a bend/To offer another explanation for a visible pattern|3|A buried irrigation ditch may also support a narrow band of healthy plants.|also 앞의 주장을 확인하세요. 짙은 식생을 만드는 원인이 하나가 아님을 보여 줍니다.",
+      "세부 정보|What does fine mud above coarse gravel suggest?|Water movement became slower/The river became wider/A drought destroyed the plants/The samples were collected upstream|0|fast water once flowed there and was later replaced by quieter conditions|아래 자갈이 과거의 빠른 흐름, 위 진흙이 이후의 느린 흐름을 나타냅니다.",
+      "추론|Which leaf would be most useful for dating the change?|One that drifted for years/One above the highest mud layer/One deposited locally just as the current slowed/One from a nearby ditch|2|A leaf that fell into the bend soon after the current slowed can help date the transition.|잎이 떨어진 시점과 유속이 변한 시점이 가까워야 합니다. 오래된 잎은 시기를 앞당겨 보이게 합니다.",
+    ],
+  ),
+];
+export function fullSet(index = 0) {
+  const sets = bank.map((_, i) => bank[(index + i) % bank.length]);
+  const [a, b, c] = sets;
+  return [
+    a[0],
+    a[1],
+    additional[0],
+    a[2],
+    b[2],
+    b[0],
+    b[1],
+    c[1],
+    additional[1],
+    c[2],
+    additional[2],
+  ];
+}
+export const clockText = (s) =>
+  [Math.floor(s / 60), s % 60].map((x) => String(x).padStart(2, "0")).join(":");
+export const targets = (ps) =>
+  ps.map((p) =>
+    ps.length === 11 ? [120, 96, 270][p.kind] : [120, 120, 360][p.kind],
+  );
+export function focusSet(run) {
+  return run.ps.flatMap((p, j) => {
+    const focus = items(p).filter(
+      (q, i) =>
+        run.flags?.[j + "-" + i] || !isRight(p, i, run.answers[j + "-" + i]),
+    );
+    return focus.length ? [{ ...p, focus }] : [];
+  });
 }
