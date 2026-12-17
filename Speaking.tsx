@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { sets, questions, convert, encode, speak } from "./speaking.mjs";
 import { ask, save, state } from "./sync";
-import { talk } from "./bridge";
+import { OralPractice, OldOral } from "./Practice";
 import { Mic, Headphones, AudioLines } from "lucide-react";
 const modes = {
   all: "실전 시험",
@@ -24,7 +24,7 @@ function summary(rows) {
     : "미채점";
 }
 export default function Speaking({ ready, go }) {
-  const [page, view] = useState("setup"),
+  const [page, view] = useState("study"),
     [idx, choose] = useState(0),
     [mode, select] = useState("all"),
     [phase, status] = useState(""),
@@ -157,7 +157,7 @@ export default function Speaking({ ready, go }) {
       [
         item,
         ...(state.oralHistory || []).filter((x) => x.id !== item.id),
-      ].slice(0, 25),
+      ],
     );
   }
   async function run(items, start = 0, retry = false) {
@@ -167,7 +167,9 @@ export default function Speaking({ ready, go }) {
     if (!retry) {
       r.id = Date.now();
       r.title =
-        items.length === 1 ? label(items[0]) : s.place + " · " + s.topic;
+        items.length === 1
+          ? items[0].practice || label(items[0])
+          : s.place + " · " + s.topic;
       name(r.title);
       r.rows = items;
       render(items);
@@ -197,7 +199,13 @@ export default function Speaking({ ready, go }) {
         status("저장 중");
         const clip = await convert(raw, x.limit);
         if (token !== r.token) return;
-        patch(i, { ...clip, url: url(clip.blob), grade: null, model: null });
+        patch(i, {
+          recordedAt: Date.now(),
+          ...clip,
+          url: url(clip.blob),
+          grade: null,
+          model: null,
+        });
         persist();
       }
       change("result");
@@ -281,9 +289,9 @@ export default function Speaking({ ready, go }) {
       {page !== "exam" && (
         <div className="tabs">
           {Object.entries({
-            setup: "실전 시험",
-            study: "템플릿 학습",
-            history: "시험 기록",
+            study: "템플릿 연습",
+            setup: "시험",
+            history: "학습 기록",
             ...(r.id ? { result: "현재 결과" } : {}),
           }).map(([k, v]) => (
             <button
@@ -297,9 +305,7 @@ export default function Speaking({ ready, go }) {
           ))}
         </div>
       )}
-      {page === "study" && (
-        <iframe title="Speaking 학습" allow="microphone" srcDoc={talk} />
-      )}
+      {page === "study" && <OralPractice record={run} listen={listen} />}
       {page === "setup" && (
         <>
           <h1>Speaking 실전 시험</h1>
@@ -391,7 +397,7 @@ export default function Speaking({ ready, go }) {
           </small>
           <h2>
             {rows.length === 1
-              ? "다시 말하기"
+              ? q.practice || "다시 말하기"
               : q.type === "repeat"
                 ? s.place
                 : s.topic}
@@ -432,8 +438,9 @@ export default function Speaking({ ready, go }) {
       )}
       {page === "history" && (
         <>
-          <h2>시험 기록</h2>
-          <p>최근 25회 · 녹음은 저장되지 않습니다.</p>
+          <h2>Speaking 학습 기록</h2>
+          <OldOral />
+          <p>연습과 시험의 문항 및 피드백을 보관합니다. 녹음 파일은 현재 화면에서만 재생됩니다.</p>
           {!state.oralHistory?.length && (
             <section>아직 시험 기록이 없습니다.</section>
           )}
@@ -500,6 +507,13 @@ export default function Speaking({ ready, go }) {
                 </strong>
               </div>
               <p className="en">{x.question}</p>
+              {x.modelText && (
+                <details>
+                  <summary>답변 구조와 예시 비교</summary>
+                  <p>{x.flow}</p>
+                  <p>{x.modelText}</p>
+                </details>
+              )}
               {x.url && (
                 <>
                   <div className="wave">

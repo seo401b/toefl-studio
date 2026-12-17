@@ -135,8 +135,8 @@ function shuffled(xs) {
 }
 const types = ["email", "discussion"];
 const sizes = { full: [360, 420, 600], mini: [120, 180, 300] };
-export default function WritingExam({ go, ready }) {
-  const [run, set] = useState(null),
+export default function WritingExam({ go, ready, previous = null }) {
+  const [run, set] = useState(previous),
     [now, tick] = useState(Date.now()),
     [busy, lock] = useState(-1),
     [error, warn] = useState("");
@@ -192,7 +192,7 @@ export default function WritingExam({ go, ready }) {
     const exams = [
       result,
       ...(state.writeExams || []).filter((r) => r.id !== result.id),
-    ].slice(0, 20);
+    ];
     save("writeExams", exams);
     const w = state.writing || { progress: {}, custom: [] };
     const time = new Date(result.at).toISOString();
@@ -319,12 +319,6 @@ export default function WritingExam({ go, ready }) {
           실전은 6분 · 7분 · 10분, 미니는 2분 · 3분 · 5분으로 배분합니다. 제출
           후 문장 조립은 자동 채점하고 글은 원하는 답안만 AI 채점할 수 있어요.
         </p>
-        {(state.writeExams || []).map((r) => (
-          <button key={r.id} onClick={() => set(r)}>
-            {new Date(r.at).toLocaleString("ko-KR")} ·{" "}
-            {r.mode === "full" ? "실전" : "미니"} 결과
-          </button>
-        ))}
       </section>
     );
   if (run.done)
@@ -339,7 +333,10 @@ export default function WritingExam({ go, ready }) {
             }{" "}
             / {run.sentences.length}
           </h2>
-          <button disabled={busy !== -1} onClick={() => set(null)}>
+          <button
+            disabled={busy !== -1}
+            onClick={() => (previous ? go("history") : set(null))}
+          >
             목록
           </button>
         </div>

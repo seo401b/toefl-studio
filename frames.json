@@ -1,0 +1,549 @@
+[
+  {
+    "title": "단일 근거 심화형",
+    "q": "Q1–Q4 · 범용 의견",
+    "flow": "입장 → 이유 → 설명 → 사례 → 결과",
+    "question": "Do you think university students should learn how to use AI tools?",
+    "kr": "대학생들이 AI 도구 사용법을 배워야 한다고 생각하나요?",
+    "lines": [
+      [
+        "입장",
+        "I think",
+        "I think university students should learn how to use AI tools.",
+        "나는 ~라고 생각한다.",
+        "I think [opinion]."
+      ],
+      [
+        "핵심 이유",
+        "The main reason is that",
+        "The main reason is that AI can help students learn more efficiently.",
+        "주된 이유는 ~이다.",
+        "The main reason is that [reason]."
+      ],
+      [
+        "원리 설명",
+        "When",
+        "When students have trouble understanding a difficult concept, they can ask AI to explain it in simple terms.",
+        "~할 때, ~할 수 있다.",
+        "When [situation], people can [action]."
+      ],
+      [
+        "사례",
+        "For example",
+        "For example, programming students can use AI to understand unfamiliar code and learn from their mistakes.",
+        "예를 들어, ~",
+        "For example, [specific example]."
+      ],
+      [
+        "결과",
+        "As a result",
+        "As a result, they can spend less time feeling confused and more time practicing what they have learned.",
+        "그 결과, ~할 수 있다.",
+        "As a result, people can [result]."
+      ]
+    ],
+    "chunks": [
+      "learn more efficiently — 더 효율적으로 배우다",
+      "have trouble understanding — 이해하는 데 어려움을 겪다",
+      "in simple terms — 쉽게 설명하여",
+      "learn from mistakes — 실수에서 배우다"
+    ],
+    "transfer": [
+      [
+        "Do you think regular exercise is important for university students?",
+        "I think regular exercise is important because it helps students reduce stress. When students spend hours studying, they can feel tired and lose focus. For example, taking a short walk between classes can help them clear their heads. As a result, they can return to their work feeling more relaxed and focused."
+      ],
+      [
+        "Do you think public libraries are useful in the digital age?",
+        "I think public libraries are still useful. The main reason is that they give people a quiet place to study. When people cannot concentrate at home, they can use a library instead. For example, students can work on assignments without being distracted by household noise. As a result, they can study more effectively."
+      ]
+    ]
+  },
+  {
+    "title": "이유 나열형",
+    "q": "Q2–Q4 · 선호와 의견",
+    "flow": "선택 → 이유 1 → 이유 2 → 사례 → 효과",
+    "question": "Do you prefer taking online classes or attending classes in person? Why?",
+    "kr": "온라인 수업과 대면 수업 중 무엇을 선호하나요?",
+    "lines": [
+      [
+        "선호",
+        "Personally, I prefer",
+        "Personally, I prefer taking online classes.",
+        "개인적으로 ~하는 것을 선호한다.",
+        "Personally, I prefer [doing A]."
+      ],
+      [
+        "이유 1",
+        "One reason is that",
+        "One reason is that they help me save time because I don’t have to travel to school.",
+        "한 가지 이유는 ~이다.",
+        "One reason is that [reason 1]."
+      ],
+      [
+        "이유 2",
+        "Another reason is that",
+        "Another reason is that I can study at my own pace.",
+        "또 다른 이유는 ~이다.",
+        "Another reason is that [reason 2]."
+      ],
+      [
+        "사례",
+        "For example, if",
+        "For example, if I have trouble understanding something, I can watch a recorded lecture again.",
+        "예를 들어, ~라면 ~할 수 있다.",
+        "For example, if [situation], I can [action]."
+      ],
+      [
+        "효과",
+        "This makes it easier for me to",
+        "This makes it easier for me to understand difficult concepts and manage my time more efficiently.",
+        "이것은 내가 ~하기 쉽게 해준다.",
+        "This makes it easier for me to [verb]."
+      ]
+    ],
+    "chunks": [
+      "save time — 시간을 절약하다",
+      "at my own pace — 내 속도에 맞춰",
+      "have trouble doing — ~하기 어렵다",
+      "manage my time — 시간을 관리하다"
+    ],
+    "transfer": [
+      [
+        "Do you prefer shopping online or in stores? Why?",
+        "Personally, I prefer shopping online. One reason is that I can save time. Another reason is that I can compare prices easily. For example, if I need a new laptop, I can check several websites before buying one. This makes it easier for me to find a good product within my budget."
+      ],
+      [
+        "Do you prefer cooking at home or eating out? Why?",
+        "Personally, I prefer cooking at home. One reason is that it helps me save money. Another reason is that I can choose healthier ingredients. For example, if I want to eat less salt, I can control how much I use. This makes it easier for me to maintain healthy eating habits."
+      ]
+    ]
+  },
+  {
+    "title": "습관형",
+    "q": "Q1–Q2 · 일상과 습관",
+    "flow": "행동 → 이유 → 상황 → 효과 → 결과",
+    "question": "What do you usually do to relax after a busy day?",
+    "kr": "바쁜 하루를 보낸 후 보통 어떻게 휴식을 취하나요?",
+    "lines": [
+      [
+        "행동",
+        "I usually",
+        "I usually take a short walk after a busy day.",
+        "나는 보통 ~한다.",
+        "I usually [verb]."
+      ],
+      [
+        "이유",
+        "The main reason is that",
+        "The main reason is that it helps me reduce stress.",
+        "주된 이유는 ~이다.",
+        "The main reason is that [reason]."
+      ],
+      [
+        "상황",
+        "when I",
+        "For example, when I spend too much time studying, I sometimes have trouble concentrating.",
+        "내가 ~할 때 가끔 ~한다.",
+        "When I [action], I sometimes [problem]."
+      ],
+      [
+        "효과",
+        "gives me a chance to",
+        "Taking a walk gives me a chance to clear my head and get some fresh air.",
+        "~할 기회를 준다.",
+        "[Activity] gives me a chance to [verb]."
+      ],
+      [
+        "결과",
+        "After that",
+        "After that, I usually feel much better and can focus on my work more easily.",
+        "그 후에 나는 보통 ~한다.",
+        "After that, I usually [result]."
+      ]
+    ],
+    "chunks": [
+      "take a short walk — 짧게 산책하다",
+      "reduce stress — 스트레스를 줄이다",
+      "clear my head — 머릿속을 정리하다",
+      "focus on my work — 일에 집중하다"
+    ],
+    "transfer": [
+      [
+        "What do you usually do to improve your English skills?",
+        "I usually listen to English podcasts in my free time. The main reason is that they help me get used to natural English. For example, when I travel to school, I listen to a short episode. It gives me a chance to hear common expressions. Over time, I can understand spoken English more easily."
+      ],
+      [
+        "How do you usually manage your time when you are busy?",
+        "I usually make a short list of things I need to do. The main reason is that it helps me stay organized. When I have several assignments, I decide which one is most urgent. This gives me a clear idea of what to do first. After that, I can work more efficiently."
+      ]
+    ]
+  },
+  {
+    "title": "정책 지지형",
+    "q": "Q3–Q4 · 제안과 정책",
+    "flow": "제안 → 이유 → 효과 → 구체적 방안 → 기대 결과",
+    "question": "Do you think universities should provide more opportunities for students to study abroad?",
+    "kr": "대학이 학생들에게 더 많은 해외 유학 기회를 제공해야 하나요?",
+    "lines": [
+      [
+        "제안",
+        "I think universities should",
+        "I think universities should provide more opportunities for students to study abroad.",
+        "나는 ~가 ~해야 한다고 생각한다.",
+        "I think [institution] should [verb]."
+      ],
+      [
+        "이유",
+        "The main reason is that",
+        "The main reason is that studying abroad helps students develop useful skills outside the classroom.",
+        "주된 이유는 ~이다.",
+        "The main reason is that [reason]."
+      ],
+      [
+        "효과",
+        "gives them a chance to",
+        "It gives them a chance to experience different cultures and become more independent.",
+        "그들에게 ~할 기회를 준다.",
+        "This gives people a chance to [verb]."
+      ],
+      [
+        "방안",
+        "For example, universities could",
+        "For example, universities could offer more scholarships to students who cannot afford to study overseas.",
+        "예를 들어, 기관은 ~할 수 있다.",
+        "For example, [institution] could [verb]."
+      ],
+      [
+        "결과",
+        "This would allow",
+        "This would allow more students to gain valuable experience and prepare for their future careers.",
+        "이는 더 많은 사람이 ~할 수 있게 한다.",
+        "This would allow more people to [verb]."
+      ]
+    ],
+    "chunks": [
+      "provide opportunities — 기회를 제공하다",
+      "experience different cultures — 다른 문화를 경험하다",
+      "become more independent — 더 독립적이 되다",
+      "prepare for a career — 진로를 준비하다"
+    ],
+    "transfer": [
+      [
+        "Should cities invest more money in public parks?",
+        "I think cities should invest more in public parks. The main reason is that parks help residents stay active and reduce stress. They give people a chance to spend time outdoors without spending money. For example, cities could build walking paths in residential areas. This would allow more people to exercise regularly."
+      ],
+      [
+        "Should schools teach students basic financial skills?",
+        "I think schools should teach students basic financial skills. The main reason is that these skills help people make better decisions about money. This gives students a chance to learn how to budget before they become adults. For example, schools could offer practical lessons on saving money. This would allow students to manage their finances more confidently."
+      ]
+    ]
+  },
+  {
+    "title": "비교형",
+    "q": "Q2–Q4 · 선택과 비교",
+    "flow": "선택 → 장점 → 반대 선택의 단점 → 비교 판단",
+    "question": "Would you rather attend a large concert or a small music event?",
+    "kr": "대규모 콘서트와 소규모 음악 행사 중 어디에 가겠나요?",
+    "lines": [
+      [
+        "선택",
+        "I would rather",
+        "I would rather attend a small music event because I feel more comfortable around fewer people.",
+        "나는 차라리 ~하겠다.",
+        "I would rather [verb] because [reason]."
+      ],
+      [
+        "장점",
+        "When I",
+        "When I attend small events, I can easily talk to other people and get to know them better.",
+        "내가 ~할 때 ~할 수 있다.",
+        "When I [action], I can [benefit]."
+      ],
+      [
+        "반대 비교",
+        "On the other hand",
+        "On the other hand, large concerts are often too crowded and noisy for me.",
+        "반면에, ~",
+        "On the other hand, [drawback]."
+      ],
+      [
+        "최종 판단",
+        "Although",
+        "Although large concerts can be exciting, I find small events more enjoyable because I can focus on the music and have meaningful conversations.",
+        "~이긴 하지만, 나는 ~가 더 ~하다고 느낀다.",
+        "Although [A], I find [B] more [adjective]."
+      ]
+    ],
+    "chunks": [
+      "feel comfortable — 편안하게 느끼다",
+      "get to know people — 사람들을 알아가다",
+      "be too crowded — 너무 붐비다",
+      "have meaningful conversations — 의미 있는 대화를 나누다"
+    ],
+    "transfer": [
+      [
+        "Would you rather travel alone or with a group of friends?",
+        "I would rather travel alone because I like having control over my schedule. When I travel alone, I can spend more time in places that interest me. On the other hand, traveling with friends often means changing my plans to suit everyone. Although group trips can be fun, I find solo travel more relaxing."
+      ],
+      [
+        "Would you rather read printed books or electronic books?",
+        "I would rather read electronic books because they are easy to carry. When I go somewhere, I can take several books on one device. On the other hand, printed books can be heavy and take up space. Although I enjoy the feeling of holding a real book, I find electronic books more convenient."
+      ]
+    ]
+  },
+  {
+    "title": "경험형",
+    "q": "Q1–Q3 · 과거 경험",
+    "flow": "경험 → 어려움 → 대응 → 변화 → 교훈",
+    "question": "Tell me about a time when you learned something difficult. How did you deal with the challenge?",
+    "kr": "어려운 것을 배운 경험과 그 어려움에 어떻게 대처했는지 말해 주세요.",
+    "lines": [
+      [
+        "경험",
+        "I remember",
+        "I remember learning how to program for the first time.",
+        "~했던 기억이 있다.",
+        "I remember [doing A]."
+      ],
+      [
+        "어려움",
+        "At first, I had trouble",
+        "At first, I had trouble understanding basic concepts, and I made a lot of mistakes.",
+        "처음에는 ~하기 어려웠다.",
+        "At first, I had trouble [doing A]."
+      ],
+      [
+        "대응",
+        "Instead of",
+        "Instead of giving up, I decided to practice a little every day.",
+        "~하는 대신 ~하기로 했다.",
+        "Instead of [doing A], I decided to [verb]."
+      ],
+      [
+        "행동",
+        "Whenever I",
+        "Whenever I had a problem, I tried to find a solution on my own.",
+        "~할 때마다 ~하려 했다.",
+        "Whenever I [past action], I tried to [verb]."
+      ],
+      [
+        "변화",
+        "Over time",
+        "Over time, I became more confident.",
+        "시간이 지나면서 더 ~해졌다.",
+        "Over time, I became more [adjective]."
+      ],
+      [
+        "교훈",
+        "This experience taught me that",
+        "This experience taught me that making mistakes is an important part of learning.",
+        "이 경험을 통해 ~라는 것을 배웠다.",
+        "This experience taught me that [lesson]."
+      ]
+    ],
+    "chunks": [
+      "make mistakes — 실수하다",
+      "give up — 포기하다",
+      "find a solution — 해결책을 찾다",
+      "on my own — 혼자 힘으로"
+    ],
+    "transfer": [
+      [
+        "Tell me about a time you worked toward an important goal.",
+        "I remember preparing for an important exam. At first, I had trouble managing my time. Instead of studying randomly, I decided to follow a daily plan. Whenever I made a mistake, I reviewed the topic again. Over time, I became more comfortable with the material. This experience taught me that small, consistent efforts can make a big difference."
+      ],
+      [
+        "Tell me about a time you helped someone solve a problem.",
+        "I remember helping a classmate understand a difficult assignment. At first, I had trouble explaining the topic clearly. Instead of repeating the same explanation, I decided to use a simple example. Over time, my classmate understood the idea. This experience taught me that explaining something in simple terms can help both people learn."
+      ]
+    ]
+  },
+  {
+    "title": "문제 해결형",
+    "q": "Q3–Q4 · 사회 문제",
+    "flow": "문제 → 원인 → 해결책 → 구체적 방안 → 효과",
+    "question": "What can universities do to help students deal with academic stress?",
+    "kr": "대학은 학생들의 학업 스트레스를 완화하기 위해 무엇을 할 수 있나요?",
+    "lines": [
+      [
+        "문제",
+        "One major problem is that",
+        "One major problem is that many university students feel overwhelmed by their workload.",
+        "주요 문제 하나는 ~이다.",
+        "One major problem is that [problem]."
+      ],
+      [
+        "원인",
+        "This is mainly because",
+        "This is mainly because they have to manage several assignments and exams at the same time.",
+        "이것은 주로 ~ 때문이다.",
+        "This is mainly because [cause]."
+      ],
+      [
+        "해결",
+        "One effective solution is to",
+        "I think one effective solution is to provide better support for students.",
+        "효과적인 해결책은 ~하는 것이다.",
+        "One effective solution is to [verb]."
+      ],
+      [
+        "방안",
+        "For example, universities could",
+        "For example, universities could offer free counseling services and time management workshops.",
+        "예를 들어, 기관은 ~할 수 있다.",
+        "For example, [institution] could [verb]."
+      ],
+      [
+        "효과",
+        "This would help",
+        "This would help students manage their schedules more effectively and deal with stress in a healthier way.",
+        "이것은 사람들이 ~하도록 도울 것이다.",
+        "This would help people [verb]."
+      ]
+    ],
+    "chunks": [
+      "feel overwhelmed — 부담을 느끼다",
+      "at the same time — 동시에",
+      "provide better support — 더 나은 지원을 제공하다",
+      "deal with stress — 스트레스에 대처하다"
+    ],
+    "transfer": [
+      [
+        "What can cities do to reduce traffic congestion?",
+        "One major problem is that too many people drive to work at the same time. This is mainly because public transportation is not convenient in some areas. One effective solution is to improve bus and train services. For example, cities could increase the number of buses during busy hours. This would help people travel without depending on cars."
+      ],
+      [
+        "What can schools do to reduce food waste?",
+        "One major problem is that students sometimes take more food than they can eat. This is mainly because they cannot choose the amount they receive. One effective solution is to offer different portion sizes. For example, schools could let students choose smaller meals. This would help reduce food waste and save money."
+      ]
+    ]
+  },
+  {
+    "title": "장단점형",
+    "q": "Q2–Q4 · 양면적 평가",
+    "flow": "양면성 → 장점 → 사례 → 단점 → 조건부 판단",
+    "question": "What do you think about the increasing use of smartphones in everyday life?",
+    "kr": "일상에서 스마트폰 사용이 늘어나는 것에 대해 어떻게 생각하나요?",
+    "lines": [
+      [
+        "양면성",
+        "both advantages and disadvantages",
+        "I think smartphones have both advantages and disadvantages.",
+        "장점과 단점이 모두 있다.",
+        "[Topic] has both advantages and disadvantages."
+      ],
+      [
+        "장점",
+        "One major advantage is that",
+        "One major advantage is that they make everyday life more convenient.",
+        "주요 장점 하나는 ~이다.",
+        "One major advantage is that [benefit]."
+      ],
+      [
+        "사례",
+        "For example",
+        "For example, people can easily find information, check directions, and communicate with others.",
+        "예를 들어, ~",
+        "For example, [specific example]."
+      ],
+      [
+        "단점",
+        "can make it difficult to",
+        "However, spending too much time on smartphones can make it difficult to stay focused.",
+        "~하기 어렵게 만들 수 있다.",
+        "However, [A] can make it difficult to [verb]."
+      ],
+      [
+        "설명",
+        "while",
+        "Some students even check their phones while studying.",
+        "~하는 동안",
+        "[People] sometimes [action] while [doing B]."
+      ],
+      [
+        "판단",
+        "as long as",
+        "Overall, I think smartphones are useful as long as people use them responsibly.",
+        "~하는 한",
+        "Overall, I think [A] as long as [condition]."
+      ]
+    ],
+    "chunks": [
+      "make everyday life more convenient — 일상을 편하게 하다",
+      "find information — 정보를 찾다",
+      "communicate with others — 다른 사람들과 소통하다",
+      "use something responsibly — 책임감 있게 사용하다"
+    ],
+    "transfer": [
+      [
+        "What do you think about social media?",
+        "I think social media has both advantages and disadvantages. One major advantage is that it helps people stay in touch. For example, friends who live far apart can share updates easily. However, spending too much time on social media can make it difficult to focus. Overall, I think it is useful as long as people manage their time responsibly."
+      ],
+      [
+        "What do you think about working from home?",
+        "I think working from home has both advantages and disadvantages. One major advantage is that people can save time by avoiding travel. For example, they can use that extra time to exercise or rest. However, working from home can make it difficult to separate work from personal life. Overall, it can be helpful as long as people follow a clear schedule."
+      ]
+    ]
+  },
+  {
+    "title": "미래 예측형",
+    "q": "Q3–Q4 · 미래 변화",
+    "flow": "전망 → 이유 → 예상 사례 → 영향 → 대비",
+    "question": "How do you think technology will change the way people work in the future?",
+    "kr": "미래에 기술이 사람들의 일하는 방식을 어떻게 바꿀까요?",
+    "lines": [
+      [
+        "전망",
+        "will work remotely in the future",
+        "I think more people will work remotely in the future.",
+        "미래에 더 많은 사람들이 ~할 것이다.",
+        "I think more people will [verb] in the future."
+      ],
+      [
+        "이유",
+        "That’s mainly because",
+        "That’s mainly because technology is making it easier for people to communicate and work together from different locations.",
+        "그것은 주로 ~ 때문이다.",
+        "That’s mainly because [reason]."
+      ],
+      [
+        "사례",
+        "may be able to",
+        "For example, employees may be able to attend meetings and complete projects without going to an office.",
+        "~할 수 있게 될지도 모른다.",
+        "For example, people may be able to [verb]."
+      ],
+      [
+        "영향",
+        "This could help",
+        "This could help them save time and have more control over their schedules.",
+        "이는 그들이 ~하는 데 도움이 될 수 있다.",
+        "This could help people [verb]."
+      ],
+      [
+        "대비",
+        "may also need to",
+        "However, they may also need to develop better communication and time management skills.",
+        "또한 ~할 필요가 생길 수 있다.",
+        "However, they may also need to [verb]."
+      ]
+    ],
+    "chunks": [
+      "work remotely — 원격 근무하다",
+      "work together — 협업하다",
+      "have more control over — 더 많은 통제권을 갖다",
+      "develop communication skills — 소통 능력을 기르다"
+    ],
+    "transfer": [
+      [
+        "How might technology change education in the future?",
+        "I think more students will use personalized learning tools in the future. That’s mainly because technology is making it easier to adapt lessons to individual needs. For example, students may be able to practice difficult topics at their own pace. This could help them learn more efficiently. However, schools may also need to teach students how to use these tools responsibly."
+      ],
+      [
+        "How might transportation change in the future?",
+        "I think more people will use electric vehicles in the future. That’s mainly because cleaner technologies are becoming more available. For example, people may be able to charge their cars in more public places. This could help reduce air pollution. However, cities may also need to invest in better charging facilities."
+      ]
+    ]
+  }
+]

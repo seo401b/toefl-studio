@@ -1,3 +1,4 @@
+import { ModeBar } from "./Practice";
 import { refill, needed } from "./refill.mjs";
 import { focusWord } from "./readbank.mjs";
 import {
@@ -37,7 +38,7 @@ function score(list) {
   return list.filter((x) => x.right).length + " / " + list.length;
 }
 export function ReadingStats({ go = null }) {
-  const all = history().flatMap(rows);
+  const all = history().slice(0, 30).flatMap(rows);
   if (!all.length) return null;
   const groups = Array.from(new Set(all.map((x) => x.q.skill)))
     .map((skill) => {
@@ -48,7 +49,7 @@ export function ReadingStats({ go = null }) {
   return (
     <section>
       <div className="rdbar">
-        <h3>Reading · 최근 {history().length}회</h3>
+        <h3>Reading · 최근 {Math.min(30, history().length)}회</h3>
         {go && <button onClick={() => go("readingNotes")}>독해 복습 →</button>}
       </div>
       <div className="rdbar">
@@ -144,35 +145,80 @@ function Words({ p, values, change, done, n, select }) {
     </>
   );
 }
-function Choice({ p, n, select, values, change, done, children }) {
+function Choice({
+  p,
+  n,
+  select,
+  values,
+  change,
+  done,
+  children,
+  evidence,
+  mark,
+}) {
   const q = items(p)[n],
     at = p.text.indexOf(q.quote),
     target = focusWord(p, q);
-  const spans = [
-    ...new Set([
-      0,
-      p.text.length,
-      ...(done ? [at, at + q.quote.length] : []),
-      ...(target || []),
-    ]),
-  ].sort((a, b) => a - b);
+  const split = Array.from(
+    p.text.matchAll(/[^.!?\n]+(?:[.!?]+|(?=\n|$))|\n+/g),
+  );
   return (
     <div className="rdsplit">
       <div>
         <h2>{p.title}</h2>
+        <p className="cue">
+          {done
+            ? "노란색은 정답 근거, 파란 밑줄은 내가 고른 문장입니다."
+            : "답의 근거가 되는 문장을 눌러 표시해 보세요. 선택 사항입니다."}
+        </p>
         <div className="rdtext">
-          {spans.slice(1).map((end, i) => {
-            const start = spans[i],
-              text = p.text.slice(start, end);
-            if (target && start === target[0])
-              return (
-                <mark key={start} className="targetWord">
-                  {text}
-                </mark>
-              );
-            if (done && start >= at && start < at + q.quote.length)
-              return <mark key={start}>{text}</mark>;
-            return text;
+          {split.map((m) => {
+            const a = m.index,
+              b = a + m[0].length;
+            if (!m[0].trim()) return m[0];
+            const spans = [
+              ...new Set([
+                a,
+                b,
+                ...(done ? [at, at + q.quote.length] : []),
+                ...(target || []),
+              ]),
+            ]
+              .filter((i) => i >= a && i <= b)
+              .sort((a, b) => a - b);
+            const toggle = () => mark(evidence === a ? null : a);
+            return (
+              <span
+                key={a}
+                className={
+                  (evidence === a ? "evidence " : "") + (done ? "" : "pickLine")
+                }
+                role={done ? undefined : "button"}
+                tabIndex={done ? undefined : 0}
+                aria-pressed={done ? undefined : evidence === a}
+                onClick={done ? undefined : toggle}
+                onKeyDown={(e) => {
+                  if (!done && ["Enter", " "].includes(e.key)) {
+                    e.preventDefault();
+                    toggle();
+                  }
+                }}
+              >
+                {spans.slice(1).map((end, i) => {
+                  const start = spans[i],
+                    text = p.text.slice(start, end);
+                  if (target && start >= target[0] && start < target[1])
+                    return (
+                      <mark key={i} className="targetWord">
+                        {text}
+                      </mark>
+                    );
+                  if (done && start >= at && start < at + q.quote.length)
+                    return <mark key={i}>{text}</mark>;
+                  return text;
+                })}
+              </span>
+            );
           })}
         </div>
       </div>
@@ -234,6 +280,7 @@ export default function Reading({ ready, notes = false, go }) {
     [err, error] = use(""),
     [now, tick] = use(Date.now()),
     [timed, limit] = use(true),
+    [screen, show] = use("연습"),
     [query, search] = use(""),
     [filter, choose] = use("전체");
   const active = !!run && !run.at;
@@ -315,7 +362,7 @@ export default function Reading({ ready, notes = false, go }) {
         ...result.ps.filter((p) => !p.focus).map(passageId),
       ]),
     ]);
-    save("readingHistory", [result, ...history()].slice(0, 30));
+    save("readingHistory", [result, ...history()]);
     set(result);
     const first = rows(result).find(
       (x) => !x.right || result.flags[x.j + "-" + x.i],
@@ -378,100 +425,135 @@ export default function Reading({ ready, notes = false, go }) {
   if (!run && !notes)
     return (
       <>
-        <section>
-          <div className="rdhero">
-            <div>
-              <strong>READING　/　실전 훈련</strong>
-              <h1>30분 동안 50문항 풀기</h1>
-              <p>
-                ETS 기본 시간 기준의 고정형 연습입니다. 실제 적응형 시험은
-                시간과 문항 수가 달라질 수 있어요.
-              </p>
-              <div className="rdbar">
+        <ModeBar {...{ screen, show }} />
+        <section className="learn">
+          {screen === "학습 기록" ? (
+            <>
+              <h2>Reading 학습 기록</h2>
+              {!history().length && <p>아직 제출한 답안이 없습니다.</p>}
+              {history().map((r) => (
                 <button
-                  className="primary"
-                  disabled={!full}
-                  onClick={() => start(full, true, "30분 실전")}
+                  className="logLine"
+                  key={r.at}
+                  onClick={() => {
+                    set(r);
+                    move(0);
+                  }}
                 >
-                  30분 실전 시작
+                  <span>
+                    {new Date(r.at).toLocaleString("ko-KR")}　·　
+                    {r.mode || "Reading"}
+                  </span>{" "}
+                  {score(rows(r))} →
                 </button>
-                <button
-                  disabled={!mini}
-                  onClick={() => start(mini, true, "미니 실전")}
-                >
-                  10분 미니 실전 · 17문항
-                </button>
-              </div>
-            </div>
-            <div className="rdguide">
-              <b>실전 시간 배분 예시</b>
-              {["단어 완성", "생활문", "학술 지문"].map((s, i) => (
-                <div key={i}>
-                  <span>{s}</span>
-                  <strong>
-                    {["20문항 · 4분", "10문항 · 8분", "20문항 · 18분"][i]}
-                  </strong>
-                </div>
               ))}
-            </div>
-          </div>
-          <p>
-            새 지문으로 실전{" "}
-            {Math.min(
-              ...groups.map((g, i) => Math.floor(g.length / [2, 5, 4][i])),
-            )}
-            회 가능 · 완료한 지문은 자동 제외합니다.{" "}
-            {!full &&
-              "30분 실전에는 새 지문이 단어 2개, 생활 5개, 학술 4개 필요합니다."}{" "}
-            {!mini && "미니 실전에는 유형별로 새 지문이 하나씩 필요합니다."}
-          </p>
-          <div className="rdbar">
-            <h3>유형별 훈련</h3>
-            <button onClick={() => go("readingNotes")}>
-              Reading 오답노트 →
-            </button>
-            <button aria-pressed={timed} onClick={() => limit(!timed)}>
-              {timed ? "제한 시간 켜짐" : "시간 측정만"}
-            </button>
-          </div>
-          <p>
-            유형별 목표 시간은 학습용 권장치입니다. 제한을 끄면 시간 초과 후에도
-            계속 풀 수 있어요.
-          </p>
-          <div className="rdgrid">
-            {groups.map((group, i) => (
-              <div key={i}>
-                <strong>
-                  남은 지문 {group.length}개 · 목표{" "}
-                  {["02:00", "02:00", "06:00"][i]}
-                </strong>
-                <h3>{names[i]}</h3>
-                <p>{group[0]?.title || "모두 완료했어요"}</p>
-                <div className="rdbar">
-                  <button
-                    disabled={!group.length}
-                    onClick={() => start([group[0]])}
-                  >
-                    연습 시작
-                  </button>
+            </>
+          ) : screen === "시험" ? (
+            <>
+              {" "}
+              <div className="rdhero">
+                <div>
+                  <strong>READING　/　실전 훈련</strong>
+                  <h1>30분 동안 50문항 풀기</h1>
+                  <p>
+                    ETS 기본 시간 기준의 고정형 연습입니다. 실제 적응형 시험은
+                    시간과 문항 수가 달라질 수 있어요.
+                  </p>
+                  <div className="rdbar">
+                    <button
+                      className="primary"
+                      disabled={!full}
+                      onClick={() => start(full, true, "30분 실전")}
+                    >
+                      30분 실전 시작
+                    </button>
+                    <button
+                      disabled={!mini}
+                      onClick={() => start(mini, true, "미니 실전")}
+                    >
+                      10분 미니 실전 · 17문항
+                    </button>
+                  </div>
+                </div>
+                <div className="rdguide">
+                  <b>실전 시간 배분 예시</b>
+                  {["단어 완성", "생활문", "학술 지문"].map((s, i) => (
+                    <div key={i}>
+                      <span>{s}</span>
+                      <strong>
+                        {["20문항 · 4분", "10문항 · 8분", "20문항 · 18분"][i]}
+                      </strong>
+                    </div>
+                  ))}
                 </div>
               </div>
-            ))}
-          </div>
-          <p>
-            {ready
-              ? "30분 실전 한 회분이 부족해지면 기존 AI 예산 안에서 자동 보충합니다."
-              : "AI 미연결 · 기본 세트는 바로 풀 수 있어요."}
-          </p>
-          {busy !== -1 && (
-            <p role="status">새 지문을 자동으로 준비 중입니다…</p>
+              <p>
+                새 지문으로 실전{" "}
+                {Math.min(
+                  ...groups.map((g, i) => Math.floor(g.length / [2, 5, 4][i])),
+                )}
+                회 가능 · 완료한 지문은 자동 제외합니다.{" "}
+                {!full &&
+                  "30분 실전에는 새 지문이 단어 2개, 생활 5개, 학술 4개 필요합니다."}{" "}
+                {!mini && "미니 실전에는 유형별로 새 지문이 하나씩 필요합니다."}
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="rdbar">
+                <h2>Reading 연습</h2>
+                <button onClick={() => go("readingNotes")}>오답 복습</button>
+              </div>
+              <p>한 지문씩 풀고 선택한 근거와 해설을 비교하세요.</p>
+              <div className="rdgrid">
+                {groups.map((group, i) => (
+                  <div key={i}>
+                    <strong>
+                      남은 지문 {group.length}개 · 목표{" "}
+                      {["02:00", "02:00", "06:00"][i]}
+                    </strong>
+                    <h3>{names[i]}</h3>
+                    <p>{group[0]?.title || "모두 완료했어요"}</p>
+                    <div className="rdbar">
+                      <button
+                        disabled={!group.length}
+                        onClick={() => start([group[0]])}
+                      >
+                        연습 시작
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <label className="inlineCheck">
+                <input
+                  type="checkbox"
+                  checked={timed}
+                  onChange={() => limit(!timed)}
+                />
+                목표 시간에 자동 제출
+              </label>
+            </>
           )}
-          {err && <p role="alert">{err}</p>}
+          {screen !== "학습 기록" && (
+            <details className="supply">
+              <summary>새 지문 자동 보충</summary>{" "}
+              <p>
+                {ready
+                  ? "30분 실전 한 회분이 부족해지면 기존 AI 예산 안에서 자동 보충합니다."
+                  : "AI 미연결 · 기본 세트는 바로 풀 수 있어요."}
+              </p>
+              {busy !== -1 && (
+                <p role="status">새 지문을 자동으로 준비 중입니다…</p>
+              )}
+              {err && <p role="alert">{err}</p>}
+            </details>
+          )}
         </section>
       </>
     );
   if (!run) {
-    const all = readNotes(history());
+    const all = readNotes(history().slice(0, 30));
     const unresolved = all.filter((x) => !x.solved);
     const visible = all.filter(
       (x) =>
@@ -834,7 +916,12 @@ export default function Reading({ ready, notes = false, go }) {
           )}
         </>
       ) : (
-        <Choice {...{ p, values, change, n, select }} done={!active}>
+        <Choice
+          {...{ p, values, change, n, select }}
+          evidence={run.evidence?.[key]}
+          mark={(a) => set({ ...run, evidence: { ...run.evidence, [key]: a } })}
+          done={!active}
+        >
           {controls}
         </Choice>
       )}

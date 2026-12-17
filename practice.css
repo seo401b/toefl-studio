@@ -1,0 +1,293 @@
+.todayGrid,
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 22px;
+}
+.desk .todayGrid {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.desk .activity,
+.desk .quick {
+  padding: 24px;
+}
+.activity .rdbar strong {
+  font-size: 30px;
+  color: #155dcb;
+}
+.activity .rdbar button {
+  padding: 4px 12px;
+}
+.activity p {
+  margin: 4px 0 12px;
+}
+.activity details {
+  font-size: 13px;
+  color: #5e718a;
+  margin: 12px 0 0;
+}
+.dailyBars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.dailyBars button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 0;
+  border-color: transparent;
+  font-size: 13px;
+  color: #506789;
+  line-height: 1.4;
+}
+.dailyBars strong {
+  font-size: 16px;
+  color: #18365d;
+}
+.dailyBars button[aria-pressed="true"] {
+  background: #eff5ff;
+  border-color: #b8d4ff;
+}
+.barWell {
+  height: 68px;
+  width: 22px;
+  display: flex;
+  flex-direction: column-reverse;
+  background: #f1f4f9;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.barWell span {
+  width: 100%;
+}
+.dayBreakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 13px;
+  font-size: 13px;
+}
+.dayBreakdown i {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.desk .quick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.quick h3 {
+  font-size: 14px;
+  color: #155dcb;
+}
+.quick h2 {
+  margin: 2px 0 0;
+  font-size: 24px;
+}
+.quick .rdbar {
+  margin-top: 24px;
+  padding-top: 18px;
+  width: 100%;
+  border-top: 1px solid #e3ebf4;
+}
+.desk .subjects section > button + button {
+  margin-top: 5px;
+  border: 0;
+  color: #455d79;
+}
+.learn .rdbar select {
+  max-width: 100%;
+  width: auto;
+  margin: 0;
+  min-width: 0;
+}
+.stageRail {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: #f4f7fb;
+  border-radius: 14px;
+  margin: 16px 0 26px;
+}
+.stageRail button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #58708a;
+  flex: 1;
+  padding: 9px;
+}
+.stageRail button[aria-pressed="true"] {
+  background: white;
+  border-color: #dce6f3;
+  color: #195fd2;
+  box-shadow: 0 2px 6px #18355608;
+}
+.workspace {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 32px;
+  margin: 12px 0 22px;
+}
+.workspace > div + div {
+  border-left: 1px solid #e1e9f3;
+  padding-left: 28px;
+}
+.workspace h3 {
+  margin: 0;
+}
+.workspace p,
+.workspace li,
+.written {
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.written {
+  white-space: pre-wrap;
+}
+.workspace ul {
+  padding-left: 20px;
+}
+.workspace li {
+  margin-top: 10px;
+}
+.workspace .question,
+.workspace textarea {
+  font:
+    17px/1.72 "Segoe UI",
+    sans-serif;
+}
+.workspace label {
+  display: block;
+  font-weight: 600;
+}
+.workspace input {
+  font-weight: 400;
+}
+.workspace small,
+.listenTypes small {
+  color: #265ec3;
+  font-weight: 700;
+}
+.guide {
+  border-left: 3px solid #6196dd;
+  background: #f4f8fe;
+  padding: 12px 15px;
+  margin: 15px 0;
+  border-radius: 5px;
+}
+.phrase,
+.learn details {
+  padding: 12px 0;
+  border-bottom: 1px solid #e2eaf4;
+}
+.phrase button {
+  font-size: 13px;
+  padding: 5px 9px;
+}
+.phrase p {
+  margin: 4px 0;
+}
+.learn details {
+  margin-bottom: 14px;
+}
+.learn .logLine {
+  border: 0;
+  border-top: 1px solid #e3ebf4;
+  border-radius: 0;
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  flex-wrap: wrap;
+  padding: 16px 6px;
+}
+.inlineCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+.inlineCheck input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.listenTypes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.listenTypes button {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+  padding: 22px;
+}
+.listenTypes b {
+  font-size: 21px;
+}
+.listenTypes span,
+.cue {
+  font-size: 14px;
+  color: #526b87;
+  font-weight: 400;
+}
+.pickLine {
+  cursor: pointer;
+}
+.pickLine:hover,
+.pickLine:focus-visible {
+  background: #eff5ff;
+}
+.evidence {
+  text-decoration: underline 2px #2970db;
+  text-underline-offset: 4px;
+}
+.oral .learn h2,
+.learn h2 {
+  margin: 8px 0;
+}
+@media (max-width: 850px) {
+  .desk .todayGrid,
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .workspace > div + div {
+    border: 0;
+    border-top: 1px solid #d9e3ee;
+    padding: 18px 0 0;
+  }
+  .desk .todayGrid section {
+    margin-bottom: 10px;
+  }
+  .desk .activity,
+  .desk .quick {
+    padding: 16px;
+  }
+  .stageRail button {
+    font-size: 13px;
+    padding: 7px 3px;
+  }
+  .listenTypes button {
+    padding: 13px;
+  }
+  .activity .rdbar {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .activity .rdbar strong {
+    font-size: 23px;
+  }
+  .learn .rdbar select {
+    width: 100%;
+  }
+  .dailyBars button {
+    font-size: 12px;
+  }
+}

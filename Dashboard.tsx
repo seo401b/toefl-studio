@@ -1,3 +1,4 @@
+import { days, range, localDay } from "./activity.mjs";
 import React, { useState } from "react";
 import {
   BookOpen,
@@ -23,99 +24,149 @@ const colors = ["#175acf", "#007961", "#bc520c", "#8544bd"],
 const date = (t) =>
   new Date(t).toLocaleDateString("ko-KR", { month: "short", day: "numeric" });
 const fmt = (v) => (v == null ? "기록 없음" : v.toFixed(1));
-export function Home({ go, open, q, level, due }) {
-  const records = practice(state),
-    latest = trend(records).at(-1)?.values || [],
-    draft = state.readDraft || state.readReviewDraft;
-  const next = records.findIndex((g) => !g.length);
-  const weak = next >= 0 ? next : latest.indexOf(Math.min(...latest));
-  const count = records
-    .flat()
-    .filter(
-      (x) => new Date(x.t).toDateString() === new Date().toDateString(),
-    ).length;
-  const actions = [
-    "독해 훈련",
-    "듣기 실전·미니",
-    "실전 Writing",
-    "Speaking 실전",
-  ];
+const total = (a) => a.reduce((n, x) => n + x, 0);
+export function Activity() {
+  const [offset, shift] = useState(0),
+    [selected, pick] = useState(6);
+  const now = new Date(),
+    end = new Date(now);
+  end.setDate(end.getDate() - offset * 7);
+  const counts = days(state),
+    dates = range(end);
+  const week = dates.map((d) => counts[d] || [0, 0, 0, 0]),
+    nums = week.map(total);
+  const max = Math.max(1, ...nums);
+  const today = total(counts[localDay(now)] || []);
+  const day = dates[selected],
+    current = week[selected];
+  const earliest = Object.keys(counts).sort()[0];
+  return (
+    <section className="activity">
+      <div className="rdbar">
+        <b>
+          오늘 <strong>{today}</strong>문항
+        </b>
+        <button
+          aria-label="이전 7일"
+          disabled={!earliest || earliest >= dates[0]}
+          onClick={() => shift(offset + 1)}
+        >
+          ‹
+        </button>
+        <span>
+          {dates[0].slice(5)} – {dates[6].slice(5)}
+        </span>
+        <button
+          aria-label="다음 7일"
+          disabled={!offset}
+          onClick={() => shift(offset - 1)}
+        >
+          ›
+        </button>
+      </div>
+      <p>
+        7일 합계 <b>{total(nums)}문항</b>　·　학습{" "}
+        <b>{nums.filter(Boolean).length}일</b>
+      </p>
+      <div className="dailyBars">
+        {dates.map((d, i) => (
+          <button
+            key={d}
+            aria-pressed={i === selected}
+            aria-label={d + " " + nums[i] + "문항"}
+            onClick={() => pick(i)}
+          >
+            <strong>{nums[i]}</strong>
+            <span className="barWell">
+              {week[i].map((n, j) => (
+                <span
+                  key={j}
+                  style={{
+                    background: colors[j],
+                    height: (100 * n) / max + "%",
+                  }}
+                />
+              ))}
+            </span>
+            <span>
+              {d === localDay(now) ? "오늘" : d.slice(5).replace("-", "/")}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="dayBreakdown">
+        {order.map((label, i) => (
+          <span key={label}>
+            <i style={{ background: colors[i] }} />
+            {label} <b>{current[i]}</b>
+          </span>
+        ))}
+      </div>
+      <details>
+        <summary>
+          {day} · {total(current)}문항 집계 기준
+        </summary>
+        제출한 답과 완료한 녹음, 템플릿 작성 및 복습을 셉니다. 비어 있는 답,
+        미완성 철자·문장 조립, 같은 답의 재채점은 제외합니다. 과거 학습량은
+        날짜가 남아 있는 기록으로 집계합니다.
+      </details>
+    </section>
+  );
+}
+export function Home({ go, open, q }) {
+  const draft = state.readDraft || state.readReviewDraft;
+
+  const w = state.frameDraft?.[q.id];
+  const hasWriting = w?.answer || w?.plan?.some(Boolean);
   return (
     <div className="desk">
       <div className="rdbar">
         <h1>오늘의 학습</h1>
-        <span>
-          {date(Date.now())}　·　오늘 채점 {count}회
-        </span>
+        <button onClick={() => go("profile")}>
+          <ChartLine /> 나의 분석
+        </button>
       </div>
-      <div className="deskTop">
-        <section className="priority">
-          <small>
-            {draft
-              ? "이어서 풀기"
-              : next >= 0
-                ? "첫 기록 만들기"
-                : "취약 영역 추천"}
-          </small>
-          <h2>{draft ? "Reading · " + draft.mode : actions[weak]}</h2>
-          <p>
-            {draft
-              ? "지문 " +
-                (draft.part + 1) +
-                " / " +
-                draft.ps.length +
-                "　·　" +
-                (draft.n + 1) +
-                "번" +
-                (draft.until
-                  ? "　·　남은 시간 " +
+      <div className="todayGrid">
+        <Activity />
+        <section className="quick">
+          <h3>{draft || hasWriting ? "이어서 학습" : "바로 시작"}</h3>
+          {draft ? (
+            <>
+              <h2>Reading · {draft.mode}</h2>
+              <p>
+                지문 {draft.part + 1} / {draft.ps.length}　·　{draft.n + 1}번{" "}
+                {draft.until
+                  ? " · " +
                     clockText(
                       Math.ceil(Math.max(0, draft.until - draft.since) / 1000),
                     )
-                  : "")
-              : next >= 0
-                ? "아직 채점 기록이 없는 영역부터 시작해 보세요."
-                : "최근 연습 지표가 가장 낮은 영역입니다. 한 번 더 연습하고 변화를 확인하세요."}
-          </p>
-          <button
-            onClick={() =>
-              go(
-                draft
-                  ? state.readDraft
-                    ? "reading"
-                    : "readingNotes"
-                  : weak === 2
-                    ? "exam"
-                    : pages[weak],
-              )
-            }
-          >
-            {draft ? "이어서 풀기" : "연습하러 가기"} <ArrowRight />
-          </button>
-        </section>
-        <section>
+                  : ""}
+              </p>
+              <button
+                className="primary"
+                onClick={() => go(state.readDraft ? "reading" : "readingNotes")}
+              >
+                이어서 풀기 →
+              </button>
+            </>
+          ) : (
+            <>
+              <h2>{q.title}</h2>
+              <p>
+                {hasWriting
+                  ? "저장한 메모와 답안이 있습니다."
+                  : "핵심 내용을 정리하고 내 표현으로 답안을 완성하세요."}
+              </p>
+              <button className="primary" onClick={() => open(q.id)}>
+                {hasWriting ? "계속 쓰기" : "Writing 연습 →"}
+              </button>
+            </>
+          )}
           <div className="rdbar">
-            <h3>빠른 복습</h3>
-            <button onClick={() => go("profile")}>
-              <ChartLine /> 나의 분석
-            </button>
+            <button onClick={() => go("readingNotes")}>오답노트</button>
+            <button onClick={() => go("speaking")}>말하기 연습</button>
           </div>
-          <button className="deskRow" onClick={() => open(q.id, level)}>
-            답안 구조 · {q.title}
-            <ArrowRight />
-          </button>
-          <button className="deskRow" onClick={() => go("drill")}>
-            문장 회상 · 복습할 문장 {due}개<ArrowRight />
-          </button>
-          <button className="deskRow" onClick={() => go("readingNotes")}>
-            영역별 오답노트
-            <ArrowRight />
-          </button>
         </section>
-      </div>
-      <div className="rdbar">
-        <h2>영역별 연습</h2>
-        <span>최근 3회 연습 지표 · 6점 기준</span>
       </div>
       <div className="subjects">
         {order.map((name, i) => {
@@ -129,26 +180,20 @@ export function Home({ go, open, q, level, due }) {
                 <Icon />
                 <h3>{name}</h3>
               </div>
-              <strong>{fmt(latest[i])}</strong>
               <p>
                 {
                   [
-                    state.readDraft
-                      ? "이어 풀기 가능"
-                      : "새 지문 " + available(state).pool.length + "개",
-                    "실전 29분 · 미니 8분",
-                    "실전 23분 · 미니 10분",
-                    "실전 11문항 · 미니 5문항",
+                    "단어 완성 · 근거 찾기",
+                    "핵심 메모 · 의도 파악",
+                    "이메일 · 학술 토론",
+                    "따라 말하기 · 인터뷰",
                   ][i]
                 }
               </p>
               <button onClick={() => go(pages[i])}>
-                {i === 2 ? "답안 학습" : "연습하기"} <ArrowRight />
+                학습하기 <ArrowRight />
               </button>
-              <div className="rdbar">
-                <button onClick={() => go(notePages[i])}>오답노트</button>
-                {i === 2 && <button onClick={() => go("exam")}>실전</button>}
-              </div>
+              <button onClick={() => go(notePages[i])}>오답 복습</button>
             </section>
           );
         })}

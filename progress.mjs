@@ -75,6 +75,9 @@ export function practice(state) {
   }
   for (const r of state.listenHistory || [])
     if (!r.retry) add(1, r.at, r.correct / r.total);
+  for (const r of state.practiceLogs || [])
+    if (typeof r.feedback?.score === "number")
+      add(2, r.at, r.feedback.score / 5);
   for (const r of state.writing?.history || [])
     if (r.kind === "writing" && typeof r.score === "number")
       add(2, Date.parse(r.time || r.date), r.score / 5);

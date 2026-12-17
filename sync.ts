@@ -1,3 +1,4 @@
+import { record } from "./activity.mjs";
 import { capture, clusters, labels } from "./notebook.mjs";
 export let budget: any = null;
 import { db } from "./db";
@@ -50,6 +51,7 @@ function persist(dirty: boolean) {
   }
 }
 export function save(k: string, v: any) {
+  record(state, k, v);
   state[k] = structuredClone(v);
   if (!owner) return;
   changes++;
