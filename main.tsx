@@ -1,3 +1,4 @@
+import { Notebook, NoteLink, Usage } from "./Notebook.tsx";
 import React, { useState as use, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -24,7 +25,7 @@ const nav = [
   ["home", "홈", LayoutGrid],
   ["study", "Writing", PenLine],
   ["speaking", "Speaking", AudioLines],
-  ["review", "복습", History],
+  ["review", "오답노트", History],
   ["settings", "설정", SlidersHorizontal],
 ] as const;
 const tabs = {
@@ -330,6 +331,7 @@ function Studio({ sync, ready }) {
                 </button>
               ))}
             </div>
+            <NoteLink go={go} />
             <button className="wide" onClick={() => go("review")}>
               오늘 복습할 항목 {reviews.length + wDue + sDue}개 <ArrowRight />
             </button>
@@ -338,7 +340,8 @@ function Studio({ sync, ready }) {
           <Study key={id + level} {...{ list, q, level, open, go, ready }} />
         ) : page === "review" ? (
           <>
-            <h1>복습 노트</h1>
+            <Notebook ready={ready} go={go} />
+            <h2>일반 복습</h2>
             <section>
               <h3>논리 전개 · {reviews.length}개</h3>
               {ready && reviews.some(([k, x]) => !x.passed) && (
@@ -389,6 +392,7 @@ function Studio({ sync, ready }) {
         ) : page === "settings" ? (
           <>
             <h1>설정</h1>
+            <Usage />
             <section>
               <h3>{sync}</h3>
               <p>

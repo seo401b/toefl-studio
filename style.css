@@ -474,5 +474,85 @@ hr {
   }
 }
 
-.reset-link { color:#155cd4; margin-top:10px; border:0; font-size:14px; }
-.login form [role=status]{color:#154caa; overflow-wrap:anywhere;}
+.reset-link {
+  color: #155cd4;
+  margin-top: 10px;
+  border: 0;
+  font-size: 14px;
+}
+.login form [role="status"] {
+  color: #154caa;
+  overflow-wrap: anywhere;
+}
+
+.journal {
+  display: grid;
+  grid-template-columns: minmax(245px, 30%) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.topics {
+  padding: 16px;
+  max-height: 80vh;
+  overflow: auto;
+}
+.topics button {
+  margin-top: 10px;
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.topics small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  margin-top: 6px;
+}
+.topics b {
+  white-space: nowrap;
+}
+.notebook .context {
+  font-size: 14px;
+  color: #576d8a;
+}
+.notebook details p {
+  margin-left: 0;
+  word-break: normal;
+}
+.notebook .primary {
+  margin: 0;
+}
+.notebook .notice {
+  position: sticky;
+  bottom: 18px;
+  margin: 16px auto;
+  background: #123461;
+  color: white;
+  padding: 15px;
+  text-align: center;
+  border-radius: 14px;
+  z-index: 5;
+}
+.notebook summary {
+  grid-template-columns: 90px 1fr;
+}
+.route {
+  border-bottom: 1px solid #e3eaf8;
+  padding: 12px 0;
+}
+@media (max-width: 800px) {
+  .journal {
+    display: block;
+  }
+  .topics {
+    max-height: 290px;
+  }
+  .notebook .row,
+  .route {
+    flex-wrap: wrap;
+  }
+  .notebook summary {
+    display: block;
+  }
+}

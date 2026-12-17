@@ -1,3 +1,5 @@
+import { capture, clusters, labels } from "./notebook.mjs";
+export let budget: any = null;
 import { db } from "./db";
 export let state: any = {};
 let rev = 0,
@@ -97,6 +99,13 @@ export function backup(conflict = false) {
   setTimeout(() => URL.revokeObjectURL(link.href), 500);
 }
 export async function ask(action: string, data: any = {}) {
+  if (labels[action])
+    data = {
+      ...data,
+      knownPatterns: clusters(state)
+        .slice(0, 24)
+        .map((g) => g.pattern),
+    };
   const r = await db.functions.invoke("toefl-coach", {
     body: { action, data },
   });
@@ -105,5 +114,11 @@ export async function ask(action: string, data: any = {}) {
       (await r.error.context?.json?.().catch(() => null))?.error ||
         "AI 서버 연결을 확인해 주세요.",
     );
+  if (r.data.budget) budget = r.data.budget;
+  if (r.data.model)
+    save("lastUsage", { action, model: r.data.model, bill: r.data.bill });
+  const event = capture(action, data, r.data.result);
+  if (event?.items.length && !state.notebook?.some((x) => x.id === event.id))
+    save("notebook", [event, ...(state.notebook || [])].slice(0, 800));
   return r.data;
 }
