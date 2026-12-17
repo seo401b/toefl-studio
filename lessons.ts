@@ -35,8 +35,8 @@ export const lessons=base.questions.map((q,i)=>{
  const email=i<5
  const hints=notes[i].split('|')
  const rows=q.sample.split(/(?<=[.?!])\s+|\n+/).map((s,j)=>{
- const [role,n,...ko]=hints[j].split(' '),words=s.split(' ')
- return {role,ko:ko.join(' '),frame:words.slice(0,+n).join(' '),slot:words.slice(+n).join(' '),why:''}
+ const [,role,n,ko]=hints[j].match(/^(.+?) (\d+) (.+)$/)!,words=s.split(' ')
+ return {role,ko,frame:words.slice(0,+n).join(' '),slot:words.slice(+n).join(' '),why:''}
  })
  return {...q,rows,prompt:email?contexts[i]+' '+q.prompt:'Professor • '+contexts[i]+' '+q.prompt.replace('Professor: ',''),points:q.points.map((p,k)=>email?p:p+' '+views[i-5][k])}
 })
