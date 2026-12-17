@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build --base=./",
     "preview": "vite preview",
-    "test": "node checks.mjs"
+    "test": "node checks.mjs && node recovery.test.mjs"
   },
   "keywords": [],
   "author": "",

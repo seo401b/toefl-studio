@@ -1,6 +1,19 @@
 import { createClient } from "@supabase/supabase-js";
-export const db = createClient(
+const project = [
   "https://cuoydigfflcwajojcqmm.supabase.co",
   "sb_publishable_aAqJqslFbfiex-UOqcOUyw_UJx3aDkB",
-  { auth: { storageKey: "toefl-studio-session", detectSessionInUrl: false } },
-);
+] as const;
+export const db = createClient(...project, {
+  auth: { storageKey: "toefl-studio-session", detectSessionInUrl: false },
+});
+
+import { recoveryStorage } from "./recovery.mjs";
+export const recovery = createClient(...project, {
+  auth: {
+    storageKey: "toefl-password-reset",
+    storage: recoveryStorage(window.localStorage),
+    flowType: "pkce",
+    detectSessionInUrl: false,
+    autoRefreshToken: false,
+  },
+}).auth;

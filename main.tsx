@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Clock3,
 } from "lucide-react";
+import { RecoveryForm, callback } from "./Recovery.tsx";
 import { db } from "./db";
 import { state, load, save, ask, flush, backup } from "./sync";
 import { lessons, strategies, transfers } from "./lessons";
@@ -55,7 +56,8 @@ const local =
   location.hostname === "127.0.0.1" &&
   location.search === "?preview";
 function App() {
-  const [ok, set] = use(false),
+  const [reset, showReset] = use(!!callback || location.hash === "#reset"),
+    [ok, set] = use(false),
     [msg, message] = use(""),
     [sync, status] = use(""),
     [ready, ai] = use(false);
@@ -73,6 +75,7 @@ function App() {
     }
   }
   useEffect(() => {
+    if (callback) return;
     if (local) {
       set(true);
       return;
@@ -96,7 +99,7 @@ function App() {
       return message("이메일과 기존 TOEFL 계정 비밀번호를 확인하세요.");
     enter(data.user);
   }
-  if (ok) return <Studio sync={sync} ready={ready} />;
+  if (ok && !callback) return <Studio sync={sync} ready={ready} />;
   return (
     <div className="login">
       <section className="cover">
@@ -115,29 +118,40 @@ function App() {
           <p>한 문장씩 구조를 익히고 새로운 주제로 연습하세요.</p>
         </div>
       </section>
-      <form onSubmit={login}>
-        <small>PERSONAL WORKSPACE</small>
-        <h2>로그인</h2>
-        <p>기존 TOEFL 계정으로 이어서 학습하세요.</p>
-        <label>
-          이메일
-          <input required type="email" name="email" autoComplete="email" />
-        </label>
-        <label>
-          비밀번호
-          <input
-            required
-            type="password"
-            name="password"
-            autoComplete="current-password"
-          />
-        </label>
-        <button className="primary">
-          학습 시작 <ArrowRight />
-        </button>
-        <p role="status">{msg}</p>
-        <footer>개인 학습용 · ETS 공식 서비스가 아닙니다.</footer>
-      </form>
+      {reset ? (
+        <RecoveryForm />
+      ) : (
+        <form onSubmit={login}>
+          <small>PERSONAL WORKSPACE</small>
+          <h2>로그인</h2>
+          <p>기존 TOEFL 계정으로 이어서 학습하세요.</p>
+          <label>
+            이메일
+            <input required type="email" name="email" autoComplete="email" />
+          </label>
+          <label>
+            비밀번호
+            <input
+              required
+              type="password"
+              name="password"
+              autoComplete="current-password"
+            />
+          </label>
+          <button className="primary">
+            학습 시작 <ArrowRight />
+          </button>
+          <button
+            type="button"
+            className="reset-link"
+            onClick={() => showReset(true)}
+          >
+            비밀번호 재설정
+          </button>
+          <p role="status">{msg}</p>
+          <footer>개인 학습용 · ETS 공식 서비스가 아닙니다.</footer>
+        </form>
+      )}
     </div>
   );
 }

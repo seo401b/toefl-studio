@@ -473,3 +473,6 @@ hr {
     height: calc(100dvh - 205px);
   }
 }
+
+.reset-link { color:#155cd4; margin-top:10px; border:0; font-size:14px; }
+.login form [role=status]{color:#154caa; overflow-wrap:anywhere;}
