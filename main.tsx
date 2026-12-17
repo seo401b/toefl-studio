@@ -1,3 +1,4 @@
+import Reading, { ReadingStats } from "./Reading";
 import { Profile } from "./Recall.tsx";
 import Speaking from "./Speaking.tsx";
 import { Notebook, NoteLink, Usage } from "./Notebook.tsx";
@@ -26,6 +27,7 @@ import "./style.css";
 const nav = [
   ["home", "홈", LayoutGrid],
   ["study", "Writing", PenLine],
+  ["reading", "Reading", BookOpen],
   ["speaking", "Speaking", AudioLines],
   ["review", "오답노트", History],
   ["profile", "나의 분석", Sparkles],
@@ -327,8 +329,9 @@ function Studio({ sync, ready }) {
               ))}
             </div>
             <h2>바로 연습하기</h2>
-            <div className="grid">
+            <div className="grid launchers">
               {[
+                ["reading", "Reading 실전", "독해 3유형 · 17문항", BookOpen],
                 ["drill", "문장 회상", "8개 표현으로 시작", BookOpen],
                 ["exam", "실전 Writing", "이메일 7분 · 토론 10분", Clock3],
                 [
@@ -354,8 +357,14 @@ function Studio({ sync, ready }) {
           </>
         ) : page === "study" ? (
           <Study key={id + level} {...{ list, q, level, open, go, ready }} />
+        ) : page === "reading" ? (
+          <Reading key={version} ready={ready} />
         ) : page === "profile" ? (
-          <Profile ready={ready} go={go} />
+          <>
+            {" "}
+            <ReadingStats go={go} />
+            <Profile ready={ready} go={go} />
+          </>
         ) : page === "review" || page === "oralNotes" ? (
           <>
             <div className="tabs">
@@ -370,6 +379,16 @@ function Studio({ sync, ready }) {
                 onClick={() => go("oralNotes")}
               >
                 Speaking 오답
+              </button>
+              <button
+                onClick={() => {
+                  go("reading");
+                  requestAnimationFrame(() =>
+                    document.getElementById("read-notes")?.scrollIntoView(),
+                  );
+                }}
+              >
+                Reading 오답
               </button>
             </div>
             <Notebook

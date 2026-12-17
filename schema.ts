@@ -88,4 +88,22 @@ schemas.speakingSet = obj({
   interview: arr(S),
 });
 
-schemas.recallCoach=obj({observed:S,possible:S,alternative:S,structure:S,bundle:S,contrast:S,probe:S,steps:arr(S),transfer:S})
+schemas.recallCoach = obj({
+  observed: S,
+  possible: S,
+  alternative: S,
+  structure: S,
+  bundle: S,
+  contrast: S,
+  probe: S,
+  steps: arr(S),
+  transfer: S,
+});
+schemas.readingTask = obj({
+  title: S,
+  text: S,
+  notes: arr(S),
+  questions: arr(
+    obj({ skill: S, prompt: S, options: arr(S), key: I, quote: S, why: S }),
+  ),
+});

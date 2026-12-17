@@ -1,0 +1,211 @@
+.rdbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.rdbar > :first-child:is(h1, h3, b) {
+  margin-right: auto;
+}
+.rdgrid,
+.rdsplit {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.rdgrid > div {
+  background: #f3f7ff;
+  padding: 20px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+}
+.rdgrid strong {
+  color: #175aca;
+}
+.rdgrid .rdbar {
+  margin-top: auto;
+}
+.rdlog,
+.rdfoot {
+  border-top: 1px solid #8394aa55;
+  padding-top: 18px;
+  margin-top: 24px;
+}
+.rdlog > button {
+  font-size: 13px;
+  margin: 5px 6px 0 0;
+}
+.rd {
+  --line: #8496ac66;
+  --correct: #117253;
+  --mistake: #bf3429;
+  --shade: #edf4ff;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.rd.night {
+  color: #f6f7fb;
+  background: #090c12;
+  --shade: #122243;
+  --correct: #6ceac1;
+  --mistake: #ff9989;
+  color-scheme: dark;
+}
+.rd :is(h2, h3, p) {
+  color: inherit;
+}
+.rd button {
+  background: transparent;
+  border-color: var(--line);
+  color: inherit;
+  padding: 9px 13px;
+}
+.rd button:hover:not(:disabled) {
+  background: var(--shade);
+}
+.rd button[aria-pressed="true"],
+.rd button.primary {
+  background: #2064eb;
+  color: white;
+}
+.rd button.primary:hover {
+  background: #114cb8;
+}
+.rdparts {
+  margin: 20px 0 30px;
+}
+.rdsplit {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 30px;
+}
+.rdsplit > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 28px;
+}
+.rdtext {
+  white-space: pre-wrap;
+  font:
+    18px/1.95 "Segoe UI",
+    sans-serif;
+  color: inherit;
+}
+.night .rdtext {
+  color: #dadde5;
+}
+.rdword {
+  display: inline-flex;
+  vertical-align: middle;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  font: 17px/30px monospace;
+  margin: 2px 0;
+}
+.rdword span {
+  width: 22px;
+  text-align: center;
+  border-right: 1px solid var(--line);
+}
+.rdword input {
+  background: repeating-linear-gradient(
+    90deg,
+    #868b971f 0 21px,
+    var(--line) 21px 22px
+  );
+  font: inherit;
+  letter-spacing: 11.76px;
+  padding: 0 0 0 6px;
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+  height: 30px;
+}
+.rdword:focus-within {
+  outline: 2px solid #3689ff;
+}
+.rdword b {
+  padding: 0 5px;
+}
+.rd .good {
+  color: var(--correct);
+}
+.rd .bad {
+  color: var(--mistake);
+}
+.rd button.rdoption {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  opacity: 1;
+  padding: 15px;
+}
+.rdoption b {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  min-width: 32px;
+  text-align: center;
+  line-height: 30px;
+}
+.rd button.rdoption[aria-pressed="true"] {
+  background: var(--shade);
+  color: inherit;
+  border-color: #4185fe;
+}
+.rdoption[aria-pressed="true"] b {
+  background: #3082ff;
+  color: white;
+}
+.rd button.correct {
+  color: var(--correct) !important;
+  box-shadow: inset 0 0 0 2px var(--correct);
+}
+.rdwhy {
+  padding: 16px;
+  background: var(--shade);
+  border-radius: 12px;
+  margin: 10px 0;
+}
+.rd mark {
+  background: #ffe895;
+  color: #1c2430;
+}
+@media (max-width: 900px) {
+  .rdgrid,
+  .rdsplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rdsplit > div + div {
+    border: 0;
+    padding: 0;
+  }
+  .rdtext {
+    font-size: 16px;
+  }
+  .rdparts button {
+    font-size: 13px;
+  }
+}
+
+.rdword input {
+  margin: 0;
+  flex: none;
+}
+.rdword input:focus {
+  outline: none;
+}
+
+@media (min-width: 950px) {
+  .grid.launchers {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (min-width: 601px) and (max-width: 949px) {
+  .grid.launchers {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
