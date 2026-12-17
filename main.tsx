@@ -1,3 +1,7 @@
+import { Home, Trends } from "./Dashboard";
+import { order, notePages } from "./progress.mjs";
+import Listening from "./Listening";
+import { Headphones } from "lucide-react";
 import Reading, { ReadingStats } from "./Reading";
 import { Profile } from "./Recall.tsx";
 import Speaking from "./Speaking.tsx";
@@ -26,10 +30,11 @@ import { compose, talk } from "./bridge";
 import "./style.css";
 const nav = [
   ["home", "홈", LayoutGrid],
-  ["study", "Writing", PenLine],
   ["reading", "Reading", BookOpen],
+  ["listening", "Listening", Headphones],
+  ["study", "Writing", PenLine],
   ["speaking", "Speaking", AudioLines],
-  ["review", "오답노트", History],
+  ["readingNotes", "오답노트", History],
   ["profile", "나의 분석", Sparkles],
   ["settings", "설정", SlidersHorizontal],
 ] as const;
@@ -229,15 +234,6 @@ function Studio({ sync, ready }) {
     page: page === "settingsW" ? "settings" : page,
   };
   const writing = page in tabs;
-  const stats = [
-    ["답안 구조", list.filter((x) => trials[x.id]?.passed).length, list.length],
-    [
-      "문장 숙련",
-      wc.filter((x) => x.stage >= 2).length,
-      51 + (state.writing?.custom?.length || 0),
-    ],
-    ["말하기 숙련", sc.filter((x) => x.level > 0).length, 9],
-  ];
   return (
     <>
       <header>
@@ -250,8 +246,8 @@ function Studio({ sync, ready }) {
                 className={
                   (writing
                     ? "study"
-                    : page === "oralNotes"
-                      ? "review"
+                    : notePages.includes(page)
+                      ? "readingNotes"
                       : page) === key
                     ? "active"
                     : ""
@@ -283,158 +279,91 @@ function Studio({ sync, ready }) {
           </div>
         )}
         {page === "home" ? (
-          <>
-            <div className="row">
-              <h1>오늘의 학습</h1>
-              <span>
-                {new Date().toLocaleDateString("ko-KR", {
-                  month: "long",
-                  day: "numeric",
-                  weekday: "long",
-                })}
-              </span>
-            </div>
-            <section className="hero">
-              <div>
-                <small>WRITING　 /　 LEVEL 0{level + 1}</small>
-                <h1>{q.title}</h1>
-                <p>
-                  {strategies[q.group]} · {levels[level]}
-                </p>
-                <button onClick={() => open(q.id, level)}>
-                  {state.resume ? "이어서 학습" : "첫 답안 학습"} <ArrowRight />
-                </button>
-              </div>
-              <div className="art">
-                <PenLine />
-                <AudioLines />
-              </div>
-            </section>
-            <div className="grid">
-              {stats.map(([t, n, m], i) => (
-                <button
-                  className="panel"
-                  key={t}
-                  onClick={() => go(["study", "library", "speaking"][i])}
-                >
-                  <div className="row">
-                    {t}
-                    <ChevronRight />
-                  </div>
-                  <h2>
-                    {n} <span>/ {m}</span>
-                  </h2>
-                  <progress value={+n} max={+m} />
-                </button>
-              ))}
-            </div>
-            <h2>바로 연습하기</h2>
-            <div className="grid launchers">
-              {[
-                ["reading", "Reading 실전", "독해 3유형 · 17문항", BookOpen],
-                ["drill", "문장 회상", "8개 표현으로 시작", BookOpen],
-                ["exam", "실전 Writing", "이메일 7분 · 토론 10분", Clock3],
-                [
-                  "speaking",
-                  "Speaking 실전",
-                  "따라 말하기 · 인터뷰",
-                  AudioLines,
-                ],
-              ].map(([k, t, d, I]: any) => (
-                <button className="panel" key={k} onClick={() => go(k)}>
-                  <i>
-                    <I />
-                  </i>
-                  <h3>{t}</h3>
-                  <span>{d}</span>
-                </button>
-              ))}
-            </div>
-            <NoteLink go={go} />
-            <button className="wide" onClick={() => go("review")}>
-              오늘 복습할 항목 {reviews.length + wDue + sDue}개 <ArrowRight />
-            </button>
-          </>
+          <Home {...{ go, open, q, level }} due={wDue} />
+        ) : page === "listening" ? (
+          <Listening go={go} />
         ) : page === "study" ? (
           <Study key={id + level} {...{ list, q, level, open, go, ready }} />
         ) : page === "reading" ? (
-          <Reading key={version} ready={ready} />
+          <Reading go={go} key={version} ready={ready} />
         ) : page === "profile" ? (
           <>
             {" "}
+            <Trends go={go} />
             <ReadingStats go={go} />
             <Profile ready={ready} go={go} />
           </>
-        ) : page === "review" || page === "oralNotes" ? (
+        ) : notePages.includes(page) ? (
           <>
             <div className="tabs">
-              <button
-                className={page === "review" ? "active" : ""}
-                onClick={() => go("review")}
-              >
-                Writing 오답
-              </button>
-              <button
-                className={page === "oralNotes" ? "active" : ""}
-                onClick={() => go("oralNotes")}
-              >
-                Speaking 오답
-              </button>
-              <button
-                onClick={() => {
-                  go("reading");
-                  requestAnimationFrame(() =>
-                    document.getElementById("read-notes")?.scrollIntoView(),
-                  );
-                }}
-              >
-                Reading 오답
-              </button>
+              {order.map((name, i) => (
+                <button
+                  key={name}
+                  className={page === notePages[i] ? "active" : ""}
+                  onClick={() => go(notePages[i])}
+                >
+                  {name} 오답
+                </button>
+              ))}
             </div>
-            <Notebook
-              key={page}
-              skill={page === "review" ? "writing" : "speaking"}
-              ready={ready}
-              go={go}
-            />
-            {page === "review" ? (
-              <>
-                <h2>일반 복습</h2>
-                <section>
-                  <h3>논리 전개 · {reviews.length}개</h3>
-                  {ready && reviews.some(([k, x]) => !x.passed) && (
-                    <p>
-                      취약 유형 추천 ·{" "}
-                      {
-                        strategies[
-                          list.find(
-                            (t) =>
-                              t.id === reviews.find(([k, x]) => !x.passed)[0],
-                          )?.group
-                        ]
-                      }{" "}
-                      문제를 열고 새 문제 생성을 선택하세요.
-                    </p>
-                  )}
-                  {reviews.map(([k, x]) => (
-                    <button
-                      className="wide"
-                      key={k}
-                      onClick={() => open(k, x.level)}
-                    >
-                      {list.find((t) => t.id === k)?.title} ·{" "}
-                      {x.weak?.join(" / ") || levels[x.level]} <ChevronRight />
-                    </button>
-                  ))}
-                  {!reviews.length && <p>오늘 예정된 구조 복습이 없습니다.</p>}
-                  <button onClick={() => go("drill")}>
-                    문장 복습 {wDue}
-                  </button>{" "}
-                </section>
-              </>
+            {page === "readingNotes" ? (
+              <Reading notes ready={ready} go={go} key={version} />
+            ) : page === "listeningNotes" ? (
+              <Listening notes go={go} />
             ) : (
-              <button onClick={() => go("speaking")}>말하기 실전 재도전</button>
-            )}{" "}
+              <>
+                <Notebook
+                  key={page}
+                  skill={page === "review" ? "writing" : "speaking"}
+                  ready={ready}
+                  go={go}
+                />
+                {page === "review" ? (
+                  <>
+                    <h2>일반 복습</h2>
+                    <section>
+                      <h3>논리 전개 · {reviews.length}개</h3>
+                      {ready && reviews.some(([k, x]) => !x.passed) && (
+                        <p>
+                          취약 유형 추천 ·{" "}
+                          {
+                            strategies[
+                              list.find(
+                                (t) =>
+                                  t.id ===
+                                  reviews.find(([k, x]) => !x.passed)[0],
+                              )?.group
+                            ]
+                          }{" "}
+                          문제를 열고 새 문제 생성을 선택하세요.
+                        </p>
+                      )}
+                      {reviews.map(([k, x]) => (
+                        <button
+                          className="wide"
+                          key={k}
+                          onClick={() => open(k, x.level)}
+                        >
+                          {list.find((t) => t.id === k)?.title} ·{" "}
+                          {x.weak?.join(" / ") || levels[x.level]}{" "}
+                          <ChevronRight />
+                        </button>
+                      ))}
+                      {!reviews.length && (
+                        <p>오늘 예정된 구조 복습이 없습니다.</p>
+                      )}
+                      <button onClick={() => go("drill")}>
+                        문장 복습 {wDue}
+                      </button>{" "}
+                    </section>
+                  </>
+                ) : (
+                  <button onClick={() => go("speaking")}>
+                    말하기 실전 재도전
+                  </button>
+                )}
+              </>
+            )}
           </>
         ) : page === "settings" ? (
           <>

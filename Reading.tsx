@@ -1,3 +1,11 @@
+import {
+  readNotes,
+  available,
+  snapshot,
+  resume,
+  seenIds,
+  passageId,
+} from "./progress.mjs";
 import React, { useEffect, useState as use, useRef } from "react";
 import { state, save, ask } from "./sync";
 import {
@@ -39,7 +47,7 @@ export function ReadingStats({ go = null }) {
     <section>
       <div className="rdbar">
         <h3>Reading · 최근 {history().length}회</h3>
-        {go && <button onClick={() => go("reading")}>독해 복습 →</button>}
+        {go && <button onClick={() => go("readingNotes")}>독해 복습 →</button>}
       </div>
       <div className="rdbar">
         {groups.map((g) => (
@@ -134,7 +142,7 @@ function Words({ p, values, change, done, n, select }) {
     </>
   );
 }
-function Choice({ p, n, select, values, change, done }) {
+function Choice({ p, n, select, values, change, done, children }) {
   const q = items(p)[n],
     at = p.text.indexOf(q.quote);
   return (
@@ -184,6 +192,7 @@ function Choice({ p, n, select, values, change, done }) {
             {o}
           </button>
         ))}
+        {children}
         {done && (
           <div className="rdwhy">
             <b>
@@ -201,18 +210,50 @@ function Choice({ p, n, select, values, change, done }) {
     </div>
   );
 }
-export default function Reading({ ready }) {
-  const [run, set] = use(null),
-    [part, jump] = use(0),
-    [n, select] = use(0),
-    [index, pick] = use(0),
+export default function Reading({ ready, notes = false, go }) {
+  const slot = notes ? "readReviewDraft" : "readDraft";
+  const [run, set] = use(() => resume(state[slot], Date.now())),
+    [part, jump] = use(run?.part || 0),
+    [n, select] = use(run?.n || 0),
     [busy, wait] = use(-1),
     [err, error] = use(""),
     [now, tick] = use(Date.now()),
-    [timed, limit] = use(true);
-  const ps = bank[index],
-    active = !!run && !run.at;
-  const pool = [...bank.flat(), ...additional, ...(state.readExtra || [])];
+    [timed, limit] = use(true),
+    [query, search] = use(""),
+    [filter, choose] = use("전체");
+  const active = !!run && !run.at;
+  const { groups, pool, mini, full } = React.useMemo(
+    () => available(state),
+    [run?.at, busy],
+  );
+  const resumeDraft = () => {
+    const r = resume(state[slot], Date.now());
+    set(r);
+    jump(r.part);
+    select(r.n);
+    tick(Date.now());
+  };
+  const checkpoint = useRef(null);
+  React.useLayoutEffect(() => {
+    checkpoint.current = active
+      ? () => save(slot, snapshot(run, part, n, Date.now()))
+      : null;
+    checkpoint.current?.();
+  }, [run, part, n]);
+  React.useLayoutEffect(() => {
+    const pause = () => checkpoint.current?.();
+    window.addEventListener("pagehide", pause);
+    return () => {
+      window.removeEventListener("pagehide", pause);
+      pause();
+    };
+  }, []);
+  React.useEffect(() => {
+    if (active && run.ps[part].kind === 0)
+      document
+        .querySelectorAll(".rdword input")
+        [n]?.focus({ preventScroll: true });
+  }, [active, part]);
   function move(j, i = 0) {
     if (active && j !== part) {
       const t = Date.now();
@@ -229,6 +270,8 @@ export default function Reading({ ready }) {
     return spent;
   }
   function start(list, withLimit = timed, mode = "유형 연습") {
+    if (!list) return;
+    if (state[slot] && !run?.at) return resumeDraft();
     const t = Date.now(),
       budget = targets(list).reduce((a, b) => a + b, 0);
     set({
@@ -249,6 +292,14 @@ export default function Reading({ ready }) {
   function finish() {
     const at = Date.now(),
       result = { ...run, at, spent: elapsed(run, at) };
+    checkpoint.current = null;
+    save(slot, null);
+    save("readSeen", [
+      ...new Set([
+        ...seenIds(state),
+        ...result.ps.filter((p) => !p.focus).map(passageId),
+      ]),
+    ]);
     save("readingHistory", [result, ...history()].slice(0, 30));
     set(result);
     const first = rows(result).find(
@@ -260,29 +311,21 @@ export default function Reading({ ready }) {
   }
   useEffect(() => {
     if (!active) return;
-    window.examRunning = true;
-    const warn = (e) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
     const timer = setInterval(() => tick(Date.now()), 250);
     return () => {
       clearInterval(timer);
-      window.examRunning = false;
-      window.removeEventListener("beforeunload", warn);
     };
   }, [active]);
   useEffect(() => {
     if (active && run.until && now >= run.until) finish();
   }, [now, active]);
   function nextPractice(kind, current) {
-    const last = (p) =>
-      history().find((r) => r.ps.some((x) => x.text === p.text))?.at || 0;
-    const candidates = pool
-      .filter((p) => p.kind === kind && p.text !== current)
-      .sort((a, b) => last(a) - last(b));
-    start([candidates[0]]);
+    const next = groups[kind][0] || pool[0];
+    if (next) start([next]);
+    else {
+      set(null);
+      error("새 지문을 모두 풀었습니다. AI 새 지문으로 훈련을 이어가세요.");
+    }
   }
   async function generate(kind) {
     wait(kind);
@@ -296,7 +339,11 @@ export default function Reading({ ready }) {
           .map((p) => p.text.slice(0, 70)),
       });
       const p = { ...result, kind };
-      if (!valid(p))
+      if (
+        !valid(p) ||
+        seenIds(state).includes(passageId(p)) ||
+        pool.some((x) => passageId(x) === passageId(p))
+      )
         throw Error(
           "문항 구성이나 정답 근거를 확인할 수 없어 저장하지 않았어요.",
         );
@@ -307,7 +354,18 @@ export default function Reading({ ready }) {
       wait(-1);
     }
   }
-  if (!run)
+  if (!run && state[slot])
+    return (
+      <section>
+        <h2>{state[slot].mode} · 일시 정지</h2>
+        <p>풀이 위치와 남은 시간을 저장했습니다.</p>
+        <button className="primary" onClick={resumeDraft}>
+          이어서 풀기
+        </button>{" "}
+        <button onClick={() => go("home")}>홈으로</button>
+      </section>
+    );
+  if (!run && !notes)
     return (
       <>
         <section>
@@ -322,11 +380,15 @@ export default function Reading({ ready }) {
               <div className="rdbar">
                 <button
                   className="primary"
-                  onClick={() => start(fullSet(index), true, "30분 실전")}
+                  disabled={!full}
+                  onClick={() => start(full, true, "30분 실전")}
                 >
                   30분 실전 시작
                 </button>
-                <button onClick={() => start(ps, true, "미니 실전")}>
+                <button
+                  disabled={!mini}
+                  onClick={() => start(mini, true, "미니 실전")}
+                >
                   10분 미니 실전 · 17문항
                 </button>
               </div>
@@ -343,31 +405,17 @@ export default function Reading({ ready }) {
               ))}
             </div>
           </div>
-          {history().length > 0 && focusSet(history()[0]).length > 0 && (
-            <div className="rdprompt rdbar">
-              <b>지난 풀이에서 놓쳤거나 헷갈린 문제</b>
-              <button
-                onClick={() =>
-                  start(focusSet(history()[0]), false, "집중 복습")
-                }
-              >
-                오답·표시 문제만 다시 풀기 →
-              </button>
-            </div>
-          )}
+          <p>
+            완료한 지문은 자동 제외합니다.{" "}
+            {!full &&
+              "30분 실전에는 새 지문이 단어 2개, 생활 5개, 학술 4개 필요합니다."}{" "}
+            {!mini && "미니 실전에는 유형별로 새 지문이 하나씩 필요합니다."}
+          </p>
           <div className="rdbar">
             <h3>유형별 훈련</h3>
-            <div className="rdbar">
-              {bank.map((_, i) => (
-                <button
-                  key={i}
-                  className={index === i ? "primary" : ""}
-                  onClick={() => pick(i)}
-                >
-                  세트 {i + 1}
-                </button>
-              ))}
-            </div>
+            <button onClick={() => go("readingNotes")}>
+              Reading 오답노트 →
+            </button>
             <button aria-pressed={timed} onClick={() => limit(!timed)}>
               {timed ? "제한 시간 켜짐" : "시간 측정만"}
             </button>
@@ -377,15 +425,21 @@ export default function Reading({ ready }) {
             계속 풀 수 있어요.
           </p>
           <div className="rdgrid">
-            {ps.map((p, i) => (
+            {groups.map((group, i) => (
               <div key={i}>
                 <strong>
-                  {items(p).length}문항　·　목표 {clockText(targets([p])[0])}
+                  남은 지문 {group.length}개 · 목표{" "}
+                  {["02:00", "02:00", "06:00"][i]}
                 </strong>
                 <h3>{names[i]}</h3>
-                <p>{p.kind === 1 ? p.text.split("\n")[0] : p.title}</p>
+                <p>{group[0]?.title || "모두 완료했어요"}</p>
                 <div className="rdbar">
-                  <button onClick={() => start([p])}>연습 시작</button>
+                  <button
+                    disabled={!group.length}
+                    onClick={() => start([group[0]])}
+                  >
+                    연습 시작
+                  </button>
                   <button
                     disabled={!ready || busy !== -1}
                     onClick={() => generate(i)}
@@ -403,27 +457,69 @@ export default function Reading({ ready }) {
           </p>
           {err && <p role="alert">{err}</p>}
         </section>
-        {!!state.readExtra?.length && (
-          <section>
-            <h3>AI 지문 · 최근 12개</h3>
-            {state.readExtra.map((p, i) => (
-              <button key={i} onClick={() => start([p])}>
-                {names[p.kind]} · {p.title}
+      </>
+    );
+  if (!run) {
+    const all = readNotes(history());
+    const unresolved = all.filter((x) => !x.solved);
+    const visible = all.filter(
+      (x) =>
+        (filter === "해결"
+          ? x.solved
+          : !x.solved &&
+            (filter === "반복"
+              ? x.misses >= 2
+              : filter === "오답"
+                ? !x.right
+                : filter === "헷갈림"
+                  ? x.flag
+                  : filter === "미응답"
+                    ? x.value == null || x.value === ""
+                    : true)) &&
+        [x.p.title, x.p.text, x.q.prompt, x.q.skill, x.q.word]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.toLowerCase().trim()),
+    );
+    return (
+      <>
+        <section>
+          <div className="rdbar">
+            <h1>Reading 오답노트</h1>
+            <button onClick={() => go("reading")}>독해 연습 →</button>
+          </div>
+          <p>
+            최근 30회 기준　복습할 문제 {unresolved.length}개　·　반복 오답{" "}
+            {unresolved.filter((x) => x.misses >= 2).length}개　·　해결{" "}
+            {all.length - unresolved.length}개
+          </p>
+          <div className="rdbar">
+            {["전체", "반복", "오답", "헷갈림", "미응답", "해결"].map((t) => (
+              <button
+                key={t}
+                aria-pressed={filter === t}
+                onClick={() => choose(t)}
+              >
+                {t}
               </button>
             ))}
-          </section>
-        )}
-        <ReadingStats />
-        <section>
-          <h2 id="read-notes">Reading 오답노트</h2>
-          {!history().length && (
-            <p>채점하면 이곳에 최근 30회 기록과 오답이 쌓입니다.</p>
+          </div>
+          <input
+            value={query}
+            onChange={(e) => search(e.target.value)}
+            placeholder="지문, 단어, 질문, 유형 검색"
+            aria-label="Reading 오답 검색"
+          />
+          {!visible.length && (
+            <p>
+              조건에 맞는 문제가 없습니다. 다시 풀어 맞힌 문제는 해결 탭으로
+              이동합니다.
+            </p>
           )}
           {history().map((r) => {
             const list = rows(r),
-              wrong = list.filter(
-                (x) => !x.right || r.flags?.[x.j + "-" + x.i],
-              );
+              wrong = visible.filter((x) => x.r === r);
+            if (!wrong.length) return null;
             return (
               <div className="rdlog" key={r.at}>
                 <div className="rdbar">
@@ -442,6 +538,23 @@ export default function Reading({ ready }) {
                     전체 해설
                   </button>
                 </div>
+                <button
+                  className="primary"
+                  onClick={() =>
+                    start(
+                      r.ps.flatMap((p, j) => {
+                        const focus = wrong
+                          .filter((x) => x.j === j)
+                          .map((x) => x.q);
+                        return focus.length ? [{ ...p, focus }] : [];
+                      }),
+                      false,
+                      "집중 복습",
+                    )
+                  }
+                >
+                  {wrong.length}문항 다시 풀기
+                </button>{" "}
                 {wrong.map((x) => (
                   <button
                     key={x.j + "-" + x.i}
@@ -451,7 +564,8 @@ export default function Reading({ ready }) {
                     }}
                   >
                     {names[x.p.kind]} · {x.i + 1}번 {x.q.word || x.q.skill}{" "}
-                    {x.right ? "★" : ""}
+                    {x.flag ? "★" : ""}{" "}
+                    {x.misses > 1 ? " · " + x.misses + "회 오답" : ""}
                   </button>
                 ))}
               </div>
@@ -460,6 +574,7 @@ export default function Reading({ ready }) {
         </section>
       </>
     );
+  }
   const p = run.ps[part],
     list = rows(run),
     values = (i) => run.answers[part + "-" + i],
@@ -485,8 +600,12 @@ export default function Reading({ ready }) {
   const more = p.kind !== 0 && n + 1 < items(p).length;
   const hasNext = more || part + 1 < run.ps.length;
   function next() {
-    if (more) move(part, n + 1);
-    else move(part + 1);
+    if (more) {
+      select(n + 1);
+      document
+        .querySelector(".rdsplit h3")
+        ?.scrollIntoView({ block: "center" });
+    } else move(part + 1);
   }
   function flag(i) {
     const id = part + "-" + i;
@@ -499,6 +618,49 @@ export default function Reading({ ready }) {
     )
       finish();
   }
+  const controls = (
+    <div className="rdbar rdfoot">
+      {part > 0 || (p.kind && n > 0) ? (
+        <button
+          onClick={() =>
+            p.kind && n > 0
+              ? move(part, n - 1)
+              : move(
+                  part - 1,
+                  run.ps[part - 1].kind
+                    ? items(run.ps[part - 1]).length - 1
+                    : 0,
+                )
+          }
+        >
+          ← 이전 문제
+        </button>
+      ) : null}
+      {active ? (
+        <button className={hasNext ? "" : "primary"} onClick={submit}>
+          채점하고 해설 보기
+        </button>
+      ) : (
+        <button onClick={() => start(run.ps, !!run.until, run.mode)}>
+          다시 풀기
+        </button>
+      )}
+      {hasNext ? (
+        <button className="primary" onClick={next}>
+          {active ? "다음 문제 풀기 →" : "다음 해설 →"}
+        </button>
+      ) : (
+        !active && (
+          <button
+            className="primary"
+            onClick={() => nextPractice(p.kind, p.text)}
+          >
+            다음 문제 풀기 →
+          </button>
+        )
+      )}
+    </div>
+  );
   return (
     <section className="rd">
       <div className="rdtop">
@@ -518,10 +680,13 @@ export default function Reading({ ready }) {
           )}
           <button
             onClick={() => {
-              if (!active || confirm("채점하지 않고 나갈까요?")) set(null);
+              if (active) {
+                checkpoint.current?.();
+                go("home");
+              } else set(null);
             }}
           >
-            목록
+            {active ? "저장 후 나가기" : "목록"}
           </button>
         </div>
         <div className="rdmeter">
@@ -658,49 +823,11 @@ export default function Reading({ ready }) {
           )}
         </>
       ) : (
-        <Choice {...{ p, values, change, n, select }} done={!active} />
+        <Choice {...{ p, values, change, n, select }} done={!active}>
+          {controls}
+        </Choice>
       )}
-      <div className="rdbar rdfoot">
-        {part > 0 || (p.kind && n > 0) ? (
-          <button
-            onClick={() =>
-              p.kind && n > 0
-                ? move(part, n - 1)
-                : move(
-                    part - 1,
-                    run.ps[part - 1].kind
-                      ? items(run.ps[part - 1]).length - 1
-                      : 0,
-                  )
-            }
-          >
-            ← 이전 문제
-          </button>
-        ) : null}
-        {active ? (
-          <button className={hasNext ? "" : "primary"} onClick={submit}>
-            채점하고 해설 보기
-          </button>
-        ) : (
-          <button onClick={() => start(run.ps, !!run.until, run.mode)}>
-            다시 풀기
-          </button>
-        )}
-        {hasNext ? (
-          <button className="primary" onClick={next}>
-            {active ? "다음 문제 풀기 →" : "다음 해설 →"}
-          </button>
-        ) : (
-          !active && (
-            <button
-              className="primary"
-              onClick={() => nextPractice(p.kind, p.text)}
-            >
-              다음 문제 풀기 →
-            </button>
-          )
-        )}
-      </div>
+      {!p.kind && controls}{" "}
     </section>
   );
 }

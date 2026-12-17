@@ -280,3 +280,35 @@ export function focusSet(run) {
     return focus.length ? [{ ...p, focus }] : [];
   });
 }
+
+additional.push(
+  read(
+    1,
+    "Read a volunteer bulletin.",
+    `Community garden • Weekend shifts
+
+The morning team has finished planting, so we no longer need volunteers at eight on Saturday. If you signed up for that shift, you can join the afternoon team at two without registering again. Please bring gloves. Tools will be provided.
+
+Sunday's seed exchange is still scheduled for ten. Anyone may attend, but only registered garden members may take seeds home. Visitors can sign up for membership at the gate.`,
+    [
+      "세부 정보|What should a Saturday morning volunteer do to help that day?|Register online again/Bring tools for planting/Arrive at two with gloves/Wait for a confirmation email|2|you can join the afternoon team at two without registering again. Please bring gloves.|기존 신청자는 재등록 없이 오후에 가면 됩니다. 장갑은 직접 준비합니다.",
+      "예외 조건|What must a visitor do to take seeds home on Sunday?|Join the garden/Work a Saturday shift/Bring seeds to exchange/Arrive before eight|0|only registered garden members may take seeds home|행사 참석과 씨앗 반출의 조건은 다릅니다. 반출은 회원에게만 허용됩니다.",
+    ],
+  ),
+  read(
+    2,
+    "How Museum Lighting Affects Color",
+    `A blue fabric displayed in a museum can look unusually dull under one lamp and brilliant under another. The fabric itself need not have changed. We see light that a surface reflects, and a surface can reflect only the wavelengths present in the light that reaches it. A lamp that produces little blue light can therefore make blue cloth appear dark even if the room seems bright.
+
+This observation complicates the work of conservators, who must also limit the damage that light can cause over time. Some dyes gradually fade when exposed to light. Turning up a lamp to make a display easier to see may shorten the period during which a fragile object can safely remain on view.
+
+One approach is to illuminate an exhibit only when a visitor is nearby. A sensor activates the lights as someone approaches and switches them off when the visitor leaves. In a quiet gallery this arrangement can substantially reduce exposure without changing what each visitor sees. In a crowded gallery, however, a continuous stream of visitors may keep the lights on all day. There, rotating sensitive objects out of the exhibition may be more effective.`,
+    [
+      "주제|What is the main concern of the passage?|How museums determine the age of cloth/How lighting affects both viewing and preservation/How visitors choose among galleries/How to remove dye from textiles|1|conservators, who must also limit the damage that light can cause over time|첫 문단의 색 인식과 뒤의 보존 문제를 함께 담은 선택지입니다.",
+      "세부 정보|Why might blue fabric appear dark in a bright room?|The fabric absorbs every wavelength/The display case blocks air/The gallery is crowded/The lamp emits little blue light|3|A lamp that produces little blue light can therefore make blue cloth appear dark|방의 전체 밝기와 파란빛의 양을 구분하세요.",
+      "문맥 어휘|The word “fragile” is closest in meaning to|easily damaged/recently acquired/brightly colored/difficult to identify|0|shorten the period during which a fragile object can safely remain on view|안전하게 전시할 수 있는 기간이 짧아진다는 문맥이 손상되기 쉬운 성질을 가리킵니다.",
+      "추론|Where would a motion sensor most reduce light exposure?|At a permanently staffed counter/In a gallery with long intervals between visitors/In a room with visitors throughout the day/In a space lit entirely by sunlight|1|In a quiet gallery this arrangement can substantially reduce exposure|관람객이 없는 시간이 길수록 조명이 꺼지는 시간도 길어집니다.",
+      "글의 목적|Why does the author describe a crowded gallery?|To challenge the value of textiles/To explain why colors vary/To illustrate a limit of one solution/To recommend a larger exhibition space|2|a continuous stream of visitors may keep the lights on all day|사람이 계속 오면 센서로 노출 시간을 줄이기 어렵다는 한계를 보여 줍니다.",
+    ],
+  ),
+);

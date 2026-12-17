@@ -58,3 +58,62 @@ for (let i = 0; i < 3; i++) {
   assert.equal(items(focus[0])[0].word, items(ps[0])[4].word);
   assert.ok(isRight(focus[1], 0, answers["1-1"]));
 }
+
+import {
+  available,
+  snapshot,
+  resume,
+  trend,
+  practice,
+  seenIds,
+} from "./progress.mjs";
+const first = available({}).mini;
+const saved = { readingHistory: [{ ps: first, answers: {}, at: 12 }] };
+const second = available(saved).mini;
+assert.ok(second.every((p) => !first.includes(p)));
+assert.deepEqual(available({ readSeen: seenIds(saved) }).mini, second);
+const draft = snapshot(
+  {
+    ps: first,
+    answers: { "1-1": 1 },
+    since: 1000,
+    spent: [3000, 0, 0],
+    until: 13000,
+  },
+  1,
+  1,
+  5000,
+);
+const active = resume(draft, 9000);
+assert.equal(active.until, 17000);
+assert.equal(active.spent[1], 4000);
+assert.equal(active.answers["1-1"], 1);
+assert.equal(active.n, 1);
+assert.equal(active.part, 1);
+assert.deepEqual(
+  trend(
+    practice({
+      ...saved,
+      oralHistory: [{ id: 14, rows: [{ grade: { score: 5 } }] }],
+      writing: { history: [{ kind: "writing", time: "2026-01-01", score: 3 }] },
+      listenHistory: [{ at: 13, correct: 2, total: 4 }],
+    }),
+  ).at(-1).values,
+  [1, 3.5, 4, 6],
+);
+
+import { readNotes } from "./progress.mjs";
+assert.ok(available(saved).full);
+const question = items(first[0])[0];
+const retry = {
+  ps: [{ ...first[0], focus: [question] }],
+  answers: { "0-0": question.tail },
+};
+assert.equal(
+  readNotes([retry, ...saved.readingHistory]).filter((x) => x.solved).length,
+  1,
+);
+assert.equal(
+  readNotes([...saved.readingHistory, ...saved.readingHistory]).length,
+  17,
+);

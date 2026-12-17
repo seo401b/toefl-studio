@@ -1,0 +1,146 @@
+.deskTop,
+.subjects,
+.legend {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.deskTop {
+  grid-template-columns: 1.3fr 1fr;
+}
+.desk .priority {
+  background: linear-gradient(115deg, #103667, #2155ab);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.desk .priority small,
+.desk .priority p {
+  color: #deebff;
+}
+.desk .priority button {
+  color: #153976;
+  margin-top: 10px;
+}
+.priority h2 {
+  font-size: clamp(23px, 3vw, 34px);
+  margin: 12px 0 0;
+  color: white;
+}
+.deskRow {
+  width: 100%;
+  justify-content: space-between;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0;
+  text-align: left;
+  padding: 12px 0;
+}
+.subjects section {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+.subjects svg,
+.subjects strong {
+  color: var(--accent);
+}
+.subjects strong {
+  font-size: 24px;
+}
+.subjects section > button {
+  margin-top: auto;
+  color: var(--accent);
+}
+.subjects .rdbar button {
+  flex: auto;
+  border: 0;
+  padding: 10px 4px;
+}
+.trend .plot {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 350px;
+  margin: 15px 0;
+  fill: #536582;
+  font-size: 12px;
+}
+.trend details {
+  margin-top: 16px;
+  color: #586c86;
+}
+.legend button {
+  padding: 10px 3px;
+  font-variant-numeric: tabular-nums;
+}
+header nav button {
+  padding: 10px 9px;
+}
+.rd .rdsplit .rdfoot {
+  margin-top: 6px;
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding: 10px 0;
+  gap: 6px;
+}
+.rd .rdsplit .rdfoot button {
+  font-size: 14px;
+  padding: 10px 9px;
+}
+.rd .rdsplit .rdfoot button.primary {
+  flex: auto;
+}
+@media (min-width: 901px) {
+  .rd .rdsplit > div:first-child {
+    position: sticky;
+    top: 95px;
+    max-height: calc(100vh - 110px);
+    overflow: auto;
+    align-self: start;
+    padding-right: 8px;
+  }
+}
+@media (max-width: 1000px) {
+  .subjects,
+  .legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .deskTop {
+    grid-template-columns: 1fr;
+  }
+  .deskTop section {
+    margin-bottom: 0;
+  }
+  .trend .plot {
+    font-size: 15px;
+  }
+}
+@media (max-width: 550px) {
+  .subjects,
+  .legend {
+    gap: 7px;
+  }
+  .subjects section {
+    padding: 13px 10px;
+  }
+  .subjects button,
+  .legend button {
+    font-size: 13px;
+  }
+  .subjects .rdbar {
+    gap: 4px;
+  }
+  .subjects h3 {
+    font-size: 15px;
+  }
+  .trend .plot {
+    font-size: 18px;
+  }
+  .desk .rdbar {
+    gap: 6px;
+  }
+}
