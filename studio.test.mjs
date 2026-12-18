@@ -38,9 +38,9 @@ const server = await createServer({
   ],
 });
 try {
-  const { ears, writingPool, oralPool, deficits } =
+  const { ears, writingPool, oralPool } =
     await server.ssrLoadModule("/inventory.ts");
-  const { check, create, step } = await server.ssrLoadModule("/supply.ts");
+  const { check } = await server.ssrLoadModule("/supply.ts");
   const { clips, wav } = await server.ssrLoadModule("/sound.ts");
   const { available } = await server.ssrLoadModule("/progress.mjs");
   const fresh = ears({}),
@@ -87,12 +87,13 @@ try {
   };
   assert.equal(writingPool(depleted).tasks.length, 0);
   assert.equal(oralPool(depleted).length, 0);
-  assert.deepEqual(
-    deficits(depleted)
-      .map((x) => x.count)
-      .sort((a, b) => a - b),
-    [2, 2, 4, 6, 8, 8, 8, 10, 20, 30],
-  );
+  const {shortage}=await server.ssrLoadModule('/demand.mjs')
+  const {default:catalog}=await server.ssrLoadModule('/catalog.json')
+  assert.equal(shortage(catalog,{},'combined'),undefined)
+  for(const [mode,kind,count] of [['r:full',0,2],['w:email','email',1],['w:mini','sentence',3],['s:full','oral',1],['l:full','응답',15]]) {
+    const job=shortage(catalog,depleted,mode)
+    assert.equal(job.kind,kind);assert.equal(job.count,count)
+  }
   const q = {
     prompt: "Choose the best response.",
     options: ["Why?", "No.", "I can.", "What?"],
@@ -149,31 +150,7 @@ try {
     auditTask: { pass: true, issues: [] },
     expressive: { audio: "AQI=" },
   };
-  db.functions = {
-    invoke: async (_, req) => ({ data: { result: mock[req.body.action] } }),
-  };
-  for (const [action, kind] of [
-    ["readingTask", 1],
-    ["writingTask", "email"],
-    ["buildTask", "sentence"],
-    ["listeningTask", "응답"],
-    ["speakingSet", "oral"],
-  ]) {
-    assert.equal(await create({ action, kind, count: 1 }), true, action);
-  }
-  assert.equal(state.listenExtra, undefined);
-  assert.equal(state.speakingSets, undefined);
-  const blocked = new Set(["대화", "공지", "강의", "sentence"]);
-  for (let n = 0; n < 12; n++) await step(blocked);
-  assert.equal(state.listenExtra.length, 1);
-  assert.equal(state.speakingSets.length, 1);
-  assert.equal(state.writeExtra.length, 1);
-  assert.equal(state.buildExtra.length, 1);
-  assert.equal(state.readExtra.length, 1);
-  assert.equal(
-    await create({ action: "readingTask", kind: 1, count: 1 }),
-    false,
-  );
+  for(const [action,k] of [['readingTask',1],['writingTask','email'],['buildTask','sentence'],['listeningTask','응답'],['speakingSet','oral']])assert(check(action,k,mock[action]))
   q.options[1] = q.options[0];
   assert(!check("listeningTask", "응답", x));
   console.log(

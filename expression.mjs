@@ -36,8 +36,10 @@ export async function expression(data,user,key,db,budget,reply){
  const {text,voice,tone}=data
  if(typeof text!=='string'||text.length>1900||!text.trim()||!Object.hasOwn(tones,tone)||!['marin','cedar','coral','ash','sage','echo'].includes(voice))return reply({error:'음성 요청 형식을 확인하세요.'},400)
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([voiceModel,text,voice,tone])))),x=>x.toString(16).padStart(2,'0')).join('')
- const table=()=>db.from('toefl_clips')
- const cached=await table().select('audio').eq('owner',user.id).eq('hash',hash).maybeSingle()
+ const table=()=>db.from(user.shared?'oti_audio':'toefl_clips')
+ const common=await db.from('oti_audio').select('audio').eq('hash',hash).maybeSingle()
+ if(common.data)return reply({result:{audio:common.data.audio,hash},bill:0})
+ const cached=user.shared?{}:await table().select('audio').eq('owner',user.id).eq('hash',hash).maybeSingle()
  if(cached.error)return reply({error:'음원 저장소 연결 실패'},503)
  if(cached.data)return reply({result:{audio:cached.data.audio,hash},bill:0})
  if(data.cachedOnly)return reply({result:null})
@@ -48,7 +50,7 @@ export async function expression(data,user,key,db,budget,reply){
  if(bill!==null)await db.from('toefl_ai_cost').update({settled:true,usd_micros:bill}).eq('id',hold.id)
  if(!out.ok||!out.audio||!matches(text,out.transcript)||out.audio.length<10000||out.audio.length%2)return reply({error:'대본과 음성의 일치 여부가 확인되지 않았습니다.'},502)
  const audio=btoa(out.audio)
- const saved=await table().upsert({owner:user.id,hash,audio})
+ const saved=await table().upsert(user.shared?{hash,audio}:{owner:user.id,hash,audio})
  if(saved.error)return reply({error:'음원 저장 실패'},503)
  return reply({result:{audio,hash},bill,model:voiceModel,budget:await budget(0)})
 }

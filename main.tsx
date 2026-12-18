@@ -1,449 +1,565 @@
-import Diagnostic from "./Diagnostic";
-import { MockExam } from "./MockExam";
-import { community, live, brand } from "./release";
-import { Welcome, Goals, Account, Consent } from "./Community";
-import {
-  initTime,
-  changeArea,
-  bindInteraction,
-  flushTime,
-} from "./studytime.mjs";
-import { supply } from "./supply";
-import { WritingPractice, WritingHistory } from "./Practice";
-import WritingExam from "./WritingExam";
-import { Home, Trends, Activity } from "./Dashboard";
-import { order, notePages } from "./progress.mjs";
-import Listening from "./Listening";
-import { Headphones } from "lucide-react";
-import Reading, { ReadingStats } from "./Reading";
-import { Profile } from "./Recall.tsx";
-import Speaking from "./Speaking.tsx";
-import { Notebook, Usage } from "./Notebook.tsx";
-import React, { useState as use, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Home as House,
   BookOpen,
-  PenLine,
-  AudioLines,
-  History,
-  SlidersHorizontal,
-  ArrowRight,
-  GraduationCap,
-  LayoutGrid,
-  ChevronRight,
-  Sparkles,
-  CheckCircle2,
-  Clock3,
+  Shell,
+  ChartNoAxesCombined,
+  UserRound,
 } from "lucide-react";
-import { RecoveryForm, callback } from "./Recovery.tsx";
 import { db } from "./db";
-import { state, load, save, ask, flush, backup } from "./sync";
+import { enrollment, redirect } from "./release";
+import { RecoveryForm, callback } from "./Recovery.tsx";
+import { load, save, state, ask, flush } from "./sync";
+import {
+  bindInteraction,
+  initTime,
+  changeArea,
+  studyDays,
+  kday,
+  duration,
+} from "./studytime.mjs";
+import { days } from "./activity.mjs";
 import { lessons } from "./lessons";
-import { compose } from "./bridge";
+import { Goals, Account, Consent } from "./Community";
+import { Activity, Trends } from "./Dashboard";
+import Diagnostic from "./Diagnostic";
+import { MockExam } from "./MockExam";
+import { WritingPractice, WritingHistory } from "./Practice";
+import WritingExam from "./WritingExam";
+import Reading from "./Reading";
+import Listening from "./Listening";
+import Speaking from "./Speaking.tsx";
+import { Notebook } from "./Notebook.tsx";
+import { order, notePages, pages } from "./progress.mjs";
+import { Mistakes, collect, summary } from "./Mistakes";
+import { restock, refreshPool } from "./request";
 import "./style.css";
-const nav = [
-  ["home", "홈", LayoutGrid],
-  ["reading", "Reading", BookOpen],
-  ["listening", "Listening", Headphones],
-  ["study", "Writing", PenLine],
-  ["speaking", "Speaking", AudioLines],
-  ["readingNotes", "오답노트", History],
-  ["profile", "나의 분석", Sparkles],
-  ["settings", "설정", SlidersHorizontal],
-] as const;
-const tabs = { study: "템플릿 연습", exam: "시험", history: "학습 기록" };
-const school = () => (
-  <strong className="brand">
-    <i>
-      <GraduationCap />
-    </i>{" "}
-    {brand}
-  </strong>
-);
+import "./oti.css";
 const local =
   import.meta.env.DEV &&
   location.hostname === "127.0.0.1" &&
   location.search === "?preview";
+const logo = (
+  <strong className="otiLogo">
+    <img src="./oti/mark.svg" alt="" />
+    Oti
+  </strong>
+);
+function Scene({ name }) {
+  const still =
+    name === "book" ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    navigator.connection?.saveData ||
+    navigator.deviceMemory <= 2 ||
+    state.still;
+  const path = "./oti/" + name;
+  return still ? (
+    <img className="scene" alt="오티" src={path + ".jpg"} />
+  ) : (
+    <video
+      key={name}
+      className="scene"
+      muted
+      playsInline
+      autoPlay
+      preload="metadata"
+      poster={path + ".jpg"}
+      src={path + ".mp4"}
+      aria-label="오티의 캠퍼스 일상"
+    />
+  );
+}
 function App() {
-  const [guest, begin] = use("");
-  const [member, identify] = use(null);
-  const [reset, showReset] = use(!!callback || location.hash === "#reset"),
-    [ok, set] = use(false),
-    [msg, message] = use(""),
-    [sync, status] = use(""),
-    [ready, ai] = use(false);
+  const [ok, set] = useState(false),
+    [msg, say] = useState(""),
+    [sync, status] = useState(""),
+    [ready, ai] = useState(false),
+    [reset, show] = useState(!!callback),
+    [signup, join] = useState(false),
+    [member, identify] = useState(null);
   async function enter(user) {
     try {
-      if (community) {
-        identify(user);
-        return;
+      if (!local) {
+        const { data, error } = await db.rpc("studio_active");
+        if (error) throw error;
+        if (!data) {
+          identify(user);
+          return;
+        }
+        await load(user.id, status);
       }
-      if (!local) await load(user.id, status);
-      initTime(db, local ? null : user.id);
+      initTime(db, user?.id);
       set(true);
-      if (!local)
+      if (!local) {
         ask("status")
           .then((x) => ai(x.ready))
           .catch(() => ai(false));
-    } catch (e) {
-      message(e.message);
-      await db.auth.signOut({ scope: "local" });
+        refreshPool()
+          .then(() => status("동기화 완료 · 공용 교재 연결"))
+          .catch(() => status("기본 교재 사용 중"));
+      }
+    } catch {
+      say(
+        "학습 기록을 불러오지 못했습니다. 연결을 확인하고 다시 로그인하세요.",
+      );
     }
   }
   useEffect(() => {
-    if (callback || (community && !live)) return;
+    if (callback) return;
     if (local) {
-      initTime(null, null);
-      set(true);
+      enter(null);
       return;
     }
     db.auth
       .getSession()
       .then(({ data }) => data.session && enter(data.session.user));
-    db.auth.onAuthStateChange((e) => {
-      if (e === "SIGNED_OUT") {
-        if (community) location.replace(location.pathname);
-        else set(false);
-      }
+    const { data } = db.auth.onAuthStateChange((e) => {
+      if (e === "SIGNED_OUT") location.replace(redirect);
     });
+    return () => data.subscription.unsubscribe();
   }, []);
   async function login(e) {
     e.preventDefault();
-    message("로그인 중…");
-    const f = new FormData(e.currentTarget);
-    const { data, error } = await db.auth.signInWithPassword({
-      email: String(f.get("email")).trim(),
-      password: String(f.get("password")),
-    });
-    if (error)
-      return message("이메일과 기존 TOEFL 계정 비밀번호를 확인하세요.");
-    enter(data.user);
+    say("확인 중…");
+    const f = new FormData(e.currentTarget),
+      credentials = {
+        email: String(f.get("email")).trim(),
+        password: String(f.get("password")),
+      };
+    const { data, error } = signup
+      ? await db.auth.signUp({
+          ...credentials,
+          options: { emailRedirectTo: redirect },
+        })
+      : await db.auth.signInWithPassword(credentials);
+    if (error) return say("이메일과 비밀번호 또는 인증 상태를 확인하세요.");
+    if (data.session) enter(data.user);
+    else say("이메일 인증 링크를 확인하세요.");
   }
-  if (community) {
-    if (guest) return <Studio sync="체험 중" ready={false} guest={guest} />;
-    if (ok) return <Studio sync={sync} ready={ready} />;
-    if (member)
-      return (
-        <Consent
-          user={member}
-          enter={async () => {
-            await load(member.id, status);
-            initTime(db, member.id);
-            set(true);
-            ask("status")
-              .then((x) => ai(x.ready))
-              .catch(() => ai(false));
-          }}
-        />
-      );
-    return (
-      <Welcome
-        error={msg}
-        begin={(page) => {
-          initTime(null, null);
-          begin(page);
-        }}
-      />
-    );
-  }
-  if (ok && !callback) return <Studio sync={sync} ready={ready} />;
+  if (ok) return <Studio sync={sync} ready={ready} />;
+  if (member && enrollment)
+    return <Consent user={member} enter={() => enter(member)} />;
   return (
-    <div className="login">
-      <section className="cover">
+    <main className="gateway">
+      <article>
+        <Scene name="campus" />
         <div>
-          {school()}
-          <div className="art">
-            <PenLine />
-            <AudioLines />
-          </div>
-          <small>WRITING & SPEAKING</small>
+          <small>OTI IN AMERICA　 /　 01</small>
           <h1>
-            생각의 순서부터,
+            매일 조금씩,
             <br />
-            나만의 답안까지.
+            오티와 함께.
           </h1>
-          <p>한 문장씩 구조를 익히고 새로운 주제로 연습하세요.</p>
+          <p>A little better, every day.</p>
         </div>
+      </article>
+      <section>
+        {logo}
+        {reset ? (
+          <RecoveryForm />
+        ) : (
+          <form onSubmit={login}>
+            <h2>{signup ? "회원가입" : "로그인"}</h2>
+            <p>작은 수달 오티와 캠퍼스에서 영어를 배워요.</p>
+            {enrollment && import.meta.env.VITE_GOOGLE === "yes" && (
+              <button
+                type="button"
+                onClick={() =>
+                  db.auth.signInWithOAuth({
+                    provider: "google",
+                    options: { redirectTo: redirect },
+                  })
+                }
+              >
+                Google로 계속
+              </button>
+            )}
+            <label>
+              이메일
+              <input type="email" name="email" autoComplete="email" required />
+            </label>
+            <label>
+              비밀번호
+              <input
+                name="password"
+                type="password"
+                required
+                autoComplete={signup ? "new-password" : "current-password"}
+                minLength={signup ? 12 : 1}
+              />
+            </label>
+            <button className="primary">
+              {signup ? "인증 메일 받기" : "학습 시작 →"}
+            </button>
+            <button type="button" onClick={() => show(true)}>
+              비밀번호 찾기
+            </button>
+            {enrollment ? (
+              <button type="button" onClick={() => join(!signup)}>
+                {signup ? "로그인" : "회원가입"}
+              </button>
+            ) : (
+              <p>
+                현재 기존 회원만 로그인할 수 있어요. 신규 가입은 준비 중입니다.
+              </p>
+            )}
+            <p role="status">{member ? "회원 권한을 확인하세요." : msg}</p>
+            {member && (
+              <button
+                type="button"
+                onClick={() => db.auth.signOut({ scope: "local" })}
+              >
+                로그아웃
+              </button>
+            )}
+          </form>
+        )}
       </section>
-      {reset ? (
-        <RecoveryForm />
-      ) : (
-        <form onSubmit={login}>
-          <small>PERSONAL WORKSPACE</small>
-          <h2>로그인</h2>
-          <p>기존 TOEFL 계정으로 이어서 학습하세요.</p>
-          <label>
-            이메일
-            <input required type="email" name="email" autoComplete="email" />
-          </label>
-          <label>
-            비밀번호
-            <input
-              required
-              type="password"
-              name="password"
-              autoComplete="current-password"
-            />
-          </label>
-          <button className="primary">
-            학습 시작 <ArrowRight />
-          </button>
-          <button
-            type="button"
-            className="reset-link"
-            onClick={() => showReset(true)}
-          >
-            비밀번호 재설정
-          </button>
-          <p role="status">{msg}</p>
-          <footer>개인 학습용 · ETS 공식 서비스가 아닙니다.</footer>
-        </form>
-      )}
-    </div>
+    </main>
   );
 }
-async function importSpeech(e) {
-  const file = e.currentTarget.files?.[0];
-  if (!file) return;
-  const txt = await file.text();
-  const records = { ...state.speaking?.records };
-  let count = 0;
-  if (txt.includes("TOEFL Speaking Lab 학습 기록"))
-    for (const m of txt.matchAll(
-      /^([1-9])\. .+? \| (\d+)회 \| 단계 ([0-4]) \|/gm,
-    )) {
-      const i = Number(m[1]) - 1;
-      if (!records[i] || records[i].attempts < Number(m[2])) {
-        records[i] = {
-          ...records[i],
-          attempts: Number(m[2]),
-          level: Number(m[3]),
-          due: Date.now(),
-        };
-        count++;
-      }
-    }
-  if (!count) return alert("추가할 완료 기록이 없습니다.");
-  if (confirm(count + "개 유형의 완료 기록을 가져올까요?")) {
-    save("speaking", { ...state.speaking, records });
-    alert("가져왔습니다. Speaking에서 확인하세요.");
+const nav = [
+  ["home", "홈", House],
+  ["learn", "학습", BookOpen],
+  ["notes", "오답노트", Shell],
+  ["profile", "나의 분석", ChartNoAxesCombined],
+] as const;
+const areas = ["reading", "listening", "study", "speaking"];
+function Studio({ sync, ready }) {
+  const [page, p] = useState("home"),
+    [exam, test] = useState(null),
+    [id, choose] = useState(state.resume?.id || "q1"),
+    [version, update] = useState(0),
+    [focus, hide] = useState(false),
+    [notice, message] = useState("");
+  const list = [...lessons, ...(state.generated || [])],
+    q = list.find((x) => x.id === id) || lessons[0];
+  const area = areas.indexOf(
+    ["history", "exam"].includes(page) ? "study" : page,
+  );
+  const notes = notePages.indexOf(page),
+    tab =
+      area >= 0 || page === "combined"
+        ? "learn"
+        : notes >= 0 || page === "analysis"
+          ? "notes"
+          : page;
+  function go(dest, which = null) {
+    if (window.examRunning && !confirm("진행 중인 시험을 종료할까요?")) return;
+    window.examRunning = false;
+    test(which);
+    p(dest === "notes" ? notePages[0] : dest);
+    update((v) => v + 1);
+    message("");
+    window.scrollTo(0, 0);
   }
-}
-function Studio({ sync, ready, guest = "" }) {
-  const [page, p] = use(guest || "home"),
-    [id, choose] = use(state.resume?.id || "q1"),
-    [level, step] = use(state.resume?.level || 0),
-    [exam, test] = use(null),
-    [version, refresh] = use(0);
+  function open(key, level = 0) {
+    choose(key);
+    save("resume", { id: key, level });
+    go("study");
+  }
+  window.studio = {
+    go,
+    state,
+    save,
+    ask,
+    ready,
+    page,
+    open,
+    exam,
+    restock: async (mode) => {
+      if (local)
+        return message("로컬 미리보기에서는 새 문제가 생성되지 않습니다.");
+      try {
+        await restock(mode, message);
+        update((v) => v + 1);
+        message("새 문제가 준비됐어요. 시작을 눌러 주세요.");
+      } catch (e) {
+        message(e.message);
+      }
+    },
+  };
   useEffect(() => {
     if (page !== "combined") changeArea(page);
   }, [page, version]);
   useEffect(() => {
-    if (ready && !community) return supply();
-  }, [ready]);
-  const list = [...lessons, ...(state.generated || [])],
-    q = list.find((x) => x.id === id) || lessons[0];
-  const wDue = Object.values<any>(state.writing?.progress || {}).filter(
-    (x) => x.due <= Date.now(),
-  ).length;
-  function go(dest, which = null) {
-    if ((window as any).examRunning && !confirm("진행 중인 시험을 종료할까요?"))
-      return;
-    (window as any).examRunning = false;
-    test(which);
-    p(dest);
-    refresh((v) => v + 1);
-    window.scrollTo(0, 0);
-  }
-  function open(key, l = 0) {
-    choose(key);
-    step(l);
-    save("resume", { id: key, level: l });
-    go("study");
-  }
-  (window as any).studio = {
-    ready,
-    ask,
-    state,
-    save,
-    open,
-    exam,
-    page: page === "settingsW" ? "settings" : page,
-  };
-  const writing = page in tabs;
+    const t = setInterval(
+      () => hide(!!(window.examRunning || window.readingRunning)),
+      180,
+    );
+    const keys = (e) => {
+      if (
+        (!window.examRunning && !window.readingRunning) ||
+        e.target.closest("input,textarea,select,[contenteditable]") ||
+        e.repeat ||
+        e.ctrlKey ||
+        e.metaKey
+      )
+        return;
+      const options = document.querySelectorAll("main .rdoption");
+      if (options.length && /^[1-4]$/.test(e.key)) {
+        e.preventDefault();
+        options[+e.key - 1]?.click();
+      }
+      if (e.key === "Enter" && options.length) {
+        const next = [...document.querySelectorAll("main button")].find((b) =>
+          /다음 문제|제출 및 채점/.test(b.textContent),
+        );
+        if (next) {
+          e.preventDefault();
+          next.click();
+        }
+      }
+    };
+    document.addEventListener("keydown", keys);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("keydown", keys);
+    };
+  }, []);
   return (
     <>
-      <header>
-        <div>
-          {school()}
-          <nav>
-            {nav.map(([key, label, Icon]) => (
-              <button
-                key={key}
-                className={
-                  (writing
-                    ? "study"
-                    : notePages.includes(page)
-                      ? "readingNotes"
-                      : page) === key
-                    ? "active"
-                    : ""
-                }
-                onClick={() => go(key)}
-              >
-                <Icon />
-                {label}
-              </button>
-            ))}
-          </nav>
-          {guest && (
-            <button onClick={() => location.reload()}>체험 종료</button>
-          )}
-          <small className="status" onClick={() => flush()}>
-            {sync || "기기 학습"}
-          </small>
-        </div>
-      </header>
-      <main>
-        {writing && (
+      {!focus && (
+        <header className="otiHead">
+          <div>
+            {logo}
+            <nav>
+              {nav.map(([k, label, Icon]) => (
+                <button
+                  key={k}
+                  className={tab === k ? "active" : ""}
+                  onClick={() => go(k)}
+                >
+                  <Icon />
+                  {label}
+                </button>
+              ))}
+            </nav>
+            <button aria-label="프로필" onClick={() => go("settings")}>
+              <UserRound />
+            </button>
+          </div>
+        </header>
+      )}
+      <main className="otiMain">
+        {!focus && area >= 0 && (
           <div className="tabs">
-            {Object.entries(tabs).map(([key, t]) => (
+            {order.map((x, i) => (
               <button
-                className={page === key ? "active" : ""}
-                key={key}
-                onClick={() => go(key)}
+                key={x}
+                className={i === area ? "active" : ""}
+                onClick={() => go(areas[i])}
               >
-                {t}
+                {x}
               </button>
             ))}
           </div>
         )}
-        {community && page === "combined" ? (
-          <MockExam go={go} ready={ready} />
-        ) : page === "home" ? (
-          <>
-            {community && (
-              <button className="primary" onClick={() => go("combined")}>
-                {state.combined
-                  ? "통합 시험 이어서 풀기"
-                  : "통합 모의고사 · 약 90분"}
+        {!focus && area === 2 && (
+          <div className="tabs">
+            {["study", "exam", "history"].map((k, i) => (
+              <button
+                key={k}
+                className={page === k ? "active" : ""}
+                onClick={() => go(k)}
+              >
+                {["템플릿 연습", "시험", "학습 기록"][i]}
               </button>
-            )}
-            {community && <Goals go={go} guest={guest} />}
-            {community && <Diagnostic go={go} guest={guest} />}
-            <Home {...{ go, open, q, level }} due={wDue} />
-          </>
+            ))}
+          </div>
+        )}
+        {notice && (
+          <p className="guide" role="status">
+            {notice}
+          </p>
+        )}
+        {page === "home" ? (
+          <Today go={go} />
+        ) : page === "learn" ? (
+          <Learn go={go} />
+        ) : page === "combined" ? (
+          <MockExam go={go} ready={ready} key={version} />
+        ) : page === "reading" ? (
+          <Reading go={go} ready={ready} key={version} />
         ) : page === "listening" ? (
-          <Listening go={go} />
+          <Listening go={go} key={version} />
         ) : page === "study" ? (
           <WritingPractice key={id} {...{ list, q, open, go, ready }} />
+        ) : page === "exam" ? (
+          <WritingExam go={go} key={version} previous={exam} ready={ready} />
         ) : page === "history" ? (
           <WritingHistory {...{ list, open, go }} />
-        ) : page === "reading" ? (
-          <Reading go={go} key={version} ready={ready} />
+        ) : page === "speaking" ? (
+          <Speaking key={version} go={go} ready={ready} />
         ) : page === "profile" ? (
           <>
-            {" "}
             <Activity go={go} />
             <Trends go={go} />
-            <ReadingStats go={go} />
-            <Profile ready={ready} go={go} />
+            <Goals go={go} />
           </>
-        ) : notePages.includes(page) ? (
+        ) : page === "settings" ? (
+          <>
+            <p>{sync}</p>
+            <label>
+              <input
+                type="checkbox"
+                defaultChecked={state.still}
+                onChange={(e) => save("still", e.target.checked)}
+              />{" "}
+              움직임 줄이기
+            </label>
+            <Account />
+          </>
+        ) : (
           <>
             <div className="tabs">
-              {order.map((name, i) => (
+              {[...order, "오답 분석"].map((x, i) => (
                 <button
-                  key={name}
-                  className={page === notePages[i] ? "active" : ""}
-                  onClick={() => go(notePages[i])}
+                  key={x}
+                  className={
+                    notes === i || (i === 4 && notes < 0) ? "active" : ""
+                  }
+                  onClick={() => go(notePages[i] || "analysis")}
                 >
-                  {name} 오답
+                  {x}
                 </button>
               ))}
             </div>
-            {page === "readingNotes" ? (
-              <Reading notes ready={ready} go={go} key={version} />
-            ) : page === "listeningNotes" ? (
-              <Listening notes go={go} />
-            ) : (
-              <>
-                <Notebook
-                  key={page}
-                  skill={page === "review" ? "writing" : "speaking"}
-                  ready={ready}
-                  go={go}
-                />
-                {!community && page === "review" && (
-                  <button onClick={() => go("drill")}>
-                    문장 회상 연습 · 복습 {wDue}개
-                  </button>
+            <Mistakes key={page} {...{ notes, ready, go }} />
+            {notes >= 0 && (
+              <details>
+                <summary>상세 해설과 기존 복습 기록</summary>
+                {notes === 0 ? (
+                  <Reading notes ready={ready} go={go} />
+                ) : notes === 1 ? (
+                  <Listening notes go={go} />
+                ) : (
+                  <Notebook
+                    skill={notes === 2 ? "writing" : "speaking"}
+                    ready={ready}
+                    go={go}
+                  />
                 )}
-              </>
+              </details>
             )}
           </>
-        ) : community && page === "settings" ? (
-          <Account guest={guest} />
-        ) : page === "settings" ? (
-          <>
-            <h1>설정</h1>
-            <Usage />
-            <section>
-              <h3>{sync}</h3>
-              <p>
-                AI{" "}
-                {ready
-                  ? "연결됨 · 하루 최대 60회"
-                  : "미연결 · 기본 문제와 자가 비교 가능"}
-              </p>
-              <p>
-                AI 기능을 쓰면 문제와 답안이 OpenAI에 전송됩니다. 실전 음성 채점
-                시 녹음도 전송됩니다. 녹음은 현재 화면에서만 재생되며 받아쓰기는
-                브라우저 음성 서비스를 사용합니다.
-              </p>
-              <button onClick={() => backup()}>전체 백업</button>{" "}
-              <button onClick={() => backup(true)}>충돌 사본</button>{" "}
-              <button onClick={() => go("settingsW")}>
-                기존 Writing 가져오기
-              </button>
-              <hr />
-              <label>
-                기존 Speaking Lab 기록 가져오기 (.txt)
-                <input type="file" accept=".txt" onChange={importSpeech} />
-              </label>
-              <p>
-                완료한 회차와 단계만 가져옵니다. 다음 복습은 오늘로 지정합니다.
-              </p>
-              <hr />
-              <button
-                onClick={async () => {
-                  await Promise.all([flush(), flushTime()]);
-                  await db.auth.signOut({ scope: "local" });
-                  location.reload();
-                }}
-              >
-                로그아웃
-              </button>
-            </section>
-          </>
-        ) : page === "exam" && (exam === null || exam?.done) ? (
-          <WritingExam key={version} previous={exam} go={go} ready={ready} />
-        ) : page === "speaking" ? (
-          <Speaking ready={ready} go={go} key={version} />
-        ) : (
-          <iframe
-            key={version}
-            title={page}
-            allow="microphone"
-            onLoad={(e) => bindInteraction(e.currentTarget.contentDocument)}
-            srcDoc={compose}
-          />
         )}
-        <footer>
-          {brand}　·　독립 학습 도구　·　ETS 공식 서비스가 아닙니다.
-        </footer>
+        {!focus && (
+          <footer>
+            Oti　·　독립 영어 학습 도구　·　ETS 공식 서비스가 아닙니다.
+          </footer>
+        )}
       </main>
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+function Today({ go }) {
+  const today = kday(Date.now()),
+    secs = (studyDays()[today] || []).reduce((a, b) => a + b, 0),
+    counts = days(state),
+    n = (counts[today] || []).reduce((a, b) => a + b, 0),
+    target = +(state.goal?.minutes || 30) * 60;
+  const rows = collect(state),
+    due = rows.filter((x) => (x.due ? x.due <= Date.now() : !x.done)),
+    weak = summary(due)[0],
+    i = weak?.area ?? Number(state.goal?.focus || 0);
+  const resume = state.combined
+    ? "combined"
+    : state.readDraft
+      ? "reading"
+      : state.readReviewDraft
+        ? "readingNotes"
+        : null;
+  let streak = 0;
+  while (counts[kday(Date.now() - streak * 86400000)]) streak++;
+  const won = secs >= target;
+  useEffect(() => {
+    if (won && !state.pearls?.[today])
+      save("pearls", { ...state.pearls, [today]: true });
+  }, [won]);
+  return (
+    <>
+      <div className="hero">
+        <div>
+          <small>OTI IN AMERICA　 /　 DAY {streak || 1}</small>
+          <h1>
+            {won ? "오늘 목표를 달성했어요." : "매일 조금씩, 오티와 함께."}
+          </h1>
+          <p>
+            {resume
+              ? "풀던 시험을 이어서 마무리해요."
+              : weak
+                ? order[i] +
+                  " · " +
+                  weak.name +
+                  " 관련 " +
+                  weak.count +
+                  "문항이 기다리고 있어요."
+                : order[i] + " 연습으로 오늘을 시작해요."}
+          </p>
+          <button
+            className="primary"
+            onClick={() => go(resume || (weak ? notePages[i] : areas[i]))}
+          >
+            {resume ? "이어서 풀기" : weak ? "오답 연습" : "학습 시작"} →
+          </button>
+        </div>
+        <Scene
+          name={
+            won
+              ? "river"
+              : streak >= 3
+                ? "pearl"
+                : new Date().getHours() >= 20
+                  ? "night"
+                  : "book"
+          }
+        />
+      </div>
+      <section className="metrics">
+        {[
+          [duration(secs), "순공부 시간"],
+          [n + "문항", "오늘 푼 문제"],
+          [streak + "일", "연속 학습"],
+          [Object.keys(state.pearls || {}).length + "개", "모은 진주"],
+        ].map(([v, l]) => (
+          <div key={l}>
+            <b>{v}</b>
+            <small>{l}</small>
+          </div>
+        ))}
+        <progress max={target} value={secs} />
+      </section>
+      <button className="deskRow" onClick={() => go("notes")}>
+        오늘 복습할 오답　{due.length}개 →
+      </button>
+    </>
+  );
+}
+function Learn({ go }) {
+  return (
+    <>
+      <h1>오늘은 무엇을 연습할까요?</h1>
+      <div className="otiGrid">
+        {order.map((x, i) => (
+          <button key={x} onClick={() => go(areas[i])}>
+            <Scene name={["book", "river", "desk", "listen"][i]} />
+            <span>
+              <b>{x}</b>
+              <small>
+                {["캠퍼스 도서관", "강가 벤치", "기숙사 책상", "학생회관"][i]}
+              </small>
+            </span>
+            →
+          </button>
+        ))}
+      </div>
+      <button className="deskRow" onClick={() => go("combined")}>
+        {state.combined ? "통합 시험 이어서 풀기" : "통합 모의고사 · 약 90분"} →
+      </button>
+      <Diagnostic go={go} />
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);

@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 Deno.serve(async (req) => {
-  const origin = Deno.env.get("COMMUNITY_ORIGIN");
+  const origin = Deno.env.get("COMMUNITY_ORIGIN") || "https://seo401b.github.io";
   if (!origin || req.headers.get("origin") !== origin)
     return new Response(null, { status: 403 });
   const headers = {

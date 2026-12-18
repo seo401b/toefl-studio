@@ -53,7 +53,7 @@ export function MockExam({ go, ready }) {
         </p>
         {missing.some(Boolean) && (
           <p>
-            새 실전 세트 부족 · {names.filter((_, i) => missing[i]).join(", ")}
+            <button onClick={()=>window.studio.restock("combined")}>부족한 문제 준비</button> · {names.filter((_, i) => missing[i]).join(", ")}
           </p>
         )}
         {state.readDraft && (

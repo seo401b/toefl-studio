@@ -32,9 +32,7 @@ export default function WritingExam({
     const pool = writingPool(state, replay),
       questions = (solo ? [mode] : types).map((k) => pool[k][0]);
     if (questions.some((q) => !q) || pool.tasks.length < count)
-      return warn(
-        "미풀이 문항이 부족합니다. 자동 보충 후 시작하거나 복습을 선택하세요.",
-      );
+      return window.studio.restock("w:"+mode);
     const sentences = shuffled(pool.tasks)
       .slice(0, count)
       .map(([prompt, lead, parts, end, extra, why]) => ({

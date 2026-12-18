@@ -114,3 +114,5 @@ schemas.buildTask=obj({tasks:arr(obj({prompt:S,lead:S,parts:arr(S),end:S,extra:S
 schemas.auditTask=obj({pass:B,issues:arr(S)})
 schemas.listenCoach=obj({cause:S,reason:S,alternative:S,tip:S})
 schemas.transferTask=obj({text:S,prompt:S,options:arr(S),key:I,why:S})
+
+schemas.insight=obj({comments:arr(S),overview:S})

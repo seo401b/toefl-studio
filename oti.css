@@ -1,0 +1,341 @@
+body {
+  background: white;
+  color: #282c26;
+  --accent: #587653;
+  --primary: #587653;
+  --blue: #587653;
+  --ink: #282c26;
+  --line: #e6e6db;
+  --muted: #656c61;
+  font-family: Inter, "Pretendard", "Malgun Gothic", sans-serif;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+}
+button {
+  color: #384737;
+  border-color: #dfe4d9;
+}
+button.primary,
+.primary,
+.tabs button.active,
+button[aria-pressed="true"],
+header.otiHead nav button.active {
+  background: #476443 !important;
+  color: white !important;
+  border-color: #476443 !important;
+}
+button:hover:not(:disabled) {
+  border-color: #587653;
+  background: #f2f6ee;
+}
+button:focus-visible,
+input:focus,
+textarea:focus {
+  outline: 3px solid #a8b48a;
+}
+progress {
+  accent-color: #587653;
+}
+section {
+  box-shadow: none;
+  border-color: #e5e6df;
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.04em;
+  color: #282c26;
+}
+small {
+  display: block;
+  color: #626b5e;
+}
+.otiLogo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: bold 32px Georgia;
+  color: #365232;
+}
+.otiLogo img {
+  width: 37px;
+}
+.otiHead > div {
+  max-width: 1110px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.otiHead nav {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 9px;
+}
+.otiMain {
+  max-width: 1050px;
+  margin: auto;
+  padding: 30px 24px 85px;
+}
+.gateway {
+  max-width: 1040px;
+  min-height: 100svh;
+  margin: auto;
+  padding: 30px;
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  align-items: center;
+  gap: 6%;
+}
+.gateway article {
+  position: relative;
+  overflow: hidden;
+  border-radius: 34px;
+  background: #faf7f0;
+}
+.gateway article > div {
+  padding: 24px 32px;
+}
+.gateway h1 {
+  font-size: 38px;
+  line-height: 1.22;
+  margin: 12px 0;
+}
+.gateway article small,
+.hero small {
+  letter-spacing: 0.15em;
+  color: #896044;
+  font-weight: 700;
+}
+.gateway section {
+  border: 0;
+  margin: 0;
+  padding: 12px;
+}
+.gateway label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 18px 0;
+}
+.gateway input,
+.choices input {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #d4dccc;
+  padding: 14px;
+  margin: 8px 0;
+}
+.gateway button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px;
+}
+.scene {
+  width: 100%;
+  display: block;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.gateway .scene {
+  max-height: 48vh;
+  object-position: 50% 75%;
+}
+.hero {
+  border-radius: 26px;
+  background: #faf7f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 0 0 0 5%;
+  margin: 10px 0 22px;
+  min-height: 280px;
+}
+.hero .scene {
+  width: 36%;
+  border-radius: 50% 0 0 50%;
+}
+.hero h1 {
+  font-size: clamp(26px, 3vw, 38px);
+  margin: 15px 0;
+}
+.hero button {
+  margin: 8px 0;
+  padding: 14px 26px;
+}
+.metrics,
+.otiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.metrics {
+  text-align: center;
+}
+.metrics b {
+  font-size: 23px;
+}
+.metrics progress {
+  width: 100%;
+  grid-column: 1/-1;
+}
+.otiGrid {
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 20px;
+}
+.otiGrid button {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+  padding: 16px;
+  border-radius: 18px;
+}
+.otiGrid .scene {
+  width: 90px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.otiGrid span {
+  flex: 1;
+}
+.otiGrid b {
+  font-size: 20px;
+}
+.mist {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid #e3e5df;
+  padding: 16px 4px;
+  cursor: pointer;
+}
+.mist input {
+  accent-color: #587653;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.choices {
+  position: sticky;
+  bottom: 10px;
+  max-height: 65svh;
+  overflow: auto;
+  background: #faf7f0;
+  padding: 14px;
+  border-radius: 16px;
+  box-shadow: 0 3px 20px #26281518;
+}
+.choices button {
+  margin: 3px;
+  padding: 8px 12px;
+}
+.otiMain .tabs {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  display: flex;
+}
+.tabs button {
+  white-space: nowrap;
+}
+.otiMain .rdclock {
+  color: #476443;
+}
+.otiMain .rdtop {
+  top: 0;
+}
+@media (max-width: 760px) {
+  .gateway {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 16px;
+    align-content: start;
+  }
+  .gateway article {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    border-radius: 22px;
+  }
+  .gateway article > div {
+    padding: 14px;
+    flex: 1;
+  }
+  .gateway h1 {
+    font-size: 22px;
+  }
+  .gateway article p {
+    font-size: 12px;
+  }
+  .gateway article small {
+    font-size: 9px;
+  }
+  .gateway .scene {
+    width: 44%;
+    height: 190px;
+  }
+  .otiMain {
+    padding: 14px 14px 94px;
+  }
+  header.otiHead > div {
+    display: flex;
+    padding: 10px 18px;
+  }
+  header.otiHead nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 50;
+    background: white;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid #e4e7dd;
+  }
+  header.otiHead nav button {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .choices {
+    bottom: 78px;
+  }
+  .hero {
+    min-height: 200px;
+    padding: 18px 0 18px 16px;
+  }
+  .hero h1 {
+    font-size: 22px;
+  }
+  .hero p {
+    font-size: 13px;
+  }
+  .hero small {
+    font-size: 10px;
+  }
+  .hero .scene {
+    width: 35%;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .otiGrid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .otiGrid .scene {
+    width: 65px;
+    height: 65px;
+  }
+  .otiGrid button {
+    padding: 10px;
+  }
+}

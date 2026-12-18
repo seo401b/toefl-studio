@@ -1,3 +1,4 @@
+import {supply} from "./shared.mjs";
 import { expression } from "./expression.mjs";
 import { gradeVoice } from "./voice.mjs";
 import { routes, reserve, cost, backupModel } from "./routes.mjs";
@@ -8,7 +9,7 @@ const env = (key: string) => Deno.env.get(key)!;
 const detail =
   " For email give a specific 55–85 word academic or social scenario, relationship, prior action, meaningful constraint, named recipient and exactly three distinct action bullets. For discussion include a 70–95 word professor post with a nuanced dilemma and question plus two named student posts of 40–65 words each with different reasoning and examples in points. Never repeat supplied topics. Use original scenarios.";
 const instructions: any = {
-  ...original,
+  ...original,insight:"Write four brief Korean comments ordered Reading Listening Writing Speaking. Use only provided evidence, separate reported causes from hypotheses. Leave unsupported comments empty. Give a cross-skill overview and concrete practice.",
   generate: original.generate + detail,
   writing:
     original.writing +
@@ -24,7 +25,7 @@ const instructions: any = {
     "Coach a 45-second interview transcript. In Korean assess relevance, example and reasoning with specific advice. Correct minimally in English, then give a natural model response. Do not judge pronunciation.",
 };
 Deno.serve(async (req) => {
-  const site = env("COMMUNITY_ORIGIN");
+  const site = env("COMMUNITY_ORIGIN") || "https://seo401b.github.io";
   const headers = {
     "Access-Control-Allow-Origin": site || "https://seo401b.github.io",
     "Access-Control-Allow-Headers":
@@ -45,17 +46,7 @@ Deno.serve(async (req) => {
     const {
       data: { user },
     } = await db.auth.getUser(auth.slice(7));
-    if (
-      !user ||
-      (!site &&
-        !(
-          await db
-            .from("toefl_notebook")
-            .select("owner")
-            .eq("owner", user.id)
-            .maybeSingle()
-        ).data)
-    )
+    if(!user)
       return reply({ error: "접근 권한 없음" }, 403);
     if (site && req.headers.get("origin") !== site)
       return reply({ error: "origin" }, 403);
@@ -63,7 +54,7 @@ Deno.serve(async (req) => {
     if (
       site &&
       ![
-        "status",
+        "status","catalog","supply","insight","expressive","transferTask",
         "voice",
         "writing",
         "sentence",
@@ -82,6 +73,10 @@ Deno.serve(async (req) => {
           atob(auth.split(".")[1].replaceAll("-", "+").replaceAll("_", "/")),
         ).session_id
       : null;
+    if(action==='supply'||action==='catalog'||action==='expressive')await invoke("status",{})
+    if(action==='supply'||action==='catalog')return await supply(db,user.id,action==='catalog'?null:data.mode,invoke,reply)
+    return await invoke(action,data)
+    async function invoke(action,data,shared=false){
     const fingerprint = site
       ? Array.from(
           new Uint8Array(
@@ -112,7 +107,7 @@ Deno.serve(async (req) => {
     if (!key)
       return reply({ error: "Supabase에 OPENAI_API_KEY 등록 필요" }, 503);
     if (action === "expressive")
-      return await expression(data, user, key, db, budget, reply);
+      return await expression(data, {id:user.id,shared}, key, db, budget, reply);
     if (action === "voice")
       return await gradeVoice(data, key, db, budget, reply);
     const input = JSON.stringify(data);
@@ -215,6 +210,7 @@ Deno.serve(async (req) => {
       out.output.find((o: any) => o.type === "message").content[0].text,
     );
     return reply({ model, result, bill, budget: await budget(0) });
+    }
   } catch {
     return reply({ error: "응답 처리 실패. 잠시 후 다시 시도하세요." }, 500);
   }

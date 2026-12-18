@@ -1,26 +1,20 @@
-import { community, live, endpoint, publishable } from "./release";
 import { createClient } from "@supabase/supabase-js";
-const project = community
-  ? ([
-      live ? endpoint : "https://invalid.example",
-      live ? publishable : "disabled",
-    ] as const)
-  : ([
+const project = ([
       "https://cuoydigfflcwajojcqmm.supabase.co",
       "sb_publishable_aAqJqslFbfiex-UOqcOUyw_UJx3aDkB",
     ] as const);
 export const db = createClient(...project, {
   auth: {
-    storageKey: community ? "fourfold-auth" : "toefl-studio-session",
-    detectSessionInUrl: live,
-    flowType: live ? "pkce" : "implicit",
+    storageKey: "toefl-studio-session",
+    detectSessionInUrl: import.meta.env.VITE_GOOGLE==="yes"&&!location.search.includes("code="),
+    flowType: "implicit",
   },
 });
 
 import { recoveryStorage } from "./recovery.mjs";
 export const recovery = createClient(...project, {
   auth: {
-    storageKey: community ? "fourfold-reset" : "toefl-password-reset",
+    storageKey: "toefl-password-reset",
     storage: recoveryStorage(window.localStorage),
     flowType: "pkce",
     detectSessionInUrl: false,

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { save, state } from "./sync";
 import { db } from "./db";
-import { live } from "./release";
+
 const sample = [
   [
     "Reading",
@@ -45,7 +45,7 @@ export default function Diagnostic({ go, guest }) {
     [answers, choose] = useState([]),
     [result, set] = useState(state.diagnostic),
     [err, warn] = useState("");
-  const server = live && !guest;
+  const server = !import.meta.env.DEV;
   const current = sample[n];
   const [items, load] = useState(sample);
   async function start() {

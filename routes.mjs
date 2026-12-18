@@ -10,7 +10,7 @@ const deep = "gpt-6.3-astra",
   coach = "gpt-6.2-sol",
   quick = "gpt-6.1-terra";
 export const routes = {
-  listeningTask:[coach,4200],writingTask:[coach,2600],buildTask:[quick,2200],auditTask:[quick,1600],transferTask:[quick,900],listenCoach:[coach,1000],
+  insight:[quick,1500],listeningTask:[coach,4200],writingTask:[coach,2600],buildTask:[quick,2200],auditTask:[quick,1600],transferTask:[quick,900],listenCoach:[coach,1000],
   readingTask: [coach, 4000],
   speakingSet: [quick, 2000],
   sentence: [quick, 2000],

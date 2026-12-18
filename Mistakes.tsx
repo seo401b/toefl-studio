@@ -1,0 +1,698 @@
+import React, { useState, useEffect, useRef } from "react";
+import { state, save, ask } from "./sync";
+import { order, passageId, readNotes, available } from "./progress.mjs";
+import { items } from "./readbank.mjs";
+import { ears, oralPool, writingPool } from "./inventory";
+import { historyRecords } from "./notebook.mjs";
+import { player, spoken } from "./sound";
+import { speak } from "./speaking.mjs";
+import { during, changeArea } from "./studytime.mjs";
+const common =
+  "시간 부족|집중력 저하|단순 실수|문제 요구사항 오해|난이도가 높음|확신 없이 추측|긴장 또는 당황|기억나지 않음";
+const reasons = [
+  "어휘 부족|문장 구조 해석 실패|지시어 연결 실패|문단 관계 파악 실패|핵심 주제 파악 실패|추론 실패|근거 위치를 찾지 못함|선택지 패러프레이징 이해 실패|함정 선택지에 속음|철자 및 문법 오류|읽는 속도가 느림",
+  "소리 자체를 듣지 못함|연음 및 약화음 인식 실패|의미 처리 지연|실시간 문장 구조 파악 실패|앞 내용 기억 실패|마지막 변경 사항을 놓침|화자의 의도 및 감정 오해|숫자·시간·장소 혼동|핵심 표현 인식 실패|대본을 보면 바로 이해됨|선택지 해석 실패",
+  "문제 요구사항 누락|템플릿 회상 실패|논리 전개 부족|근거 부족|사례 구체성 부족|주장과 사례의 연결 부족|문법 오류|어휘 및 표현 선택 오류|문장 연결 부자연스러움|이메일 어조 및 관계 설정 오류|반복 표현 과다|아이디어 부족",
+  "처음부터 잘못 들음|문장 앞부분 기억 실패|문장 뒷부분 기억 실패|의미 단위 기억 실패|익숙한 구문 회상 실패|단어 조합을 놓침|문장 구조 인식 실패|표현 인출 지연|발음 및 강세 문제|억양 및 리듬 문제|과도한 침묵|답변 아이디어 부족|시간 내 답변 미완성",
+];
+const day = 86400000;
+function read(p, q) {
+  return {
+    id: "r:" + passageId(p) + ":" + (q.prompt ?? q.pos),
+    area: 0,
+    title: p.title + " · " + q.skill,
+    topic: q.skill,
+    group: passageId(p),
+    passage: p.kind
+      ? p.text
+      : p.text.slice(0, q.pos) +
+        q.prefix +
+        "_".repeat(q.tail.length) +
+        p.text.slice(q.pos + q.word.length),
+    prompt: q.prompt || "빈칸에 들어갈 나머지 철자를 쓰세요.",
+    options: q.options,
+    key: p.kind ? q.key : q.tail,
+    why: q.why,
+  };
+}
+function listen(bank, i, kind) {
+  const [track, prompt, options, key, why] = bank[i];
+  return {
+    id: "l:" + i,
+    area: 1,
+    title: kind(i) + " · " + prompt,
+    topic: kind(i),
+    group: track,
+    track,
+    prompt,
+    options,
+    key,
+    why,
+  };
+}
+export function collect(s) {
+  const rows = new Map(),
+    add = (x) => {
+      if (!rows.has(x.id)) rows.set(x.id, x);
+    };
+  for (const x of readNotes(s.readingHistory || []))
+    add({
+      ...read(x.p, x.q),
+      at: x.r.at,
+      previous: x.q.options?.[x.value] ?? x.value,
+      done: x.solved,
+      flag: x.flag,
+    });
+  const { bank, kind } = ears(s);
+  for (const r of [...(s.listenHistory || [])].reverse())
+    r.ids.forEach((i, j) => {
+      if (!bank[i]) return;
+      const item = listen(bank, i, kind),
+        flag = r.flags?.[i],
+        right = r.answers[j] === item.key;
+      if (!right || flag || rows.has(item.id))
+        rows.set(item.id, {
+          ...item,
+          at: r.at,
+          flag,
+          done: right && !flag,
+          previous: item.options[r.answers[j]],
+          topic: s.earReviews?.[r.at + ":" + i]?.at(-1)?.cause || kind(i),
+        });
+    });
+  for (const h of s.writeExams || [])
+    for (const t of h.sentences)
+      if (t.chosen.join(" ") !== t.answer)
+        add({
+          area: 2,
+          id: "b:" + h.id + t.prompt,
+          title: "문장 조립 · " + t.prompt,
+          topic: "문장 구성",
+          prompt:
+            t.prompt +
+            "\n" +
+            t.lead +
+            " ___ " +
+            t.end +
+            "\n" +
+            t.options.join(" / "),
+          key: t.answer,
+          why: t.why,
+          previous: t.chosen.join(" "),
+          at: h.at,
+        });
+  for (const r of [...(s.notebook || []), ...historyRecords(s)])
+    if (r.items.length) {
+      const a = r.skill === "speaking" ? 3 : 2,
+        topic = r.items[0].pattern;
+      if (
+        a === 2 &&
+        r.action === "sentence" &&
+        [...rows.values()].some(
+          (x) => x.id.startsWith("b:") && x.prompt.startsWith(r.context),
+        )
+      )
+        continue;
+      const original =
+        a === 2
+          ? s.writing?.history?.find((h) => h.prompt?.startsWith(r.context))
+          : null;
+      add({
+        area: a,
+        id: "e:" + r.id,
+        title: topic,
+        topic,
+        at: r.at,
+        prompt: original
+          ? [original.prompt, ...(original.points || [])].join("\n")
+          : r.context,
+        type: r.type,
+        previous: r.spoken || original?.answer || r.items[0].original,
+        why: r.items.map((x) => x.explanation + " " + x.corrected).join("\n"),
+      });
+    }
+  for (const x of s.extraReviews || []) add(x);
+  return [...rows.values()]
+    .map((x) => {
+      const m = s.marks?.[x.id] || {},
+        runs = m.runs || [],
+        last = runs.at(-1);
+      return {
+        ...x,
+        ...m,
+        runs,
+        done: last && last.at >= x.at ? last.pass : x.done,
+        due: last?.due,
+        topic: m.tags?.[0] || x.topic,
+      };
+    })
+    .sort((a, b) => b.at - a.at);
+}
+export function summary(rows) {
+  const m = new Map();
+  for (const x of rows)
+    for (const name of x.tags?.length ? x.tags : [x.topic]) {
+      const id = x.area + ":" + name;
+      if (!m.has(id)) m.set(id, { name, area: x.area, count: 0, rows: [] });
+      const g = m.get(id);
+      g.count++;
+      g.rows.push(x);
+    }
+  return [...m.values()].sort((a, b) => b.count - a.count);
+}
+function tip(name, a) {
+  for (const [r, t] of [
+    [/시간|속도/, "처음에는 60초 안에 풀고 다음에는 45초로 줄여 보세요."],
+    [
+      /집중|실수|추측/,
+      "문제가 요구하는 조건을 한 줄로 요약하고 가장 비슷한 오답과 차이를 말하세요.",
+    ],
+    [
+      /연음|소리|약화|듣지/,
+      "원속도에서 들리는 단어를 적고 0.85배속과 비교한 뒤 따라 말하세요.",
+    ],
+    [/기억|회상|구문/, "의미 단위로 끊어 듣고 3초 뒤 전체 문장을 복원하세요."],
+    [/변경|전환/, "처음 계획과 마지막 결정을 분리해 기록하세요."],
+    [
+      /논리|근거|사례/,
+      "주장과 사례 사이에 왜 그런 결과가 생기는지 한 문장을 넣으세요.",
+    ],
+    [/어휘|단어/, "같은 뜻을 다른 표현으로 바꾸고 문맥에 넣어 보세요."],
+    [/발음|억양/, "강세를 표시하고 한 번 더 녹음해 원음과 비교하세요."],
+  ] as const)
+    if (r.test(name)) return t;
+  return [
+    "핵심 동사와 주어를 찾고 정답을 뒷받침하는 구절을 짚으세요.",
+    "대본을 보기 전에 화자의 의도를 한 문장으로 설명하세요.",
+    "요구사항마다 구체적인 행동이나 이유를 붙여 다시 작성하세요.",
+    "질문을 들은 뒤 짧은 핵심 문장부터 소리 내서 답하세요.",
+  ][a];
+}
+function fresh(g) {
+  const a = g.area,
+    used = new Set(collect(state).map((x) => x.id));
+  if (a === 0)
+    return available(state)
+      .pool.flatMap((p) => items(p).map((q) => read(p, q)))
+      .filter(
+        (x) => !used.has(x.id) && g.rows.some((y) => y.title.endsWith(x.topic)),
+      )
+      .slice(0, 2);
+  if (a === 1) {
+    const e = ears(state);
+    return e.groups
+      .flat(2)
+      .map((i) => listen(e.bank, i, e.kind))
+      .filter((x) => g.rows.some((y) => y.title.startsWith(x.topic)))
+      .slice(0, 2);
+  }
+  if (a === 2) {
+    const w = writingPool(state);
+    return (g.rows[0].type === "discussion" ? w.discussion : w.email)
+      .slice(0, 2)
+      .map((x) => ({
+        area: a,
+        id: "wt:" + x.id,
+        title: x.title,
+        prompt: [x.prompt, ...x.points].join("\n"),
+        why: x.sample,
+        topic: g.name,
+      }));
+  }
+  const type = g.rows[0].type === "interview" ? "interview" : "repeat";
+  return (oralPool(state)[0]?.[type] || [])
+    .slice(0, 2)
+    .map((t) => ({
+      area: a,
+      type,
+      id: "st:" + t,
+      title: g.name,
+      prompt: t,
+      why: t,
+      topic: g.name,
+    }));
+}
+export default function Review({ notes, ready, go }) {
+  const [, redraw] = useState(0),
+    [selected, pick] = useState([]),
+    [tags, tag] = useState([]),
+    [filter, set] = useState("전체"),
+    [quiz, start] = useState(null),
+    [custom, name] = useState(""),
+    [group, label] = useState("");
+  const all = collect(state),
+    rows = all.filter((x) => x.area === notes),
+    selectedRows = rows.filter((x) => selected.includes(x.id)),
+    groups = summary(rows);
+  const filters = {
+    전체: () => true,
+    미분류: (x) => !x.tags?.length,
+    "복습 예정": (x) => (x.due ? x.due <= Date.now() : !x.done),
+    해결: (x) => x.done,
+  };
+  const visible = rows.filter(filters[filter] || filters.전체);
+  function assign() {
+    const list = [...new Set([...tags, custom.trim()].filter(Boolean))];
+    const marks = { ...state.marks };
+    if (list.length)
+      for (const id of selected) marks[id] = { ...marks[id], tags: list };
+    save("marks", marks);
+    if (group.trim())
+      save("bundles", [
+        { name: group.trim(), area: notes, ids: selected },
+        ...(state.bundles || []),
+      ]);
+    tag([]);
+    name("");
+    label("");
+    set("전체");
+  }
+  if (quiz)
+    return (
+      <Test
+        quiz={quiz}
+        leave={() => {
+          start(null);
+          pick([]);
+        }}
+      />
+    );
+  if (notes < 0) return <Insights all={all} ready={ready} start={start} />;
+  return (
+    <section>
+      <h2>{order[notes]} 오답</h2>
+      <div className="rdbar">
+        {Object.entries(filters).map(([k, f]) => (
+          <button
+            key={k}
+            aria-pressed={filter === k}
+            onClick={() => {
+              pick([]);
+              set(k);
+            }}
+          >
+            {k} {rows.filter(f).length}
+          </button>
+        ))}
+      </div>
+      <details>
+        <summary>원인별 · 저장한 묶음</summary>
+        {[
+          ...groups.map((g) => ({
+            name: g.name,
+            ids: g.rows.map((x) => x.id),
+          })),
+          ...(state.bundles || []).filter((b) => b.area === notes),
+        ].map((g, i) => (
+          <button
+            key={i}
+            onClick={() => {
+              pick(g.ids);
+              set("전체");
+            }}
+          >
+            {g.name} · {g.ids.length}
+          </button>
+        ))}
+      </details>
+      {!visible.length && <p>해당하는 문제가 없습니다.</p>}
+      {visible.map((x) => (
+        <label className="mist" key={x.id}>
+          <input
+            type="checkbox"
+            checked={selected.includes(x.id)}
+            onChange={() =>
+              pick(
+                selected.includes(x.id)
+                  ? selected.filter((k) => k !== x.id)
+                  : [...selected, x.id],
+              )
+            }
+          />
+          <span>
+            {x.title}
+            <small>
+              {x.flag ? "★ 헷갈림 · " : ""}
+              {x.tags?.join(" · ") || "원인 미지정"}　
+              {x.done ? "해결" : x.runs.length ? "재도전" : ""}
+            </small>
+          </span>
+        </label>
+      ))}
+      {!!selectedRows.length && (
+        <div className="choices">
+          <details>
+            <summary>원인 지정 · 처음 고른 항목이 대표 원인입니다</summary>
+            {(common + "|" + reasons[notes]).split("|").map((t) => (
+              <button
+                key={t}
+                aria-pressed={tags.includes(t)}
+                onClick={() =>
+                  tag(
+                    tags.includes(t)
+                      ? tags.filter((k) => k !== t)
+                      : [...tags, t],
+                  )
+                }
+              >
+                {tags[0] === t ? "★ " : ""}
+                {t}
+              </button>
+            ))}
+            <input
+              placeholder="기타 원인"
+              maxLength={65}
+              value={custom}
+              onChange={(e) => name(e.target.value)}
+            />
+            <input
+              placeholder="묶음 이름 (선택)"
+              value={group}
+              maxLength={50}
+              onChange={(e) => label(e.target.value)}
+            />
+            <button
+              disabled={!tags.length && !custom.trim() && !group.trim()}
+              onClick={assign}
+            >
+              저장
+            </button>
+          </details>
+          <button onClick={() => pick([])}>선택 해제</button>
+          <button
+            className="primary"
+            onClick={() =>
+              start({
+                rows: selectedRows.sort((a, b) =>
+                  String(a.group).localeCompare(String(b.group)),
+                ),
+              })
+            }
+          >
+            {selectedRows.length}문항만 다시 풀기 →
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+export const Mistakes = Review;
+function Insights({ all, ready, start }) {
+  const [coach, set] = useState(state.otiCoach),
+    groups = summary(all.filter((x) => !x.done));
+  const recent = all.filter((x) => x.at > Date.now() - 30 * day);
+  useEffect(() => {
+    if (!ready || !all.length) return;
+    const count = all.filter((x) => x.at > (coach?.at || 0)).length;
+    if (
+      !count ||
+      (count < 5 &&
+        Date.now() - (coach?.at || Math.min(...all.map((x) => x.at))) < day)
+    )
+      return;
+    if (state.lastOtiCheck > Date.now() - 3600000) return;
+    save("lastOtiCheck", Date.now());
+    ask("insight", {
+      patterns: groups
+        .slice(0, 16)
+        .map((g) => ({
+          area: order[g.area],
+          name: g.name,
+          count: g.count,
+          evidence: g.rows[0].why?.slice(0, 140),
+        })),
+    })
+      .then(({ result }) => {
+        const x = { ...result, at: Date.now() };
+        save("otiCoach", x);
+        set(x);
+      })
+      .catch(() => {});
+  }, [ready]);
+  return (
+    <>
+      <h1>오답 분석</h1>
+      {order.map((s, i) => {
+        const g = groups.find((g) => g.area === i),
+          rows = recent.filter((x) => x.area === i),
+          tries = rows.flatMap((x) => x.runs);
+        return (
+          <section key={s}>
+            <h2>{s}</h2>
+            <small>
+              최근 7일 {rows.filter((x) => x.at > Date.now() - 7 * day).length}
+              건 · 30일 {rows.length}건 · 재도전 성공{" "}
+              {tries.filter((x) => x.pass).length}/{tries.length} · 재발{" "}
+              {tries.filter((x) => x.relapse).length}회
+            </small>
+            {g ? (
+              <>
+                <h3>
+                  {g.name} · {g.count}문항
+                </h3>
+                <p>
+                  {g.count < 2
+                    ? "표본이 적어 반복 여부는 아직 판단하기 어려워요. "
+                    : ""}
+                  {tip(g.name, i)}
+                </p>
+                <button
+                  onClick={() =>
+                    start({
+                      name: g.name,
+                      rows: [...g.rows.slice(0, 3), ...fresh(g)],
+                    })
+                  }
+                >
+                  이 부분 강화하기 →
+                </button>
+              </>
+            ) : (
+              <p>아직 미해결 오답이 없어요.</p>
+            )}
+            {coach?.comments?.[i] && <p>AI 추정 · {coach.comments[i]}</p>}
+          </section>
+        );
+      })}
+      <section>
+        <h2>종합 분석</h2>
+        <p>
+          {coach?.overview ||
+            groups
+              .slice(0, 3)
+              .map((g) => order[g.area] + "의 " + g.name + " " + g.count + "건")
+              .join(" · ") ||
+            "기록이 쌓이면 훈련 순서를 안내할게요."}
+        </p>
+        {groups.length > 0 && (
+          <button
+            className="primary"
+            onClick={() =>
+              start({ name: groups[0].name, rows: groups[0].rows.slice(0, 5) })
+            }
+          >
+            가장 많이 놓친 부분 연습 →
+          </button>
+        )}
+      </section>
+    </>
+  );
+}
+function Test({ quiz, leave }) {
+  const [n, next] = useState(0),
+    [answer, write] = useState(""),
+    [result, set] = useState(null),
+    [heard, listen] = useState(false),
+    [url, show] = useState(""),
+    [recording, rec] = useState(false),
+    [error, warn] = useState("");
+  const audio = useRef(player()),
+    mic = useRef(null),
+    began = useRef(Date.now()),
+    hits = useRef(0);
+  const list = quiz.rows,
+    x = list[n];
+  useEffect(() => {
+    changeArea(["reading", "listening", "study", "speaking"][x.area]);
+    return () => changeArea(window.studio.page);
+  }, [x.area]);
+  const repeated = n > 0 && x.area === 1 && x.track === list[n - 1].track;
+  useEffect(
+    () => () => {
+      audio.current.stop();
+      spoken.stop();
+      window.speechSynthesis?.cancel();
+      if (mic.current?.state === "recording") mic.current.stop();
+      if (url) URL.revokeObjectURL(url);
+    },
+    [url],
+  );
+  async function play(speed = 1) {
+    try {
+      if (x.area === 1) await audio.current.play(x.track, speed);
+      else await speak(x.prompt);
+      listen(true);
+    } catch {
+      warn("음성 출력을 확인해 주세요.");
+    }
+  }
+  async function record() {
+    if (recording) {
+      mic.current.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true }),
+        r = new MediaRecorder(stream),
+        chunks = [];
+      r.ondataavailable = (e) => chunks.push(e.data);
+      r.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        finish();
+        show(URL.createObjectURL(new Blob(chunks, { type: r.mimeType })));
+        rec(false);
+        mic.current = null;
+      };
+      r.start();
+      const finish = during("media");
+      rec(true);
+      mic.current = r;
+      setTimeout(() => {
+        if (r.state === "recording") r.stop();
+      }, 45000);
+    } catch {
+      warn("녹음 권한을 확인해 주세요.");
+    }
+  }
+  function submit(pass) {
+    const at = Date.now(),
+      runs = x.runs || [],
+      prior = runs.at(-1),
+      level = pass ? Math.min(4, (prior?.pass ? prior.level : -1) + 1) : -1;
+    const item = {
+      at,
+      answer: x.options ? x.options[answer] : answer || "녹음",
+      pass,
+      level,
+      relapse: !!prior?.pass && !pass,
+      due: at + [1, 3, 7, 14, 30][Math.max(0, level)] * day,
+      seconds: Math.round((at - began.current) / 1000),
+    };
+    if (!x.runs)
+      save("extraReviews", [
+        ...(state.extraReviews || []),
+        { ...x, at, previous: item.answer },
+      ]);
+    save("marks", {
+      ...state.marks,
+      [x.id]: { ...state.marks?.[x.id], runs: [...runs, item] },
+    });
+    if (pass) {
+      hits.current++;
+      if (x.key != null && !state.pearls?.[x.id])
+        save("pearls", { ...state.pearls, [x.id]: true });
+    }
+    set(pass ? "정답" : "한 번 더 연습해요");
+  }
+  const reveal = result != null;
+  return (
+    <section>
+      <div className="rdbar">
+        <b>
+          {n + 1} / {list.length}
+        </b>
+        <button onClick={leave}>복습 종료</button>
+      </div>
+      {quiz.name && <p className="guide">{tip(quiz.name, x.area)}</p>}
+      {x.passage && <p style={{ whiteSpace: "pre-wrap" }}>{x.passage}</p>}
+      {repeated ? (
+        <p>앞에서 들은 같은 음원입니다.</p>
+      ) : (
+        [1, 3].includes(x.area) && (
+          <>
+            <button onClick={() => play()}>듣기</button>
+            {x.area === 1 && (
+              <button onClick={() => play(0.85)}>0.85배속</button>
+            )}
+          </>
+        )
+      )}
+      {(x.area !== 3 || reveal) && (
+        <h3 style={{ whiteSpace: "pre-wrap" }}>{x.prompt}</h3>
+      )}
+      {x.options ? (
+        x.options.map((v, i) => (
+          <button
+            disabled={reveal}
+            key={i}
+            className="rdoption"
+            aria-pressed={answer === i}
+            onClick={() => write(i)}
+          >
+            {v}
+          </button>
+        ))
+      ) : x.area === 3 ? (
+        <>
+          <button disabled={reveal} onClick={record}>
+            {recording ? "녹음 끝내기" : "녹음 시작"}
+          </button>
+          {url && <audio controls src={url} />}
+        </>
+      ) : (
+        <textarea
+          disabled={reveal}
+          value={answer}
+          onChange={(e) => write(e.target.value)}
+        />
+      )}
+      {!reveal ? (
+        <button
+          className="primary"
+          disabled={x.area === 3 ? !url || recording : answer === ""}
+          onClick={() =>
+            x.key == null
+              ? set("자가 비교")
+              : submit(
+                  String(answer).trim().toLowerCase() ===
+                    String(x.key).trim().toLowerCase(),
+                )
+          }
+        >
+          제출
+        </button>
+      ) : (
+        <>
+          <h3>{result}</h3>
+          <p>이전 답변　{x.runs?.at(-1)?.answer || x.previous || "없음"}</p>
+          <p>
+            {x.options?.[x.key] ?? x.key}　{x.why}
+          </p>
+          {result === "자가 비교" ? (
+            <>
+              <button onClick={() => submit(false)}>다시 연습</button>
+              <button onClick={() => submit(true)}>스스로 해결</button>
+            </>
+          ) : (
+            <button
+              onClick={() => {
+                if (n === list.length - 1) return leave();
+                next(n + 1);
+                write("");
+                set(null);
+                show("");
+                listen(false);
+                began.current = Date.now();
+              }}
+            >
+              {n === list.length - 1
+                ? "결과 저장 완료 · 목록으로"
+                : "다음 문제 →"}
+            </button>
+          )}
+        </>
+      )}
+      {error && <p>{error}</p>}
+    </section>
+  );
+}

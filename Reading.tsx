@@ -345,7 +345,7 @@ export default function Reading({ complete:finishSection = null, ready, notes = 
     return spent;
   }
   function start(list, withLimit = timed, mode = "유형 연습") {
-    if (!list) return;
+    if (!list) return window.studio.restock(mode.includes("미니")?"r:mini":"r:full");
     base.current = counter(0);
     if (state[slot] && !run?.at) return resumeDraft();
     const t = Date.now(),
@@ -429,7 +429,7 @@ export default function Reading({ complete:finishSection = null, ready, notes = 
       <section>
         <button
           className="primary"
-          disabled={!full}
+          
           onClick={() => start(full, true, "30분 실전")}
         >
           Reading · 30분 실전 시작
@@ -476,13 +476,13 @@ export default function Reading({ complete:finishSection = null, ready, notes = 
                   <div className="rdbar">
                     <button
                       className="primary"
-                      disabled={!full}
+                      
                       onClick={() => start(full, true, "30분 실전")}
                     >
                       30분 실전 시작
                     </button>
                     <button
-                      disabled={!mini}
+                      
                       onClick={() => start(mini, true, "미니 실전")}
                     >
                       10분 미니 실전 · 17문항
@@ -530,8 +530,8 @@ export default function Reading({ complete:finishSection = null, ready, notes = 
                     <p>{group[0]?.title || "모두 완료했어요"}</p>
                     <div className="rdbar">
                       <button
-                        disabled={!group.length}
-                        onClick={() => start([group[0]])}
+                        
+                        onClick={() => group.length?start([group[0]]):window.studio.restock("r:"+i)}
                       >
                         연습 시작
                       </button>
@@ -554,7 +554,7 @@ export default function Reading({ complete:finishSection = null, ready, notes = 
               <summary>새 지문 자동 보충</summary>{" "}
               <p>
                 {ready
-                  ? "30분 실전 두 회분이 부족해지면 기존 AI 예산 안에서 자동 보충합니다."
+                  ? "요청한 시험에 부족한 유형만 보충합니다."
                   : "AI 미연결 · 기본 세트는 바로 풀 수 있어요."}
               </p>
               {err && <p role="alert">{err}</p>}

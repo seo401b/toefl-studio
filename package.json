@@ -3,8 +3,6 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "build:demo": "vite build --mode community --base=./ --outDir dist/practice",
-    "dev:community": "vite --mode community",
     "dev": "vite",
     "build": "vite build --base=./",
     "preview": "vite preview",

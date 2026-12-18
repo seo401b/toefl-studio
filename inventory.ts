@@ -81,22 +81,3 @@ export function oralPool(state, replay = false) {
     (s) => ![...s.repeat, ...s.interview].some((q) => used.has(q)),
   );
 }
-export function deficits(state) {
-  const jobs = [],
-    w = writingPool(state);
-  function add(action, kind, n, target) {
-    if (n < target)
-      jobs.push({ action, kind, count: target - n, ratio: n / target });
-  }
-  available(state).groups.forEach((a, i) =>
-    add("readingTask", i, a.length, [4, 10, 8][i]),
-  );
-  ears(state).groups.forEach((a, i) =>
-    add("listeningTask", kinds[i], a.length, 2 * quota[i]),
-  );
-  add("buildTask", "sentence", w.tasks.length, 20);
-  for (const k of ["email", "discussion"])
-    add("writingTask", k, w[k].length, 2);
-  add("speakingSet", "oral", oralPool(state).length, 2);
-  return jobs.sort((a, b) => a.ratio - b.ratio);
-}

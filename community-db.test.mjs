@@ -12,6 +12,9 @@ grant usage on schema auth to authenticated;
 insert into auth.users values ('${a}',now()),('${b}',now());insert into auth.sessions select id,id from auth.users;`);
   for (const file of ["schema", "budget", "studio-upgrade", "community"])
     await pg.exec(fs.readFileSync(file + ".sql", "utf8"));
+  await pg.exec("set role authenticated;set test.member_id='00000000-0000-4000-a000-000000000001'");
+  await assert.rejects(pg.exec("select join_studio('v1')"),/registration closed/);
+  await pg.exec("reset role;update studio_private.flags set registration=true");
   const query = async (q) => (await pg.query(q)).rows[0];
   await pg.exec(
     `set role authenticated;set test.member_id='${a}';select join_studio('v1');select study_save('[{"kind":"goal","rev":0,"payload":{"minutes":60}}]');`,

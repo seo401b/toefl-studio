@@ -378,9 +378,9 @@ export default function Speaking({ complete = null, ready, go }) {
             </p>
             <button
               className="primary"
-              disabled={!!busy || !s}
+              disabled={!!busy}
               onClick={() => {
-                if (
+                if (!s) return window.studio.restock("s:full");if (
                   !r.id ||
                   confirm(
                     "새 시험을 시작하면 현재 녹음은 다시 들을 수 없습니다. 시작할까요?",

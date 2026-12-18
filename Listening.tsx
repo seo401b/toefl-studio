@@ -65,9 +65,7 @@ export default function Listening({ complete = null, notes = false, go }) {
     const ids = mode === "retry" ? pending : select(mode),
       t = Date.now();
     if (!ids.length)
-      return warn(
-        "미풀이 음원이 부족합니다. 자동 보충 후 시작하거나 복습을 선택하세요.",
-      );
+      return window.studio.restock("l:"+mode);
     set({
       base: counter(1),
       mode,

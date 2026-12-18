@@ -1,209 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { db } from "./db";
-import { live, brand, contact, operator, redirect } from "./release";
+import { brand, contact, operator, redirect } from "./release";
 import { state, save, backup, flush, ask, budget } from "./sync";
 import { studyDays, flushTime, kday } from "./studytime.mjs";
 import "./community.css";
 const env = import.meta.env;
 const subjects = ["Reading", "Listening", "Writing", "Speaking"];
 const pages = ["reading", "listening", "exam", "speaking"];
-export function Welcome({ begin, error }) {
-  const [mode, set] = useState("login"),
-    [msg, say] = useState(""),
-    [busy, lock] = useState(false),
-    [token, verify] = useState("");
-  const signup = mode === "signup";
-  useEffect(() => {
-    if (!live) return;
-    let id;
-    const el = document.createElement("script");
-    el.src =
-      "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-    el.onload = () => {
-      id = window.turnstile.render("#verification", {
-        sitekey: env.VITE_TURNSTILE_KEY,
-        callback: verify,
-        "expired-callback": () => verify(""),
-      });
-    };
-    document.head.appendChild(el);
-    return () => {
-      if (id != null) window.turnstile.remove(id);
-      el.remove();
-    };
-  }, []);
-  async function submit(e) {
-    e.preventDefault();
-    lock(true);
-    const f = new FormData(e.currentTarget),
-      email = String(f.get("email")).trim(),
-      password = String(f.get("password")),
-      options = { captchaToken: token, emailRedirectTo: redirect };
-    try {
-      const response =
-        mode === "reset"
-          ? await db.auth.resetPasswordForEmail(email, {
-              captchaToken: token,
-              redirectTo: redirect + "?recover=1",
-            })
-          : signup
-            ? await db.auth.signUp({ email, password, options })
-            : await db.auth.signInWithPassword({ email, password, options });
-      if (response.error) throw response.error;
-      if (response.data?.session) location.replace(redirect);
-      else say("이메일에서 안내 링크를 확인하세요.");
-    } catch {
-      say("요청에 실패했습니다. 입력 내용과 인증 상태를 확인하세요.");
-    } finally {
-      lock(false);
-      verify("");
-      window.turnstile?.reset();
-    }
-  }
-  return (
-    <main className="welcome">
-      <div className="rdbar">
-        <b>◩　{brand}</b>
-        <small>한국어 · 성인 학습자용</small>
-      </div>
-      <div className="intro">
-        <div>
-          <small>READ　/　LISTEN　/　WRITE　/　SPEAK</small>
-          <h1>
-            틀린 이유를 찾고,
-            <br />
-            다른 문제로 확인하세요.
-          </h1>
-          <p>
-            시간을 재며 네 영역을 연습하세요. 듣기에서 놓친 표현은 대본을 열기
-            전에 다시 듣고 직접 복원합니다.
-          </p>
-          <button className="primary" onClick={() => begin("home")}>
-            무료 체험 시작 →
-          </button>
-          <p>
-            체험 기록은 이 화면을 새로고침하면 사라집니다. 유료 AI 호출은
-            없습니다.
-          </p>
-        </div>
-        {live ? (
-          <form onSubmit={submit}>
-            <h2>
-              {
-                {
-                  login: "로그인",
-                  signup: "회원가입",
-                  reset: "비밀번호 재설정",
-                }[mode]
-              }
-            </h2>
-            <label>
-              이메일
-              <input required type="email" name="email" />
-            </label>
-            {mode !== "reset" && (
-              <label>
-                비밀번호
-                <input
-                  required
-                  type="password"
-                  name="password"
-                  minLength={signup ? 12 : 1}
-                />
-              </label>
-            )}
-            {signup && (
-              <label>
-                <input type="checkbox" required />
-                한국 거주 만 19세 이상이며{" "}
-                <a href={env.VITE_POLICY_URL} target="_blank" rel="noopener">
-                  이용약관과 개인정보 처리 안내
-                </a>
-                를 확인하고 약관에 동의합니다.
-              </label>
-            )}
-            <div id="verification" />
-            <button className="primary" disabled={busy || !token}>
-              계속
-            </button>
-            <button
-              type="button"
-              onClick={() => set(signup ? "login" : "signup")}
-            >
-              {signup ? "로그인" : "회원가입"}
-            </button>
-            <button type="button" onClick={() => set("reset")}>
-              비밀번호 찾기
-            </button>
-            {env.VITE_GOOGLE === "yes" && (
-              <button
-                type="button"
-                onClick={() =>
-                  db.auth.signInWithOAuth({
-                    provider: "google",
-                    options: { redirectTo: redirect },
-                  })
-                }
-              >
-                Google로 계속
-              </button>
-            )}
-            <p role="status">{msg || error}</p>
-          </form>
-        ) : (
-          <section>
-            <small>LISTENING　·　01</small>
-            <h2>첫 계획과 최종 결정을 구별해 보세요.</h2>
-            <button onClick={() => begin("listening")}>듣기 체험 →</button>
-            <p>
-              현재 공개 체험판입니다. 회원가입과 클라우드 저장은 준비 중입니다.
-            </p>
-          </section>
-        )}
-      </div>
-      <div className="subjects">
-        {subjects.map((s, i) => (
-          <section key={s}>
-            <small>0{i + 1}</small>
-            <h2>{s}</h2>
-            <p>
-              {
-                [
-                  "빈칸 복원과 근거 찾기",
-                  "한 번 듣고 답한 뒤 구간 복습",
-                  "이메일과 토론 시간 훈련",
-                  "마이크로 녹음하고 다시 듣기",
-                ][i]
-              }
-            </p>
-            <button onClick={() => begin(pages[i])}>연습하기 →</button>
-          </section>
-        ))}
-      </div>
-      <details>
-        <summary>첨삭은 어떻게 진행되나요?</summary>
-        <p>
-          예시 답안 “Please help me.”는 요청 기한이 모호합니다. “Could you
-          review my résumé by Friday?”처럼 대상과 일정을 명확하게 써 보세요.
-          체험판에서는 모범 답안과 직접 비교합니다.
-        </p>
-      </details>
-      <details>
-        <summary>녹음과 답안은 어디에 남나요?</summary>
-        <p>
-          체험 답안과 녹음은 현재 화면에서만 사용합니다. 기기 음성 합성 서비스는
-          브라우저 설정에 따라 외부에서 처리될 수 있습니다. 호스팅 제공자는 접속
-          정보를 처리할 수 있습니다.
-        </p>
-      </details>
-      <footer>
-        {operator} {contact && <a href={"mailto:" + contact}>{contact}</a>} ·
-        독립 영어 연습 도구 · 공식 성적은 제공하지 않습니다.
-      </footer>
-    </main>
-  );
-}
-export function Goals({ go, guest }) {
+export function Goals({ go }) {
   const [goal, set] = useState(state.goal),
     [open, edit] = useState(!goal);
   if (open)
@@ -269,7 +73,7 @@ export function Goals({ go, guest }) {
     <section>
       <div className="rdbar">
         <b>
-          {guest ? "체험 학습" : "오늘의 계획"}　
+          {"오늘의 계획"}　
           {goal?.date &&
             "D−" +
               Math.max(
@@ -305,7 +109,7 @@ async function leave(global = false) {
   if (user)
     for (const k of Object.keys(localStorage))
       if (
-        k.startsWith("fourfold:" + user.id) ||
+        k.startsWith("oti:" + user.id) ||
         k.startsWith("studio-clock:" + user.id + ":")
       )
         localStorage.removeItem(k);
@@ -366,21 +170,10 @@ export function Consent({ user, enter }) {
     </main>
   );
 }
-export function Account({ guest }) {
+export function Account() {
   const [msg, say] = useState(""),
     [admin, set] = useState(null),
     [factor, mfa] = useState(null);
-  if (guest)
-    return (
-      <section>
-        <h1>체험 학습</h1>
-        <p>
-          화면을 나가면 기록이 사라집니다. 필요한 경우 현재 기록을 내려받으세요.
-        </p>
-        <button onClick={() => backup()}>학습 기록 다운로드</button>
-        <button onClick={() => location.reload()}>체험 종료</button>
-      </section>
-    );
   async function run(fn) {
     try {
       await fn();
@@ -396,8 +189,8 @@ export function Account({ guest }) {
         AI 채점에는 답안 또는 녹음이 외부로 전송됩니다. 녹음은 학습 DB에
         보관하지 않습니다.
       </p>
-      <a href={env.VITE_POLICY_URL}>개인정보 처리방침과 약관</a> ·{" "}
-      <a href={"mailto:" + contact}>{contact}</a>
+      {env.VITE_POLICY_URL&&<a href={env.VITE_POLICY_URL}>개인정보 처리방침과 약관</a>}
+      {contact&&<a href={"mailto:" + contact}>{contact}</a>}
       <p>
         {budget?.remaining &&
           Object.entries(budget.remaining)
