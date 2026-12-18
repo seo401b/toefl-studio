@@ -266,3 +266,25 @@
   outline: 2px solid #587653;
   outline-offset: 2px;
 }
+
+.welcome.register {
+  max-width: 520px;
+  margin: 8vh auto;
+}
+.register form {
+  display: grid;
+  gap: 20px;
+  padding: 28px;
+  border: 1px solid #e1e7dd;
+  border-radius: 20px;
+}
+.register label {
+  line-height: 1.8;
+}
+.register a {
+  color: #476443;
+}
+.register h1,
+.register p {
+  margin: 0;
+}

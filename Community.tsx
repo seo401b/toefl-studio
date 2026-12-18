@@ -54,19 +54,11 @@ async function leave(global = false) {
 export function Consent({ user, enter }) {
   const [err, msg] = useState(""),
     [busy, lock] = useState(false);
-  const recover = new URL(location.href).searchParams.has("recover");
+
   async function start(e) {
     e.preventDefault();
     lock(true);
     try {
-      if (recover) {
-        const { error } = await db.auth.updateUser({
-          password: e.target.elements.password.value,
-        });
-        if (error) throw error;
-        await leave(true);
-        return;
-      }
       await rpc("join_studio", { policy: "v1" });
       await enter();
     } catch {
@@ -75,27 +67,24 @@ export function Consent({ user, enter }) {
     }
   }
   return (
-    <main className="welcome">
+    <main className="welcome register">
       <form onSubmit={start}>
-        <h1>{brand}</h1>
+        <h1>{brand} 회원가입</h1>
         <p>{user.email}</p>
-        {recover ? (
-          <label>
-            새 비밀번호
-            <input name="password" type="password" minLength={12} required />
-          </label>
-        ) : (
-          <label>
-            <input type="checkbox" required />
-            한국 거주 만 19세 이상이며{" "}
-            <a href={env.VITE_POLICY_URL} target="_blank" rel="noopener">
-              이용약관과 개인정보 처리 안내
-            </a>
-            를 확인하고 약관에 동의합니다.
-          </label>
-        )}
+        <label>
+          <input type="checkbox" required />
+          한국 거주 만 19세 이상이며{" "}
+          <a
+            href={env.VITE_POLICY_URL || "./policy.html"}
+            target="_blank"
+            rel="noopener"
+          >
+            이용약관과 개인정보 처리 안내
+          </a>
+          를 확인하고 약관에 동의합니다.
+        </label>
         <button disabled={busy} className="primary">
-          {recover ? "비밀번호 변경" : "학습 시작"}
+          가입하고 학습 시작
         </button>
         <button type="button" onClick={() => leave()}>
           로그아웃

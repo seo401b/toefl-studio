@@ -36,6 +36,7 @@ create policy self_clock on public.toefl_minutes for all to authenticated using(
 create function public.join_studio(policy text) returns void language plpgsql security definer set search_path='' as $$
 begin
  if not (select registration from studio_private.flags) and not exists(select from studio_private.members where id=auth.uid()) then raise exception 'registration closed';end if;
+ if not exists(select from auth.identities where user_id=auth.uid() and provider='google') then raise exception 'google required'; end if;
  if policy is distinct from 'v1' or not exists(select from auth.users where id=auth.uid() and email_confirmed_at is not null) then raise exception 'confirmation required'; end if;
  insert into studio_private.members(id,policy) values(auth.uid(),$1) on conflict(id) do update set policy=excluded.policy;
  if not public.studio_active() then raise exception 'inactive';end if;

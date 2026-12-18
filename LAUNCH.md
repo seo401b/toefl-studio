@@ -48,25 +48,9 @@ https://cuoydigfflcwajojcqmm.supabase.co/auth/v1/callback
 - public/oti 원본 이미지·영상, public/ear 음원, source 자료와 기본 교재에 대해 공개 배포·편집 허용 증빙을 보관하세요. 특히 기존 음성 제공자의 재배포 조건과 제3자 예문을 확인하세요. 자료를 소유하거나 허가받은 범위만 공개합니다. ETS 공식 제휴로 오해할 표현은 쓰지 않습니다.
 - 운영자는 마이페이지에서 인증 앱을 등록합니다. 인증 코드는 공유하지 마세요. 일반 사용자에게 운영자 메뉴가 숨겨지는지 확인합니다.
 
-## 6. 개방 순서
+## 6. Google 가입 운영
 
-Netlify의 별도 테스트 배포에서 아래 환경변수를 지정하고 다시 빌드합니다. 운영자는 실제 공개 가능한 명칭을 사용합니다. VITE_ 변수는 방문자에게 노출됩니다.
-
-| 변수 | 값 |
-|---|---|
-| VITE_OPERATOR | 공개 운영자명 |
-| VITE_CONTACT | 공개 문의 이메일 |
-| VITE_POLICY_URL | 확정된 정책 HTTPS URL |
-| VITE_GOOGLE | 기존 회원 로그인은 기본 활성화, no로 숨김 |
-| VITE_OPEN | yes |
-
-Supabase의 Oti 회원 등록은 아직 닫혀 있습니다. 이 상태에서도 기존 회원의 로그인, 새 테스트 이메일의 인증 메일과 Google 인증 후 복귀까지 확인할 수 있습니다. 가입 권한 오류가 표시되면 회원 등록을 열기 전까지 서비스 접근이 차단된 것입니다. 실제 외부 주소로 발송과 인증 성공을 확인하고 외부 공개에 필요한 검토까지 끝낸 뒤에만 SQL Editor에서 아래 한 줄을 실행합니다. 이 스위치는 전체 Oti 가입을 엽니다.
-
-```sql
-update studio_private.flags set registration=true where singleton=true;
-```
-
-다시 닫으려면 true를 첫 번째 위치에서 false로 바꾸고 VITE_OPEN을 제거한 상태로 다시 배포하세요. 기존 회원의 학습 기록은 유지됩니다. 이 스위치는 Oti 회원 권한을 제어합니다. 프로젝트 전체의 Supabase Auth 계정 생성 설정은 별개입니다.
+Oti는 Google 인증 후 성인 및 약관 확인을 마친 회원에게 접근을 허용합니다. 가입 중단 시 SQL Editor에서 `update studio_private.flags set registration=false where singleton=true;`를 실행합니다. 기존 회원은 그대로 유지됩니다. Google Auth Platform의 Audience가 Testing이면 등록된 테스트 사용자로 제한됩니다.
 
 ## 7. 최종 검증
 

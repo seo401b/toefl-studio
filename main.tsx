@@ -9,7 +9,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { db } from "./db";
-import { enrollment, redirect } from "./release";
+import { redirect } from "./release";
 import { RecoveryForm, callback } from "./Recovery.tsx";
 import { load, save, state, ask, flush } from "./sync";
 import {
@@ -77,7 +77,6 @@ function App() {
     [sync, status] = useState(""),
     [ready, ai] = useState(false),
     [reset, show] = useState(!!callback),
-    [signup, join] = useState(false),
     [member, identify] = useState(null);
   async function enter(user) {
     try {
@@ -128,18 +127,13 @@ function App() {
         email: String(f.get("email")).trim(),
         password: String(f.get("password")),
       };
-    const { data, error } = signup
-      ? await db.auth.signUp({
-          ...credentials,
-          options: { emailRedirectTo: redirect },
-        })
-      : await db.auth.signInWithPassword(credentials);
+    const { data, error } = await db.auth.signInWithPassword(credentials);
     if (error) return say("이메일과 비밀번호 또는 인증 상태를 확인하세요.");
     if (data.session) enter(data.user);
     else say("이메일 인증 링크를 확인하세요.");
   }
   if (ok) return <Studio sync={sync} ready={ready} />;
-  if (member && enrollment)
+  if (member && member.identities?.some((i) => i.provider === "google"))
     return <Consent user={member} enter={() => enter(member)} />;
   return (
     <main className="gateway">
@@ -161,7 +155,7 @@ function App() {
           <RecoveryForm />
         ) : (
           <form onSubmit={login}>
-            <h2>{signup ? "회원가입" : "로그인"}</h2>
+            <h2>로그인 · 회원가입</h2>
             <p>작은 수달 오티와 캠퍼스에서 영어를 배워요.</p>
             {import.meta.env.VITE_GOOGLE !== "no" && (
               <button
@@ -169,15 +163,18 @@ function App() {
                 onClick={() =>
                   db.auth.signInWithOAuth({
                     provider: "google",
-                    options: { redirectTo: redirect, queryParams:{prompt:"select_account"} },
+                    options: {
+                      redirectTo: redirect,
+                      queryParams: { prompt: "select_account" },
+                    },
                   })
                 }
               >
-                Google로 로그인
+                Google로 로그인 또는 가입
               </button>
             )}
             <label>
-              이메일
+              기존 회원 이메일
               <input type="email" name="email" autoComplete="email" required />
             </label>
             <label>
@@ -186,25 +183,15 @@ function App() {
                 name="password"
                 type="password"
                 required
-                autoComplete={signup ? "new-password" : "current-password"}
-                minLength={signup ? 12 : 1}
+                autoComplete="current-password"
+                minLength={1}
               />
             </label>
-            <button className="primary">
-              {signup ? "인증 메일 받기" : "학습 시작 →"}
-            </button>
+            <button className="primary">이메일로 로그인</button>
             <button type="button" onClick={() => show(true)}>
               비밀번호 찾기
             </button>
-            {enrollment ? (
-              <button type="button" onClick={() => join(!signup)}>
-                {signup ? "로그인" : "회원가입"}
-              </button>
-            ) : (
-              <p>
-                현재 기존 회원만 로그인할 수 있어요. 신규 가입은 준비 중입니다.
-              </p>
-            )}
+
             <a
               href={import.meta.env.VITE_POLICY_URL || "./policy.html"}
               target="_blank"
@@ -212,7 +199,9 @@ function App() {
             >
               이용약관과 개인정보 처리 안내
             </a>
-            <p role="status">{member ? "등록된 회원이 아닙니다. 로그아웃 후 기존 계정으로 다시 시도하세요." : msg}</p>
+            <p role="status">
+              {member ? "신규 가입은 Google 계정으로 진행해 주세요." : msg}
+            </p>
             {member && (
               <button
                 type="button"

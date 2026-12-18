@@ -5,7 +5,7 @@ const pg = new PGlite();
 const a = "00000000-0000-4000-a000-000000000001",
   b = "00000000-0000-4000-a000-000000000002";
 try {
-  await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,email_confirmed_at timestamptz);create table auth.sessions(id uuid primary key,user_id uuid);
+  await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.identities(user_id uuid,provider text);create table auth.users(id uuid primary key,email_confirmed_at timestamptz);create table auth.sessions(id uuid primary key,user_id uuid);
 create function auth.uid() returns uuid language sql as $$select current_setting('test.member_id')::uuid$$;
 create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',auth.uid(),'aal','aal1')$$;
 grant usage on schema auth to authenticated;
@@ -15,6 +15,9 @@ insert into auth.users values ('${a}',now()),('${b}',now());insert into auth.ses
   await pg.exec("set role authenticated;set test.member_id='00000000-0000-4000-a000-000000000001'");
   await assert.rejects(pg.exec("select join_studio('v1')"),/registration closed/);
   await pg.exec("reset role;update studio_private.flags set registration=true");
+  await pg.exec("set role authenticated");
+  await assert.rejects(pg.exec("select join_studio('v1')"),/google required/);
+  await pg.exec("reset role;insert into auth.identities select id,'google' from auth.users");
   const query = async (q) => (await pg.query(q)).rows[0];
   await pg.exec(
     `set role authenticated;set test.member_id='${a}';select join_studio('v1');select study_save('[{"kind":"goal","rev":0,"payload":{"minutes":60}}]');`,
