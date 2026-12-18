@@ -116,81 +116,20 @@ export function Home({ go, open, q }) {
   );
 }
 export function Trends({ go }) {
-  const [official, show] = useState(false),
-    [hidden, toggle] = useState([]),
-    [point, inspect] = useState(null),
-    [, refresh] = useState(0);
-  const reports = state.scoreReports || [],
-    records = practice(state);
-  const data = official ? reports.slice(-20) : trend(records);
+  const [hidden, toggle] = useState([]),
+    [point, inspect] = useState(null);
+  const data = trend(practice(state));
   const k = point == null ? data.length - 1 : Math.min(point, data.length - 1);
   const x = (i) =>
       data.length === 1 ? 346 : 40 + (i * 614) / Math.max(data.length - 1, 1),
     y = (v) => 214 - (v - 1) * 38;
-  function add(e) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget),
-      t = Date.parse(form.get("day") + "T12:00:00");
-    if (
-      reports.some((r) => r.t === t) &&
-      !confirm("이 날짜의 성적을 수정할까요?")
-    )
-      return;
-    save(
-      "scoreReports",
-      [
-        ...reports.filter((r) => r.t !== t),
-        { t, values: order.map((key) => Number(form.get(key))) },
-      ].sort((a, b) => a.t - b.t),
-    );
-    inspect(null);
-    refresh((n) => n + 1);
-  }
   return (
     <section className="trend">
-      <div className="rdbar">
-        <h2>네 영역의 변화</h2>
-        {["연습 지표", "공식 성적 입력"].map((s, i) => (
-          <button
-            key={s}
-            aria-pressed={official === !!i}
-            onClick={() => {
-              show(!!i);
-              inspect(null);
-            }}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
+      <h2>네 영역의 변화</h2>
       <p>
-        {official
-          ? "성적표의 영역별 점수를 날짜별로 기록하세요."
-          : "각 영역 최근 3회까지의 평균입니다. 정답률과 과제 점수를 1~6으로 표시한 학습용 지표로, 공식 성적 예측에는 사용할 수 없습니다."}
+        영역별 최근 3회까지의 평균입니다. 정답률과 과제 점수를 1~6으로 표시한
+        연습 지표입니다.
       </p>
-      {official && (
-        <form className="rdbar" onSubmit={add}>
-          <input
-            style={{ width: "auto" }}
-            type="date"
-            name="day"
-            aria-label="시험일"
-            required
-          />
-          {order.map((key) => (
-            <label key={key}>
-              {key}
-              <select name={key} required defaultValue="">
-                <option value="">선택</option>
-                {Array.from({ length: 11 }, (_, i) => (
-                  <option key={i}>{fmt(1 + i * 0.5)}</option>
-                ))}
-              </select>
-            </label>
-          ))}
-          <button className="primary">성적 저장</button>
-        </form>
-      )}
       <div className="legend">
         {order.map((name, i) => (
           <button

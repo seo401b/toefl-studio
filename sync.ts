@@ -59,6 +59,7 @@ export function save(k: string, v: any) {
   clearTimeout(timer);
   timer = setTimeout(flush, 600);
 }
+export const hasUnsavedChanges = () => dirty.size > 0;
 export async function flush() {
   if (!owner) return;
   return (pendingSave ??= syncRecords().finally(() => {
@@ -67,7 +68,7 @@ export async function flush() {
 }
 export function backup(conflict = false) {
   const link = document.createElement("a");
-  const content = JSON.stringify({...state,studyDays:studyDays()});
+  const content = JSON.stringify({ ...state, studyDays: studyDays() });
   if (!content) return alert("충돌 기록이 없습니다.");
   link.href = URL.createObjectURL(
     new Blob([content], { type: "application/json" }),

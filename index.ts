@@ -25,9 +25,11 @@ const instructions: any = {
     "Coach a 45-second interview transcript. In Korean assess relevance, example and reasoning with specific advice. Correct minimally in English, then give a natural model response. Do not judge pronunciation.",
 };
 Deno.serve(async (req) => {
-  const site = env("COMMUNITY_ORIGIN") || "https://seo401b.github.io";
+  const site = req.headers.get("origin") || "";
+  if (!site || !["https://seo401b.github.io", ...(Deno.env.get("COMMUNITY_ORIGIN")||"").split(",").map(x=>x.trim())].includes(site)) return new Response(null,{status:403});
   const headers = {
     "Access-Control-Allow-Origin": site || "https://seo401b.github.io",
+    "Vary":"Origin",
     "Access-Control-Allow-Headers":
       "authorization, apikey, content-type, x-client-info",
     "Access-Control-Allow-Methods": "POST, OPTIONS",

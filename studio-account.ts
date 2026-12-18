@@ -1,10 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 Deno.serve(async (req) => {
-  const origin = Deno.env.get("COMMUNITY_ORIGIN") || "https://seo401b.github.io";
+  const origin = req.headers.get("origin") || "";
+  if (!origin || !["https://seo401b.github.io", ...(Deno.env.get("COMMUNITY_ORIGIN")||"").split(",").map(x=>x.trim())].includes(origin)) return new Response(null,{status:403});
   if (!origin || req.headers.get("origin") !== origin)
     return new Response(null, { status: 403 });
   const headers = {
     "Access-Control-Allow-Origin": origin,
+    "Vary":"Origin",
     "Access-Control-Allow-Headers":
       "authorization,apikey,content-type,x-client-info",
     "Access-Control-Allow-Methods": "POST,OPTIONS",

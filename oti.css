@@ -353,3 +353,23 @@ small {
   border-radius: 50%;
   object-fit: cover;
 }
+
+.navPortrait {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+header.otiHead button[aria-label="마이페이지"] {
+  color: #476443;
+  padding: 7px 10px;
+}
+.gateway a {
+  color: #496347;
+  font-size: 13px;
+}
+.otiGrid .otter {
+  background: #faf7f0;
+  border-radius: 16px;
+  padding: 4px;
+}

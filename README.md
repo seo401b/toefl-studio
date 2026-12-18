@@ -10,6 +10,8 @@
 
 ## 운영
 
+[Google 로그인, 이메일 인증, Netlify 배포 및 공개 전 확인](LAUNCH.md) · 브라우저 테스트는 node account.test.mjs로 실행합니다.
+
 Node 22.14 이상에서 npm ci, npm test, npm run build를 실행합니다. main 변경 시 Pages가 dist만 배포합니다. 개발용 미리보기는 npm run dev로 실행한 127.0.0.1에서만 지원합니다.
 
 기존 프로젝트에 community.sql을 한 번 적용했습니다. studio_private.original은 이관 검증용 사본입니다. 기존 데이터를 덮어쓰거나 마이그레이션을 다시 실행하지 마세요. 서버 함수는 index.ts와 studio-account.ts를 각각 toefl-coach, studio-account로 배포합니다. 교재가 바뀌면 node catalog-build.mjs로 서버용 식별자 목록을 갱신하세요. 운영 키는 함수 환경에서만 관리합니다.

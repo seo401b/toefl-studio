@@ -1,0 +1,268 @@
+.account {
+  max-width: 920px;
+  margin: 0 auto;
+  padding-bottom: 32px;
+}
+.account h1 {
+  font-size: 28px;
+  letter-spacing: -1px;
+  margin: 14px 0 22px;
+}
+.accountCover,
+.accountStats,
+.accountRow summary,
+.account .quotaRow,
+.account button,
+.avatars {
+  display: flex;
+  align-items: center;
+}
+.accountCover {
+  padding: 30px;
+  gap: 22px;
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(112deg, #faf7f0, #eaf0e1);
+  overflow-wrap: anywhere;
+}
+.accountCover > div {
+  flex: 1;
+  min-width: 0;
+}
+.accountCover img {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #fff;
+}
+.accountCover h2 {
+  font-size: 22px;
+  margin: 0 0 5px;
+}
+.account button {
+  gap: 7px;
+  justify-content: center;
+}
+.account small {
+  display: block;
+  color: #63725f;
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.55;
+  margin-top: 4px;
+}
+.accountStats {
+  border: 1px solid #e5eadf;
+  border-radius: 0 0 24px 24px;
+  padding: 18px 0;
+}
+.accountStats button {
+  flex: 1;
+  flex-direction: column;
+  background: white;
+  border: none;
+  border-radius: 0;
+  gap: 4px;
+  padding: 6px;
+  margin: 0;
+  font-size: 17px;
+}
+.accountStats button + button {
+  border-left: 1px solid #dee6d9;
+}
+.accountStats button:hover,
+.accountRow summary:hover {
+  background: #f7faf4;
+  color: #38583b;
+}
+.accountGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.accountGrid h3 {
+  font-size: 16px;
+  margin: 30px 0 12px;
+}
+.accountGrid > div {
+  min-width: 0;
+}
+.accountGrid section {
+  border-radius: 18px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #e1e7dd;
+  overflow: hidden;
+  box-shadow: none;
+}
+.accountRow {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.accountRow + .accountRow {
+  border-top: 1px solid #e7ece4;
+}
+.accountRow summary {
+  padding: 20px;
+  gap: 16px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 650;
+  color: #282c26;
+}
+.accountRow summary::-webkit-details-marker {
+  display: none;
+}
+.accountRow summary span {
+  flex: 1;
+}
+.account svg {
+  color: #587653;
+  width: 20px;
+  height: 20px;
+}
+.accountRow summary svg:last-child {
+  width: 15px;
+}
+.accountRow[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.accountBody {
+  padding: 0 20px 20px;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.accountBody form {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.accountBody input:not([type="checkbox"]),
+.accountBody select,
+.accountBody textarea {
+  border: 1px solid #ced8c8;
+  width: 100%;
+  min-width: 0;
+  border-radius: 10px;
+  padding: 12px;
+  font: inherit;
+}
+.accountBody textarea {
+  min-height: 108px;
+}
+.accountBody .quotaRow {
+  justify-content: space-between;
+  margin: 8px 0;
+}
+.accountBody button.danger {
+  color: #973e31;
+  display: inline-block;
+}
+.avatars {
+  gap: 10px;
+}
+.avatars button {
+  padding: 3px;
+  border-radius: 50%;
+}
+.avatars img {
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.avatars button[aria-pressed="true"] {
+  background: #587653;
+}
+.account .accountMsg {
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  background: #29352c;
+  color: white;
+  border: none;
+  padding: 14px 20px;
+  width: max-content;
+  max-width: 90vw;
+}
+.accountBody img {
+  max-width: 100%;
+}
+@media (max-width: 720px) {
+  .accountGrid {
+    display: block;
+  }
+  .accountCover {
+    display: grid;
+    grid-template-columns: 62px 1fr;
+    padding: 16px;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .accountCover img {
+    width: 62px;
+    height: 62px;
+  }
+  .accountCover h2 {
+    font-size: 18px;
+  }
+  .accountCover button {
+    grid-column: 2;
+    justify-self: start;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .accountStats button {
+    font-size: 14px;
+  }
+  .accountRow summary {
+    padding: 16px;
+  }
+  .accountGrid h3 {
+    margin-top: 22px;
+  }
+}
+.account .otterTitle .otter {
+  width: 68px;
+  height: 64px;
+  background: none;
+}
+.account .accountBody p {
+  margin: 12px 0;
+  color: #505b4c;
+}
+.account .accountRow summary span {
+  color: #282c26;
+  font-size: 16px;
+  font-weight: 650;
+}
+.account .accountBody a {
+  color: #476443;
+}
+.account .accountStats button:hover {
+  color: #365335;
+}
+.account .accountBody details summary {
+  display: block;
+}
+.account .accountBody details {
+  padding: 0;
+}
+.accountBody label {
+  display: block;
+}
+.account .accountRow summary small {
+  font-size: 13px;
+}
+.accountBody input[type="checkbox"] {
+  width: auto;
+  accent-color: #587653;
+}
+.accountBody .avatars button[aria-pressed="true"] {
+  outline: 2px solid #587653;
+  outline-offset: 2px;
+}

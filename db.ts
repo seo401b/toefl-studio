@@ -1,12 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
-const project = ([
-      "https://cuoydigfflcwajojcqmm.supabase.co",
-      "sb_publishable_aAqJqslFbfiex-UOqcOUyw_UJx3aDkB",
-    ] as const);
+const project = [
+  "https://cuoydigfflcwajojcqmm.supabase.co",
+  "sb_publishable_aAqJqslFbfiex-UOqcOUyw_UJx3aDkB",
+] as const;
 export const db = createClient(...project, {
   auth: {
     storageKey: "toefl-studio-session",
-    detectSessionInUrl: import.meta.env.VITE_GOOGLE==="yes"&&!location.search.includes("code="),
+    detectSessionInUrl:
+      !location.search.includes("code=") &&
+      !location.hash.includes("type=recovery"),
     flowType: "implicit",
   },
 });

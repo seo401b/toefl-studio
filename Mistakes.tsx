@@ -1,3 +1,4 @@
+import Oti from "./Oti";
 import React, { useState, useEffect, useRef } from "react";
 import { state, save, ask } from "./sync";
 import { order, passageId, readNotes, available } from "./progress.mjs";
@@ -748,7 +749,12 @@ function Test({ quiz, leave, Scene }) {
         </button>
       ) : (
         <>
-          <h3>{result}</h3>
+          <div className="otterTitle">
+            <h3>{result}</h3>
+            {!newPearl.current && (
+              <Oti mode={result === "정답" ? "success" : "think"} />
+            )}
+          </div>
           {Scene && result === "정답" && newPearl.current && (
             <div className="award">
               <Scene name="pearl" />
@@ -779,6 +785,7 @@ function Test({ quiz, leave, Scene }) {
                 write("");
                 set(null);
                 show("");
+                newPearl.current = false;
                 listen(false);
                 explain("");
                 tick(0);

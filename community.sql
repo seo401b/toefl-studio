@@ -142,4 +142,9 @@ begin
 end $$;
 revoke all on function public.diagnostic_start(),public.diagnostic_finish(jsonb) from public,anon;
 grant execute on function public.diagnostic_start(),public.diagnostic_finish(jsonb) to authenticated;
+create or replace function public.oti_manager() returns boolean language sql stable security definer set search_path='' as $$
+select public.studio_active() and exists(select 1 from studio_private.members where id=auth.uid() and manager)
+$$;
+revoke all on function public.oti_manager() from public,anon;
+grant execute on function public.oti_manager() to authenticated;
 commit;

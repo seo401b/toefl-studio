@@ -1,3 +1,4 @@
+import Oti from "./Oti";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -21,7 +22,7 @@ import {
 } from "./studytime.mjs";
 import { days } from "./activity.mjs";
 import { lessons } from "./lessons";
-import { Goals, Account, Consent } from "./Community";
+import { Account, Consent } from "./Community";
 import { Activity, Trends } from "./Dashboard";
 import Diagnostic from "./Diagnostic";
 import { MockExam } from "./MockExam";
@@ -204,6 +205,13 @@ function App() {
                 현재 기존 회원만 로그인할 수 있어요. 신규 가입은 준비 중입니다.
               </p>
             )}
+            <a
+              href={import.meta.env.VITE_POLICY_URL || "./policy.html"}
+              target="_blank"
+              rel="noopener"
+            >
+              이용약관과 개인정보 처리 안내
+            </a>
             <p role="status">{member ? "회원 권한을 확인하세요." : msg}</p>
             {member && (
               <button
@@ -348,8 +356,20 @@ function Studio({ sync, ready }) {
                 </button>
               ))}
             </nav>
-            <button aria-label="프로필" onClick={() => go("settings")}>
-              <UserRound />
+            <button
+              aria-label="마이페이지"
+              title="마이페이지"
+              onClick={() => go("settings")}
+            >
+              {state.avatar ? (
+                <img
+                  className="navPortrait"
+                  src={"./oti/" + state.avatar + ".jpg"}
+                  alt=""
+                />
+              ) : (
+                <UserRound />
+              )}
             </button>
           </div>
         </header>
@@ -408,21 +428,9 @@ function Studio({ sync, ready }) {
           <>
             <Activity go={go} />
             <Trends go={go} />
-            <Goals go={go} />
           </>
         ) : page === "settings" ? (
-          <>
-            <p>{sync}</p>
-            <label>
-              <input
-                type="checkbox"
-                defaultChecked={state.still}
-                onChange={(e) => save("still", e.target.checked)}
-              />{" "}
-              움직임 줄이기
-            </label>
-            <Account />
-          </>
+          <Account sync={sync} go={go} />
         ) : (
           <>
             <div className="tabs">
@@ -470,12 +478,11 @@ function Today({ go }) {
   const today = kday(Date.now()),
     secs = (studyDays()[today] || []).reduce((a, b) => a + b, 0),
     counts = days(state),
-    n = (counts[today] || []).reduce((a, b) => a + b, 0),
-    target = +(state.goal?.minutes || 30) * 60;
+    n = (counts[today] || []).reduce((a, b) => a + b, 0);
   const rows = collect(state),
     due = rows.filter((x) => (x.due ? x.due <= Date.now() : !x.done)),
     weak = summary(due)[0],
-    i = weak?.area ?? Number(state.goal?.focus || 0);
+    i = weak?.area ?? 0;
   const resume = state.combined
     ? "combined"
     : state.readDraft
@@ -485,19 +492,12 @@ function Today({ go }) {
         : null;
   let streak = 0;
   while (counts[kday(Date.now() - streak * 86400000)]) streak++;
-  const won = secs >= target;
-  useEffect(() => {
-    if (won && !state.pearls?.[today])
-      save("pearls", { ...state.pearls, [today]: true });
-  }, [won]);
   return (
     <>
       <div className="hero">
         <div>
           <small>OTI IN AMERICA　 /　 DAY {streak || 1}</small>
-          <h1>
-            {won ? "오늘 목표를 달성했어요." : "매일 조금씩, 오티와 함께."}
-          </h1>
+          <h1>매일 조금씩, 오티와 함께.</h1>
           <p>
             {resume
               ? "풀던 시험을 이어서 마무리해요."
@@ -519,13 +519,11 @@ function Today({ go }) {
         </div>
         <Scene
           name={
-            won
-              ? "river"
-              : streak >= 3
-                ? "pearl"
-                : new Date().getHours() >= 20
-                  ? "night"
-                  : "book"
+            streak >= 3
+              ? "pearl"
+              : new Date().getHours() >= 20
+                ? "night"
+                : "book"
           }
         />
       </div>
@@ -541,7 +539,6 @@ function Today({ go }) {
             <small>{l}</small>
           </div>
         ))}
-        <progress max={target} value={secs} />
       </section>
       <button className="deskRow" onClick={() => go("notes")}>
         오늘 복습할 오답　{due.length}개 →
@@ -556,7 +553,7 @@ function Learn({ go }) {
       <div className="otiGrid">
         {order.map((x, i) => (
           <button key={x} onClick={() => go(areas[i])}>
-            <Scene name={["book", "river", "desk", "listen"][i]} />
+            <Oti mode={["read", "listen", "write", "talk"][i]} />
             <span>
               <b>{x}</b>
               <small>
