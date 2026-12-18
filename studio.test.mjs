@@ -1,3 +1,4 @@
+import { supply as provide } from "./shared.mjs";
 import assert from "node:assert/strict";
 import { accepted, putSeconds, sumSlots, kday, areas } from "./studytime.mjs";
 import { matches, voiceReserve } from "./expression.mjs";
@@ -87,13 +88,60 @@ try {
   };
   assert.equal(writingPool(depleted).tasks.length, 0);
   assert.equal(oralPool(depleted).length, 0);
-  const {shortage}=await server.ssrLoadModule('/demand.mjs')
-  const {default:catalog}=await server.ssrLoadModule('/catalog.json')
-  assert.equal(shortage(catalog,{},'combined'),undefined)
-  for(const [mode,kind,count] of [['r:full',0,2],['w:email','email',1],['w:mini','sentence',3],['s:full','oral',1],['l:full','응답',15]]) {
-    const job=shortage(catalog,depleted,mode)
-    assert.equal(job.kind,kind);assert.equal(job.count,count)
+  const { shortage } = await server.ssrLoadModule("/demand.mjs");
+  const { default: catalog } = await server.ssrLoadModule("/catalog.json");
+  assert.equal(shortage(catalog, {}, "combined"), undefined);
+  for (const [mode, kind, count] of [
+    ["r:full", 0, 2],
+    ["w:email", "email", 1],
+    ["w:mini", "sentence", 3],
+    ["s:full", "oral", 1],
+    ["l:full", "응답", 15],
+  ]) {
+    const job = shortage(catalog, depleted, mode);
+    assert.equal(job.kind, kind);
+    assert.equal(job.count, count);
   }
+  const fail = () => assert.fail("Unexpected generation");
+  function fakeStore(history) {
+    return {
+      rpc: () => ({ data: false }),
+      from(table) {
+        return {
+          select() {
+            return this;
+          },
+          eq() {
+            return table === "oti_pool" ? { data: [] } : this;
+          },
+          in() {
+            return {
+              data: Object.entries(history).map(([kind, payload]) => ({
+                kind,
+                payload,
+              })),
+            };
+          },
+        };
+      },
+    };
+  }
+  for (const mode of [
+    null,
+    "combined",
+    "r:full",
+    "l:full",
+    "w:full",
+    "s:full",
+  ]) {
+    const result = await provide(fakeStore({}), "member", mode, fail, (x) => x);
+    assert.deepEqual(result.pool, []);
+  }
+  assert.equal(
+    (await provide(fakeStore(depleted), "member", "w:email", fail, (x) => x))
+      .wait,
+    true,
+  );
   const q = {
     prompt: "Choose the best response.",
     options: ["Why?", "No.", "I can.", "What?"],
@@ -150,7 +198,14 @@ try {
     auditTask: { pass: true, issues: [] },
     expressive: { audio: "AQI=" },
   };
-  for(const [action,k] of [['readingTask',1],['writingTask','email'],['buildTask','sentence'],['listeningTask','응답'],['speakingSet','oral']])assert(check(action,k,mock[action]))
+  for (const [action, k] of [
+    ["readingTask", 1],
+    ["writingTask", "email"],
+    ["buildTask", "sentence"],
+    ["listeningTask", "응답"],
+    ["speakingSet", "oral"],
+  ])
+    assert(check(action, k, mock[action]));
   q.options[1] = q.options[0];
   assert(!check("listeningTask", "응답", x));
   console.log(

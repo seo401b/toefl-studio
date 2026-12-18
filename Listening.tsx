@@ -32,6 +32,7 @@ export default function Listening({ complete = null, notes = false, go }) {
   }
   const missed = [...new Set(history.flatMap((r) => r.ids))]
     .filter((i) => {
+      if (!bank[i]) return false;
       const r = history.find((h) => h.ids.includes(i));
       return (
         due.has(i) || r.flags?.[i] || r.answers[r.ids.indexOf(i)] !== bank[i][3]
@@ -64,8 +65,8 @@ export default function Listening({ complete = null, notes = false, go }) {
   function begin(mode) {
     const ids = mode === "retry" ? pending : select(mode),
       t = Date.now();
-    if (!ids.length)
-      return window.studio.restock("l:"+mode);
+    if (!ids.length || (mode === "응답" && ids.length < 5 && !replay))
+      return window.studio.restock("l:" + mode);
     set({
       base: counter(1),
       mode,

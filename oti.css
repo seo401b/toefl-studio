@@ -339,3 +339,17 @@ small {
     padding: 10px;
   }
 }
+
+.award {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #587653;
+  font-weight: 700;
+}
+.award .scene {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: cover;
+}

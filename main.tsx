@@ -272,11 +272,23 @@ function Studio({ sync, ready }) {
       if (local)
         return message("로컬 미리보기에서는 새 문제가 생성되지 않습니다.");
       try {
-        await restock(mode, message);
+        const visible = () =>
+          window.studio.page === page &&
+          !window.examRunning &&
+          !window.readingRunning;
+        await restock(mode, (text) => {
+          if (visible()) message(text);
+        });
+        if (!visible()) return;
         update((v) => v + 1);
         message("새 문제가 준비됐어요. 시작을 눌러 주세요.");
       } catch (e) {
-        message(e.message);
+        if (
+          window.studio.page === page &&
+          !window.examRunning &&
+          !window.readingRunning
+        )
+          message(e.message);
       }
     },
   };
@@ -369,7 +381,7 @@ function Studio({ sync, ready }) {
             ))}
           </div>
         )}
-        {notice && (
+        {!focus && notice && (
           <p className="guide" role="status">
             {notice}
           </p>
@@ -426,7 +438,7 @@ function Studio({ sync, ready }) {
                 </button>
               ))}
             </div>
-            <Mistakes key={page} {...{ notes, ready, go }} />
+            <Mistakes Scene={Scene} key={page} {...{ notes, ready, go }} />
             {notes >= 0 && (
               <details>
                 <summary>상세 해설과 기존 복습 기록</summary>

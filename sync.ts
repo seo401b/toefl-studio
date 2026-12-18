@@ -1,4 +1,4 @@
-import { during } from "./studytime.mjs";
+import { during, studyDays } from "./studytime.mjs";
 import { record } from "./activity.mjs";
 import { capture, clusters, labels } from "./notebook.mjs";
 export let budget: any = null;
@@ -67,12 +67,12 @@ export async function flush() {
 }
 export function backup(conflict = false) {
   const link = document.createElement("a");
-  const content = JSON.stringify(state);
+  const content = JSON.stringify({...state,studyDays:studyDays()});
   if (!content) return alert("충돌 기록이 없습니다.");
   link.href = URL.createObjectURL(
     new Blob([content], { type: "application/json" }),
   );
-  link.download = "toefl-" + Date.now() + ".json";
+  link.download = "oti-" + Date.now() + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 500);
 }

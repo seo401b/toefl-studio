@@ -32,6 +32,7 @@ function read(p, q) {
     prompt: q.prompt || "빈칸에 들어갈 나머지 철자를 쓰세요.",
     options: q.options,
     key: p.kind ? q.key : q.tail,
+    evidence: q.quote,
     why: q.why,
   };
 }
@@ -44,6 +45,7 @@ function listen(bank, i, kind) {
     topic: kind(i),
     group: track,
     track,
+    evidence: bank[i][6],
     prompt,
     options,
     key,
@@ -203,12 +205,16 @@ function fresh(g) {
     return e.groups
       .flat(2)
       .map((i) => listen(e.bank, i, e.kind))
-      .filter((x) => g.rows.some((y) => y.title.startsWith(x.topic)))
+      .filter(
+        (x) =>
+          !used.has(x.id) && g.rows.some((y) => y.title.startsWith(x.topic)),
+      )
       .slice(0, 2);
   }
   if (a === 2) {
     const w = writingPool(state);
     return (g.rows[0].type === "discussion" ? w.discussion : w.email)
+      .filter((x) => !used.has("wt:" + x.id))
       .slice(0, 2)
       .map((x) => ({
         area: a,
@@ -220,7 +226,9 @@ function fresh(g) {
       }));
   }
   const type = g.rows[0].type === "interview" ? "interview" : "repeat";
-  return (oralPool(state)[0]?.[type] || [])
+  return oralPool(state)
+    .flatMap((s) => s[type])
+    .filter((t) => !used.has("st:" + t))
     .slice(0, 2)
     .map((t) => ({
       area: a,
@@ -232,7 +240,7 @@ function fresh(g) {
       topic: g.name,
     }));
 }
-export default function Review({ notes, ready, go }) {
+export default function Review({ notes, ready, go, Scene }) {
   const [, redraw] = useState(0),
     [selected, pick] = useState([]),
     [tags, tag] = useState([]),
@@ -255,7 +263,8 @@ export default function Review({ notes, ready, go }) {
     const list = [...new Set([...tags, custom.trim()].filter(Boolean))];
     const marks = { ...state.marks };
     if (list.length)
-      for (const id of selected) marks[id] = { ...marks[id], tags: list };
+      for (const id of selected)
+        marks[id] = { ...marks[id], tags: list, taggedAt: Date.now() };
     save("marks", marks);
     if (group.trim())
       save("bundles", [
@@ -271,6 +280,7 @@ export default function Review({ notes, ready, go }) {
     return (
       <Test
         quiz={quiz}
+        Scene={Scene}
         leave={() => {
           start(null);
           pick([]);
@@ -402,8 +412,12 @@ function Insights({ all, ready, start }) {
     groups = summary(all.filter((x) => !x.done));
   const recent = all.filter((x) => x.at > Date.now() - 30 * day);
   useEffect(() => {
-    if (!ready || !all.length) return;
-    const count = all.filter((x) => x.at > (coach?.at || 0)).length;
+    if (!ready || !all.length || !groups.length) return;
+    const count = all.filter(
+      (x) =>
+        Math.max(x.at, x.taggedAt || 0, x.runs.at(-1)?.at || 0) >
+        (coach?.at || 0),
+    ).length;
     if (
       !count ||
       (count < 5 &&
@@ -413,14 +427,17 @@ function Insights({ all, ready, start }) {
     if (state.lastOtiCheck > Date.now() - 3600000) return;
     save("lastOtiCheck", Date.now());
     ask("insight", {
-      patterns: groups
-        .slice(0, 16)
-        .map((g) => ({
-          area: order[g.area],
-          name: g.name,
-          count: g.count,
-          evidence: g.rows[0].why?.slice(0, 140),
-        })),
+      patterns: groups.slice(0, 16).map((g) => ({
+        area: order[g.area],
+        name: g.name,
+        count: g.count,
+        reported: g.rows.filter((x) => x.tags?.includes(g.name)).length,
+        retries: g.rows
+          .flatMap((x) => x.runs)
+          .map((r) => ({ pass: r.pass, seconds: r.seconds }))
+          .slice(-8),
+        evidence: g.rows[0].why?.slice(0, 140),
+      })),
     })
       .then(({ result }) => {
         const x = { ...result, at: Date.now() };
@@ -498,7 +515,7 @@ function Insights({ all, ready, start }) {
     </>
   );
 }
-function Test({ quiz, leave }) {
+function Test({ quiz, leave, Scene }) {
   const [n, next] = useState(0),
     [answer, write] = useState(""),
     [result, set] = useState(null),
@@ -506,16 +523,54 @@ function Test({ quiz, leave }) {
     [url, show] = useState(""),
     [recording, rec] = useState(false),
     [error, warn] = useState("");
+  const [practice, explain] = useState(""),
+    [delay, tick] = useState(0),
+    [elapsed, time] = useState(0);
   const audio = useRef(player()),
     mic = useRef(null),
     began = useRef(Date.now()),
-    hits = useRef(0);
+    hits = useRef(0),
+    newPearl = useRef(false);
   const list = quiz.rows,
     x = list[n];
   useEffect(() => {
     changeArea(["reading", "listening", "study", "speaking"][x.area]);
     return () => changeArea(window.studio.page);
   }, [x.area]);
+  const focus = quiz.name || x.tags?.[0] || "";
+  const timed = /시간|속도/.test(focus);
+  const recall = /기억|회상|인출|구문/.test(focus) && [1, 3].includes(x.area);
+  const step = /전환|변경/.test(focus)
+    ? "처음 계획과 최종 결정을 따로 적어 보세요."
+    : /연음|약화|소리/.test(focus)
+      ? "귀에 들리는 대로 핵심 구간을 받아쓰세요."
+      : /해석|문장 구조/.test(focus)
+        ? "주어와 핵심 동사를 찾고 의미 단위 사이에 / 를 표시하세요."
+        : /논리|근거|연결/.test(focus)
+          ? "주장을 뒷받침하는 이유와 그 결과를 한 문장씩 적어 보세요."
+          : /사례/.test(focus)
+            ? "누가 언제 무엇을 했고 어떤 결과가 나왔나요?"
+            : /어휘|단어|패러프레이징/.test(focus)
+              ? "핵심 표현을 문맥에 맞는 다른 말로 바꿔 보세요."
+              : /실수|추측|집중/.test(focus)
+                ? "가장 헷갈리는 두 선택지의 차이를 적어 보세요."
+                : recall && x.area === 1
+                  ? "기억에 남은 동작과 대상을 순서대로 적으세요."
+                  : "";
+  useEffect(() => {
+    if (!timed || result) return;
+    const id = setInterval(
+      () => time(Math.floor((Date.now() - began.current) / 1000)),
+      500,
+    );
+    return () => clearInterval(id);
+  }, [n, result, timed]);
+  useEffect(() => {
+    if (delay > 0) {
+      const id = setTimeout(() => tick(delay - 1), 1000);
+      return () => clearTimeout(id);
+    }
+  }, [delay]);
   const repeated = n > 0 && x.area === 1 && x.track === list[n - 1].track;
   useEffect(
     () => () => {
@@ -532,6 +587,7 @@ function Test({ quiz, leave }) {
       if (x.area === 1) await audio.current.play(x.track, speed);
       else await speak(x.prompt);
       listen(true);
+      if (recall) tick(3);
     } catch {
       warn("음성 출력을 확인해 주세요.");
     }
@@ -571,6 +627,7 @@ function Test({ quiz, leave }) {
       level = pass ? Math.min(4, (prior?.pass ? prior.level : -1) + 1) : -1;
     const item = {
       at,
+      practice,
       answer: x.options ? x.options[answer] : answer || "녹음",
       pass,
       level,
@@ -589,8 +646,8 @@ function Test({ quiz, leave }) {
     });
     if (pass) {
       hits.current++;
-      if (x.key != null && !state.pearls?.[x.id])
-        save("pearls", { ...state.pearls, [x.id]: true });
+      newPearl.current = x.key != null && !state.pearls?.[x.id];
+      if (newPearl.current) save("pearls", { ...state.pearls, [x.id]: true });
     }
     set(pass ? "정답" : "한 번 더 연습해요");
   }
@@ -620,10 +677,31 @@ function Test({ quiz, leave }) {
       {(x.area !== 3 || reveal) && (
         <h3 style={{ whiteSpace: "pre-wrap" }}>{x.prompt}</h3>
       )}
+      {timed && (
+        <p>
+          목표 {Math.max(30, 60 - 5 * n - 5 * (x.runs?.length || 0))}초 · 경과{" "}
+          {elapsed}초
+        </p>
+      )}
+      {delay > 0 ? (
+        <p role="status">잠시 기억해 두세요. {delay}초 뒤에 답하세요.</p>
+      ) : (
+        step && (
+          <label>
+            {step}
+            <textarea
+              maxLength={800}
+              disabled={reveal}
+              value={practice}
+              onChange={(e) => explain(e.target.value)}
+            />
+          </label>
+        )
+      )}
       {x.options ? (
         x.options.map((v, i) => (
           <button
-            disabled={reveal}
+            disabled={reveal || delay > 0}
             key={i}
             className="rdoption"
             aria-pressed={answer === i}
@@ -634,7 +712,10 @@ function Test({ quiz, leave }) {
         ))
       ) : x.area === 3 ? (
         <>
-          <button disabled={reveal} onClick={record}>
+          <button
+            disabled={reveal || delay > 0 || (recall && !heard)}
+            onClick={record}
+          >
             {recording ? "녹음 끝내기" : "녹음 시작"}
           </button>
           {url && <audio controls src={url} />}
@@ -649,7 +730,11 @@ function Test({ quiz, leave }) {
       {!reveal ? (
         <button
           className="primary"
-          disabled={x.area === 3 ? !url || recording : answer === ""}
+          disabled={
+            delay > 0 ||
+            (recall && !heard && !repeated) ||
+            (x.area === 3 ? !url || recording : answer === "")
+          }
           onClick={() =>
             x.key == null
               ? set("자가 비교")
@@ -664,6 +749,19 @@ function Test({ quiz, leave }) {
       ) : (
         <>
           <h3>{result}</h3>
+          {Scene && result === "정답" && newPearl.current && (
+            <div className="award">
+              <Scene name="pearl" />
+              진주를 발견했어요.
+            </div>
+          )}
+          {x.evidence && <p>근거　{x.evidence}</p>}
+          {result !== "자가 비교" && n === list.length - 1 && (
+            <p>
+              이번 복습에서 {list.length}문항 중 {hits.current}문항을
+              해결했어요.
+            </p>
+          )}
           <p>이전 답변　{x.runs?.at(-1)?.answer || x.previous || "없음"}</p>
           <p>
             {x.options?.[x.key] ?? x.key}　{x.why}
@@ -682,6 +780,10 @@ function Test({ quiz, leave }) {
                 set(null);
                 show("");
                 listen(false);
+                explain("");
+                tick(0);
+                time(0);
+                warn("");
                 began.current = Date.now();
               }}
             >

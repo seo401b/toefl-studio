@@ -271,7 +271,12 @@ function Choice({
     </div>
   );
 }
-export default function Reading({ complete:finishSection = null, ready, notes = false, go }) {
+export default function Reading({
+  complete: finishSection = null,
+  ready,
+  notes = false,
+  go,
+}) {
   const slot = notes ? "readReviewDraft" : "readDraft";
   const [run, set] = use(() => resume(state[slot], Date.now())),
     [part, jump] = use(run?.part || 0),
@@ -285,7 +290,7 @@ export default function Reading({ complete:finishSection = null, ready, notes = 
   const active = !!run && !run.at;
   const { groups, pool, mini, full } = React.useMemo(
     () => available(state),
-    [run?.at, state.readExtra],
+    [run?.at, state.readExtra?.length],
   );
   const resumeDraft = () => {
     base.current = counter(0);
@@ -345,7 +350,8 @@ export default function Reading({ complete:finishSection = null, ready, notes = 
     return spent;
   }
   function start(list, withLimit = timed, mode = "유형 연습") {
-    if (!list) return window.studio.restock(mode.includes("미니")?"r:mini":"r:full");
+    if (!list)
+      return window.studio.restock(mode.includes("미니") ? "r:mini" : "r:full");
     base.current = counter(0);
     if (state[slot] && !run?.at) return resumeDraft();
     const t = Date.now(),
@@ -408,9 +414,7 @@ export default function Reading({ complete:finishSection = null, ready, notes = 
     if (next) start([next]);
     else {
       set(null);
-      error(
-        "새 지문을 모두 풀었습니다. AI 연결 시 부족한 지문을 자동으로 보충합니다.",
-      );
+      window.studio.restock("r:" + kind);
     }
   }
   if (!run && state[slot])
@@ -429,7 +433,7 @@ export default function Reading({ complete:finishSection = null, ready, notes = 
       <section>
         <button
           className="primary"
-          
+
           onClick={() => start(full, true, "30분 실전")}
         >
           Reading · 30분 실전 시작
@@ -476,15 +480,12 @@ export default function Reading({ complete:finishSection = null, ready, notes = 
                   <div className="rdbar">
                     <button
                       className="primary"
-                      
+
                       onClick={() => start(full, true, "30분 실전")}
                     >
                       30분 실전 시작
                     </button>
-                    <button
-                      
-                      onClick={() => start(mini, true, "미니 실전")}
-                    >
+                    <button onClick={() => start(mini, true, "미니 실전")}>
                       10분 미니 실전 · 17문항
                     </button>
                   </div>
@@ -530,8 +531,11 @@ export default function Reading({ complete:finishSection = null, ready, notes = 
                     <p>{group[0]?.title || "모두 완료했어요"}</p>
                     <div className="rdbar">
                       <button
-                        
-                        onClick={() => group.length?start([group[0]]):window.studio.restock("r:"+i)}
+                        onClick={() =>
+                          group.length
+                            ? start([group[0]])
+                            : window.studio.restock("r:" + i)
+                        }
                       >
                         연습 시작
                       </button>
