@@ -107,3 +107,10 @@ schemas.readingTask = obj({
     obj({ skill: S, prompt: S, options: arr(S), key: I, quote: S, why: S }),
   ),
 });
+
+schemas.listeningTask=obj({title:S,lines:arr(obj({text:S,tone:S})),questions:arr(obj({prompt:S,options:arr(S),key:I,why:S,line:I,focus:S}))})
+schemas.writingTask=obj({title:S,prompt:S,recipient:S,subject:S,points:arr(S),sample:S})
+schemas.buildTask=obj({tasks:arr(obj({prompt:S,lead:S,parts:arr(S),end:S,extra:S,why:S}))})
+schemas.auditTask=obj({pass:B,issues:arr(S)})
+schemas.listenCoach=obj({cause:S,reason:S,alternative:S,tip:S})
+schemas.transferTask=obj({text:S,prompt:S,options:arr(S),key:I,why:S})

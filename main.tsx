@@ -1,6 +1,13 @@
+import {
+  initTime,
+  changeArea,
+  bindInteraction,
+  flushTime,
+} from "./studytime.mjs";
+import { supply } from "./supply";
 import { WritingPractice, WritingHistory } from "./Practice";
 import WritingExam from "./WritingExam";
-import { Home, Trends } from "./Dashboard";
+import { Home, Trends, Activity } from "./Dashboard";
 import { order, notePages } from "./progress.mjs";
 import Listening from "./Listening";
 import { Headphones } from "lucide-react";
@@ -62,6 +69,7 @@ function App() {
   async function enter(user) {
     try {
       if (!local) await load(user.id, status);
+      initTime(db, local ? null : user.id);
       set(true);
       if (!local)
         ask("status")
@@ -75,6 +83,7 @@ function App() {
   useEffect(() => {
     if (callback) return;
     if (local) {
+      initTime(null, null);
       set(true);
       return;
     }
@@ -186,6 +195,10 @@ function Studio({ sync, ready }) {
     [level, step] = use(state.resume?.level || 0),
     [exam, test] = use(null),
     [version, refresh] = use(0);
+  useEffect(() => changeArea(page), [page, version]);
+  useEffect(() => {
+    if (ready) return supply();
+  }, [ready]);
   const list = [...lessons, ...(state.generated || [])],
     q = list.find((x) => x.id === id) || lessons[0];
   const wDue = Object.values<any>(state.writing?.progress || {}).filter(
@@ -273,6 +286,7 @@ function Studio({ sync, ready }) {
         ) : page === "profile" ? (
           <>
             {" "}
+            <Activity go={go} />
             <Trends go={go} />
             <ReadingStats go={go} />
             <Profile ready={ready} go={go} />
@@ -343,7 +357,7 @@ function Studio({ sync, ready }) {
               <hr />
               <button
                 onClick={async () => {
-                  await flush();
+                  await Promise.all([flush(), flushTime()]);
                   await db.auth.signOut({ scope: "local" });
                   location.reload();
                 }}
@@ -361,6 +375,7 @@ function Studio({ sync, ready }) {
             key={version}
             title={page}
             allow="microphone"
+            onLoad={(e) => bindInteraction(e.currentTarget.contentDocument)}
             srcDoc={compose}
           />
         )}

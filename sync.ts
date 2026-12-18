@@ -1,3 +1,4 @@
+import { during } from "./studytime.mjs";
 import { record } from "./activity.mjs";
 import { capture, clusters, labels } from "./notebook.mjs";
 export let budget: any = null;
@@ -54,6 +55,16 @@ export function save(k: string, v: any) {
   record(state, k, v);
   state[k] = structuredClone(v);
   if (!owner) return;
+  if (
+    [
+      "readingHistory",
+      "listenHistory",
+      "writeExams",
+      "oralHistory",
+      "writing",
+    ].includes(k)
+  )
+    window.dispatchEvent(new Event("inventory"));
   changes++;
   persist(true);
   notify("저장 중");
@@ -115,16 +126,21 @@ export async function ask(action: string, data: any = {}) {
         .slice(0, 24)
         .map((g) => g.pattern),
     };
-  const r = await db.functions.invoke("toefl-coach", {
-    body: { action, data },
-  });
+  const done = /Task$|^(status|expressive|speakingSet)$/.test(action)
+    ? () => {}
+    : during("waiting");
+  const r = await db.functions
+    .invoke("toefl-coach", {
+      body: { action, data },
+    })
+    .finally(done);
   if (r.error)
     throw Error(
       (await r.error.context?.json?.().catch(() => null))?.error ||
         "AI 서버 연결을 확인해 주세요.",
     );
   if (r.data.budget) budget = r.data.budget;
-  if (r.data.model)
+  if (r.data.model && !/Task$|^(expressive|speakingSet)$/.test(action))
     save("lastUsage", { action, model: r.data.model, bill: r.data.bill });
   const event =
     action === "voice"

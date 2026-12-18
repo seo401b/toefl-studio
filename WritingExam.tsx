@@ -2,129 +2,8 @@ import React, { useEffect, useState } from "react";
 import { state, save, ask } from "./sync";
 import { capture } from "./notebook.mjs";
 import { clockText } from "./readbank.mjs";
-import book from "./book.json";
-const tasks = [
-  [
-    "When does the bookstore close?",
-    "Do you know",
-    "what time|the bookstore|closes|on Fridays",
-    "?",
-    "does close",
-    "간접의문문에서는 주어 뒤에 동사를 놓습니다.",
-  ],
-  [
-    "Did you go to the concert?",
-    "I",
-    "would have gone|if|I had|finished|my assignment",
-    ".",
-    "will go",
-    "과거의 가정에는 would have + 과거분사와 if + 과거완료를 연결합니다.",
-  ],
-  [
-    "Why is the hall closed?",
-    "The ceiling",
-    "is|being|repaired|by a local company",
-    ".",
-    "repair",
-    "현재 진행 중인 수동태는 is being repaired입니다.",
-  ],
-  [
-    "Who helped you find the article?",
-    "It was",
-    "the librarian|who|showed me|how to|use the database",
-    ".",
-    "which",
-    "사람을 설명하는 관계절에 who를 사용합니다.",
-  ],
-  [
-    "Can we bring food?",
-    "We",
-    "are not|allowed|to eat|in the laboratory",
-    ".",
-    "eating",
-    "be allowed to 다음에는 동사원형을 놓습니다.",
-  ],
-  [
-    "Has the bus arrived?",
-    "It",
-    "had already|left|by the time|we arrived",
-    ".",
-    "leaving",
-    "과거 도착 시점보다 먼저 떠났으므로 과거완료가 필요합니다.",
-  ],
-  [
-    "How was the second lecture?",
-    "It was",
-    "much|more interesting|than|I had|expected",
-    ".",
-    "most",
-    "much로 비교급을 강조한 뒤 than으로 비교 대상을 연결합니다.",
-  ],
-  [
-    "Why are we meeting today?",
-    "We need",
-    "to decide|whether|we should|postpone|the trip",
-    ".",
-    "should we",
-    "whether 뒤에는 평서문 어순이 옵니다.",
-  ],
-  [
-    "What did your adviser suggest?",
-    "She suggested",
-    "that|I|apply for|a research grant",
-    ".",
-    "applied to",
-    "제안의 that절에서는 주어에 이어 동사원형을 씁니다.",
-  ],
-  [
-    "Are you joining the club?",
-    "I am",
-    "looking forward|to|meeting|the other members",
-    ".",
-    "meet",
-    "look forward to의 to는 전치사이므로 동명사를 씁니다.",
-  ],
-  [
-    "Why was the experiment repeated?",
-    "The results",
-    "were|too inconsistent|to support|the conclusion",
-    ".",
-    "enough that",
-    "too + 형용사 + to부정사로 정도와 결과를 연결합니다.",
-  ],
-  [
-    "What did you learn at orientation?",
-    "They explained",
-    "where|we could|pick up|our student cards",
-    ".",
-    "could we",
-    "의문사 뒤에 주어와 조동사를 순서대로 둡니다.",
-  ],
-  [
-    "Is the new gym popular?",
-    "The number",
-    "of students|using the gym|has|increased",
-    ".",
-    "have",
-    "주어의 중심인 number가 단수이므로 has를 선택합니다.",
-  ],
-  [
-    "Can you describe your project?",
-    "My project",
-    "focuses on|how|plants respond|to light",
-    ".",
-    "responding",
-    "how 뒤에 주어와 서술어가 있는 절이 옵니다.",
-  ],
-  [
-    "Did everyone submit the form?",
-    "Only",
-    "those|who submitted|the form|can attend|the workshop",
-    ".",
-    "whom submitted",
-    "submitted의 주어 역할을 하는 관계대명사가 필요합니다.",
-  ],
-];
+import { writingPool } from "./inventory";
+import { counter } from "./studytime.mjs";
 function shuffled(xs) {
   const a = [...xs];
   for (let i = a.length - 1; i > 0; i--) {
@@ -140,18 +19,18 @@ export default function WritingExam({ go, ready, previous = null }) {
     [now, tick] = useState(Date.now()),
     [busy, lock] = useState(-1),
     [error, warn] = useState("");
+  const [replay, again] = useState(false);
   function start(mode) {
-    const count = mode === "full" ? 10 : 3,
+    const solo = types.includes(mode),
+      count = solo ? 0 : mode === "full" ? 10 : 3,
       t = Date.now();
-    const questions = types.map((type) => {
-      const list = book.questions.filter((q) => q.type === type);
-      return (
-        list.find(
-          (q) => !state.writing?.history?.some((h) => h.questionId === q.id),
-        ) || shuffled(list)[0]
+    const pool = writingPool(state, replay),
+      questions = (solo ? [mode] : types).map((k) => pool[k][0]);
+    if (questions.some((q) => !q) || pool.tasks.length < count)
+      return warn(
+        "미풀이 문항이 부족합니다. 자동 보충 후 시작하거나 복습을 선택하세요.",
       );
-    });
-    const sentences = shuffled(tasks)
+    const sentences = shuffled(pool.tasks)
       .slice(0, count)
       .map(([prompt, lead, parts, end, extra, why]) => ({
         prompt,
@@ -164,14 +43,19 @@ export default function WritingExam({ go, ready, previous = null }) {
       }));
     tick(t);
     set({
+      started: t,
       id: t,
       mode,
       questions,
       sentences,
       i: 0,
-      stage: 0,
-      until: t + sizes[mode][0] * 1000,
-      text: ["", ""],
+      stage: solo ? 1 : 0,
+      base: counter(2),
+      solo,
+      replay,
+      until:
+        t + (solo ? (mode === "email" ? 420 : 600) : sizes[mode][0]) * 1000,
+      text: questions.map(() => ""),
       grades: [],
     });
   }
@@ -227,14 +111,19 @@ export default function WritingExam({ go, ready, previous = null }) {
     )
       return;
     const stage = run.stage + 1;
-    if (stage < 3) {
+    if (!run.solo && stage < 3) {
       set({
         ...run,
         stage,
         until: (auto ? run.until : Date.now()) + sizes[run.mode][stage] * 1000,
       });
     } else {
-      const result = { ...run, done: true, at: Date.now() };
+      const result = {
+        ...run,
+        done: true,
+        seconds: counter(2) - run.base,
+        at: Date.now(),
+      };
       persist(result);
       set(result);
       const events = result.sentences
@@ -311,9 +200,18 @@ export default function WritingExam({ go, ready, previous = null }) {
           <button onClick={() => start("mini")}>
             미니 시험 · 5문항 / 10분
           </button>
-          <button onClick={() => go("exam", false)}>
-            이메일·토론 개별 연습
+          <button onClick={() => start("email")}>이메일 · 7분</button>
+          <button onClick={() => start("discussion")}>토론 · 10분</button>
+          <button
+            aria-pressed={replay}
+            onClick={() => {
+              again(!replay);
+              warn("");
+            }}
+          >
+            {replay ? "복습 중 · 새 문제로 전환" : "기존 문제로 복습"}
           </button>
+          {error && <p role="alert">{error}</p>}
         </div>
         <p>
           실전은 6분 · 7분 · 10분, 미니는 2분 · 3분 · 5분으로 배분합니다. 제출
@@ -325,14 +223,18 @@ export default function WritingExam({ go, ready, previous = null }) {
     return (
       <section>
         <div className="rdbar">
-          <h2>
-            문장 조립{" "}
-            {
-              run.sentences.filter((s) => s.answer === s.chosen.join(" "))
-                .length
-            }{" "}
-            / {run.sentences.length}
-          </h2>
+          {run.solo ? (
+            <h2>답안 확인</h2>
+          ) : (
+            <h2>
+              문장 조립{" "}
+              {
+                run.sentences.filter((s) => s.answer === s.chosen.join(" "))
+                  .length
+              }{" "}
+              / {run.sentences.length}
+            </h2>
+          )}
           <button
             disabled={busy !== -1}
             onClick={() => (previous ? go("history") : set(null))}
@@ -409,7 +311,7 @@ export default function WritingExam({ go, ready, previous = null }) {
         <b>
           {
             ["Build a Sentence", "Write an Email", "Academic Discussion"][
-              run.stage
+              run.solo ? types.indexOf(q.type) + 1 : run.stage
             ]
           }
         </b>
@@ -465,13 +367,27 @@ export default function WritingExam({ go, ready, previous = null }) {
         </>
       ) : (
         <>
-          <h2>{q.title}</h2>
+          {q.type === "email" ? (
+            <p>
+              Write in complete sentences. You have{" "}
+              {run.mode === "mini" ? 3 : 7} minutes to write your email.
+            </p>
+          ) : (
+            <h2>{q.title}</h2>
+          )}
           <p>{q.prompt}</p>
           <ul>
             {q.points.map((p) => (
               <li key={p}>{p}</li>
             ))}
           </ul>
+          {q.type === "email" && (
+            <div className="mailhead">
+              <strong>Your Response</strong>
+              <div>To　{q.recipient}</div>
+              <div>Subject　{q.subject}</div>
+            </div>
+          )}
           <textarea
             rows={12}
             spellCheck={false}
@@ -488,7 +404,7 @@ export default function WritingExam({ go, ready, previous = null }) {
       )}
       <div className="rdbar rdfoot">
         <button onClick={() => advance()}>
-          {run.stage === 2 ? "최종 제출" : "과제 제출 후 다음 단계"}
+          {run.solo || run.stage === 2 ? "최종 제출" : "과제 제출 후 다음 단계"}
         </button>
         {run.stage === 0 && run.i + 1 < run.sentences.length && (
           <button

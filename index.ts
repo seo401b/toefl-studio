@@ -1,3 +1,4 @@
+import {expression} from "./expression.mjs";
 import { gradeVoice } from "./voice.mjs";
 import { routes, reserve, cost, backupModel } from "./routes.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
@@ -69,6 +70,7 @@ Deno.serve(async (req) => {
       return reply({ ready: !!key, budget: await budget(0) });
     if (!key)
       return reply({ error: "Supabase에 OPENAI_API_KEY 등록 필요" }, 503);
+    if(action==="expressive")return await expression(data,user,key,db,budget,reply);
     if (action === "voice")
       return await gradeVoice(data, key, db, budget, reply);
     const input = JSON.stringify(data);
@@ -109,7 +111,7 @@ Deno.serve(async (req) => {
     if (!hold.id)
       return reply(
         {
-          error: hold.limited
+          error: hold.autoLimited?"오늘 자동 생성 예산 $0.75에 도달했습니다.":hold.limited
             ? "오늘 60회 한도에 도달했습니다."
             : "남은 앱 예산으로 이 요청의 최대 비용을 예약할 수 없습니다.",
         },

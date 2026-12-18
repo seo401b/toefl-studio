@@ -139,17 +139,30 @@ export function encode(blob) {
     r.readAsDataURL(blob);
   });
 }
-export function speak(text) {
+export async function speak(
+  text,
+  tone = text.endsWith("?") ? "interview" : "repeat",
+  voice = "marin",
+) {
+  const { during } = await import("./studytime.mjs");
+  if (window.studio?.ready) {
+    const { spoken, say } = await import("./sound");
+    try {
+      return await spoken.play(null, 1, null, say(text, tone, voice));
+    } catch {}
+  }
+  const finish = during("media");
   return new Promise((ok, fail) => {
     if (!window.speechSynthesis)
       return fail(Error("영어 음성 재생을 지원하는 브라우저가 필요합니다."));
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "en-US";
-    u.rate = 0.96;
-    const voice = speechSynthesis
+    u.rate = tone === "interview" ? 1.02 : 0.96;
+    u.pitch = text.endsWith("?") ? 1.08 : 1;
+    const pool = speechSynthesis
       .getVoices()
-      .find((v) => v.lang === "en-US" && v.localService);
-    if (voice) u.voice = voice;
+      .filter((v) => v.lang.startsWith("en") && v.localService);
+    if (pool.length) u.voice = pool[voice === "echo" ? 1 % pool.length : 0];
     const timeout = setTimeout(
       () => fail(Error("음성 재생 시간 초과 · 다시 시도하세요.")),
       35000,
@@ -165,5 +178,5 @@ export function speak(text) {
       );
     };
     speechSynthesis.speak(u);
-  });
+  }).finally(finish);
 }

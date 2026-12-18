@@ -1,5 +1,5 @@
+import { counter } from "./studytime.mjs";
 import { ModeBar } from "./Practice";
-import { refill, needed } from "./refill.mjs";
 import { focusWord } from "./readbank.mjs";
 import {
   readNotes,
@@ -276,7 +276,6 @@ export default function Reading({ ready, notes = false, go }) {
   const [run, set] = use(() => resume(state[slot], Date.now())),
     [part, jump] = use(run?.part || 0),
     [n, select] = use(run?.n || 0),
-    [busy, wait] = use(-1),
     [err, error] = use(""),
     [now, tick] = use(Date.now()),
     [timed, limit] = use(true),
@@ -286,19 +285,33 @@ export default function Reading({ ready, notes = false, go }) {
   const active = !!run && !run.at;
   const { groups, pool, mini, full } = React.useMemo(
     () => available(state),
-    [run?.at, busy, state.readExtra],
+    [run?.at, state.readExtra],
   );
   const resumeDraft = () => {
+    base.current = counter(0);
     const r = resume(state[slot], Date.now());
     set(r);
     jump(r.part);
     select(r.n);
     tick(Date.now());
   };
+  const base = useRef(counter(0));
   const checkpoint = useRef(null);
   React.useLayoutEffect(() => {
     checkpoint.current = active
-      ? () => save(slot, snapshot(run, part, n, Date.now()))
+      ? () =>
+          save(
+            slot,
+            snapshot(
+              {
+                ...run,
+                seconds: (run.seconds || 0) + counter(0) - base.current,
+              },
+              part,
+              n,
+              Date.now(),
+            ),
+          )
       : null;
     checkpoint.current?.();
   }, [run, part, n]);
@@ -333,6 +346,7 @@ export default function Reading({ ready, notes = false, go }) {
   }
   function start(list, withLimit = timed, mode = "유형 연습") {
     if (!list) return;
+    base.current = counter(0);
     if (state[slot] && !run?.at) return resumeDraft();
     const t = Date.now(),
       budget = targets(list).reduce((a, b) => a + b, 0);
@@ -353,7 +367,12 @@ export default function Reading({ ready, notes = false, go }) {
   }
   function finish() {
     const at = Date.now(),
-      result = { ...run, at, spent: elapsed(run, at) };
+      result = {
+        ...run,
+        seconds: (run.seconds || 0) + counter(0) - base.current,
+        at,
+        spent: elapsed(run, at),
+      };
     checkpoint.current = null;
     save(slot, null);
     save("readSeen", [
@@ -373,9 +392,11 @@ export default function Reading({ ready, notes = false, go }) {
   }
   useEffect(() => {
     if (!active) return;
+    window.readingRunning = true;
     const timer = setInterval(() => tick(Date.now()), 250);
     return () => {
       clearInterval(timer);
+      window.readingRunning = false;
     };
   }, [active]);
   useEffect(() => {
@@ -391,26 +412,6 @@ export default function Reading({ ready, notes = false, go }) {
       );
     }
   }
-  useEffect(() => {
-    if (notes || !ready || active) return;
-    let alive = true;
-    const topUp = () => {
-      if (!needed(state).some(Boolean)) return;
-      wait(1);
-      refill(state, save, ask).finally(() => {
-        if (alive) {
-          wait(-1);
-          error(state.readSupply?.message || "");
-        }
-      });
-    };
-    topUp();
-    const timer = setInterval(topUp, 60000);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [ready, active, notes]);
   if (!run && state[slot])
     return (
       <section>
@@ -540,12 +541,9 @@ export default function Reading({ ready, notes = false, go }) {
               <summary>새 지문 자동 보충</summary>{" "}
               <p>
                 {ready
-                  ? "30분 실전 한 회분이 부족해지면 기존 AI 예산 안에서 자동 보충합니다."
+                  ? "30분 실전 두 회분이 부족해지면 기존 AI 예산 안에서 자동 보충합니다."
                   : "AI 미연결 · 기본 세트는 바로 풀 수 있어요."}
               </p>
-              {busy !== -1 && (
-                <p role="status">새 지문을 자동으로 준비 중입니다…</p>
-              )}
               {err && <p role="alert">{err}</p>}
             </details>
           )}

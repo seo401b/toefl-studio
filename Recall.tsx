@@ -1,3 +1,4 @@
+import { spoken } from "./sound";
 import React, { useState, useEffect } from "react";
 import { ask, save, state } from "./sync";
 import { speak } from "./speaking.mjs";
@@ -49,7 +50,13 @@ export function Recall({ row, ready }) {
         (v, i, a) => v && a.indexOf(v) === i,
       )
     : [repeat ? row.context : row.corrected].filter(Boolean);
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  useEffect(
+    () => () => {
+      spoken.stop();
+      window.speechSynthesis?.cancel();
+    },
+    [],
+  );
   function store(patch) {
     save("recall", { ...state.recall, [id]: { ...record, ...patch } });
   }
@@ -106,7 +113,20 @@ export function Recall({ row, ready }) {
             : "발화 원인 분석"}
       </button>
       {err && <p>{err}</p>}
-      {reason&&<p className="point">{["글자를 가리고 짧은 구간을 두 번 들어요. 글을 보고 나서만 들린다면 연결되는 소리를 표시하세요.","동사와 그 대상부터 찾고, 누가 무엇을 했는지 짧은 한국어로 정리한 다음 다시 들으세요.","끝의 두세 단어를 먼저 말하고 앞쪽으로 한 덩어리씩 늘리세요. 마지막에는 3초 뒤 전체를 말하세요.","동사와 함께 쓰는 전치사까지 소리 내어 세 번 말하고 목적어만 두 번 바꾸세요.","받아쓰기만으로 발음 오류를 확정하지 마세요. 같은 문장을 다시 녹음하고 직접 들어 비교하세요.","문장을 보고 말하기와 듣고 말하기를 비교하세요. 바로 반복한 다음 3초 뒤에 다시 말해 보세요."][reasons.indexOf(reason)]}</p>}
+      {reason && (
+        <p className="point">
+          {
+            [
+              "글자를 가리고 짧은 구간을 두 번 들어요. 글을 보고 나서만 들린다면 연결되는 소리를 표시하세요.",
+              "동사와 그 대상부터 찾고, 누가 무엇을 했는지 짧은 한국어로 정리한 다음 다시 들으세요.",
+              "끝의 두세 단어를 먼저 말하고 앞쪽으로 한 덩어리씩 늘리세요. 마지막에는 3초 뒤 전체를 말하세요.",
+              "동사와 함께 쓰는 전치사까지 소리 내어 세 번 말하고 목적어만 두 번 바꾸세요.",
+              "받아쓰기만으로 발음 오류를 확정하지 마세요. 같은 문장을 다시 녹음하고 직접 들어 비교하세요.",
+              "문장을 보고 말하기와 듣고 말하기를 비교하세요. 바로 반복한 다음 3초 뒤에 다시 말해 보세요.",
+            ][reasons.indexOf(reason)]
+          }
+        </p>
+      )}
       {report && (
         <>
           {record.report && reason !== record.analyzedReason && (

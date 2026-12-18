@@ -12,7 +12,7 @@ Speaking의 전체 재현 및 응용에서 녹음을 지원합니다. 녹음은 
 
 Node 22.14 이상에서 npm ci, npm run dev, npm test, npm run build를 사용합니다. main 브랜치 변경은 GitHub Pages로 자동 배포됩니다. source 폴더에는 원본 앱을 통합용으로 수정한 모듈이 들어 있습니다.
 
-Supabase의 기존 프로젝트에 전용 테이블과 toefl-coach 함수를 추가했습니다. schema.sql은 새 환경을 위한 초기화용으로 기존 환경에 다시 실행하지 마세요. 인증한 소유자의 ID를 관리자만 toefl_notebook.owner에 등록합니다. Edge Function 파일은 index.ts, schema.ts, routes.mjs, voice.mjs, prompts.json입니다. 함수 내부에서 Supabase Auth로 토큰을 검증하고 소유자 행을 확인합니다. OPENAI_API_KEY는 Edge Function Secrets에만 입력하세요. 모델 배정과 표준 단가는 routes.mjs에서 관리합니다. 새 환경에서는 schema.sql 이후 budget.sql을 적용합니다. 하루 한도는 한국 시간 기준 60회입니다.
+Supabase의 기존 프로젝트에 전용 테이블과 toefl-coach 함수를 추가했습니다. schema.sql은 새 환경을 위한 초기화용으로 기존 환경에 다시 실행하지 마세요. 인증한 소유자의 ID를 관리자만 toefl_notebook.owner에 등록합니다. Edge Function 파일은 index.ts, schema.ts, routes.mjs, voice.mjs, expression.mjs, prompts.json입니다. 함수 내부에서 Supabase Auth로 토큰을 검증하고 소유자 행을 확인합니다. OPENAI_API_KEY는 Edge Function Secrets에만 입력하세요. 모델 배정과 표준 단가는 routes.mjs에서 관리합니다. 새 환경에서는 schema.sql, budget.sql, studio-upgrade.sql 순으로 적용합니다. 하루 한도는 한국 시간 기준 60회입니다.
 
 [ETS Writing 연습 자료](https://www.ets.org/pdfs/toefl/toefl-ibt-lesson-plan-writing.pdf)를 참고한 독립 학습 도구입니다. 공식 성적을 제공하지 않습니다.
 
@@ -24,12 +24,22 @@ Writing, Speaking 및 보완 문제의 채점 결과에서 원인별 교정 기�
 
 ## Speaking 실전 시험
 
-Speaking에서 전체 11문항, Listen and Repeat 7문항, Take an Interview 4문항을 선택합니다. 먼저 영어 음성과 마이크를 확인하세요. 브라우저 기본 음성을 사용하며 기기마다 목소리가 달라집니다. 마이크 권한을 허용하고 시험 중 화면을 열어 두세요. 템플릿 학습은 별도 탭에서 제공합니다.
+Speaking에서 전체 11문항, Listen and Repeat 7문항, Take an Interview 4문항을 선택합니다. 먼저 영어 음성과 마이크를 확인하세요. 상황별 AI 음성을 우선 사용하고 재생할 수 없을 때 기기 음성으로 전환합니다. 마이크 권한을 허용하고 시험 중 화면을 열어 두세요. 템플릿 학습은 별도 탭에서 제공합니다.
 
-문항별 또는 일괄 채점을 선택하면 16kHz 모노 WAV 녹음과 질문을 Supabase를 통해 OpenAI로 전송합니다. 음성 모델은 gpt-audio-1.5, 권한 제한 시 gpt-audio입니다. 녹음 파일은 학습 DB에 저장하지 않습니다. 최근 25회 텍스트 결과가 동기화됩니다. 0~5점은 연습용 문항 점수이고 미채점 문항은 평균에 포함되지 않습니다. 각 문항은 1회 호출이며 예상 최대 비용 0.08달러를 우선 예약하고 사용량으로 정산합니다.
+문항별 또는 일괄 채점을 선택하면 16kHz 모노 WAV 녹음과 질문을 Supabase를 통해 OpenAI로 전송합니다. 음성 모델은 gpt-audio-1.5, 권한 제한 시 gpt-audio입니다. 녹음 파일은 학습 DB에 저장하지 않습니다. 텍스트 결과가 동기화됩니다. 0~5점은 연습용 문항 점수이고 미채점 문항은 평균에 포함되지 않습니다. 각 문항은 1회 호출이며 예상 최대 비용 0.08달러를 우선 예약하고 사용량으로 정산합니다.
 
 [ETS 시험 안내](https://www.jp.ets.org/pdfs/toefl/toefl-ibt-test-at-a-glance.pdf) · [채점 기준](https://www.ets.org/pdfs/toefl/speaking-rubrics.pdf)
 
 ## 영역별 오답과 나의 분석
 
 Speaking 오답에서 문제와 발화를 비교한 뒤 당시 느낌을 선택하고 구간별 듣기와 지연 회상을 연습합니다. 발화 원인 분석은 추정이며 이전 녹음 대신 저장된 발화문과 문제를 사용합니다. 나의 분석에서 영역별 우선순위를 확인하고 필요할 때 심층 분석을 갱신하세요. 이전 보완 문제 중 출처가 없는 기록은 Writing에 남습니다.
+
+## 학습량과 문제 보충
+
+홈과 나의 분석에서 날짜를 선택해 푼 문항과 영역별 시간을 확인합니다. 한국 시간 기준으로 학습 화면의 마지막 활동 후 3분까지 인정하고, 음성 재생과 녹음은 계속 측정합니다. 초 단위로 겹치는 기록은 서버에서 한 번만 반영합니다. 연속 학습일은 한 문제 이상 제출하거나 1분 이상 공부한 날을 셉니다.
+
+로그인 후 앱을 열어 둔 동안과 제출 후, 유형별로 미풀이 실전 두 회분을 목표로 자동 출제합니다. 문항과 음원은 검증한 뒤 개인 계정에 저장합니다. 자동 생성은 하루 0.75 USD 이내에서 진행합니다. 누적 예산이나 호출 한도에 도달하면 기본 문제 및 기록 복습을 이용하세요. 생성 음원은 AI 음성이며 기본 교재의 음원도 합성 음성입니다.
+
+Listening 시험에서는 음원이 한 번만 재생됩니다. 제출 후 오답노트에서 문항을 펼치고 재청취, 의미 회상, 재선택, 표현 복원, 원인 확인, 새 문장 순으로 진행하세요. 복습 기록은 첫 청취 점수와 별도로 유지됩니다. AI 분석에는 첫 답과 복습 답안, 대본, 이전 원인 분류가 전송됩니다.
+
+[ETS 공식 연습시험의 이메일 과제](https://www.ets.org/pdfs/toefl/toefl-ibt-full-length-practice-test-2.pdf#page=31)를 참고해 작성한 자체 문제를 사용합니다. 실전 이메일은 7분입니다.

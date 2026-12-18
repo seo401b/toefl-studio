@@ -1,3 +1,6 @@
+import { during, counter } from "./studytime.mjs";
+import { oralPool } from "./inventory";
+import { spoken } from "./sound";
 import React, { useState, useEffect, useRef } from "react";
 import { sets, questions, convert, encode, speak } from "./speaking.mjs";
 import { ask, save, state } from "./sync";
@@ -37,8 +40,9 @@ export default function Speaking({ ready, go }) {
     [title, name] = useState("");
   const ref = useRef<any>({ token: 0, rows: [], urls: [] }),
     r = ref.current;
-  const list = [...sets, ...(state.speakingSets || [])],
-    s = list[idx],
+  const [replay, again] = useState(false);
+  const list = oralPool(state, replay),
+    s = list[idx] || list[0],
     q = rows[position];
   const url = (blob) => {
     const u = URL.createObjectURL(blob);
@@ -49,6 +53,7 @@ export default function Speaking({ ready, go }) {
     r.token++;
     r.finish?.();
     r.stream?.getTracks().forEach((t) => t.stop());
+    spoken.stop();
     window.speechSynthesis?.cancel();
     (window as any).examRunning = false;
   }
@@ -71,6 +76,7 @@ export default function Speaking({ ready, go }) {
       render(r.rows);
       name(r.title);
     }
+    spoken.stop();
     window.speechSynthesis?.cancel();
     warn("");
     view(next);
@@ -111,6 +117,9 @@ export default function Speaking({ ready, go }) {
         reject(Error("녹음 오류가 발생했습니다."));
       };
       rec.start();
+      const finishMedia = during("media");
+      rec.addEventListener("stop", finishMedia);
+      rec.addEventListener("error", finishMedia);
       tick(limit);
       r.finish = () => {
         if (rec.state === "recording") rec.stop();
@@ -149,16 +158,15 @@ export default function Speaking({ ready, go }) {
     if (!r.id) return;
     const item = {
       id: r.id,
+      seconds: r.seconds,
+      replay: r.replay,
       title: r.title,
       rows: r.rows.map(({ blob, url, levels, ...x }) => x),
     };
-    save(
-      "oralHistory",
-      [
-        item,
-        ...(state.oralHistory || []).filter((x) => x.id !== item.id),
-      ],
-    );
+    save("oralHistory", [
+      item,
+      ...(state.oralHistory || []).filter((x) => x.id !== item.id),
+    ]);
   }
   async function run(items, start = 0, retry = false) {
     document.querySelectorAll("audio").forEach((a) => a.pause());
@@ -166,6 +174,8 @@ export default function Speaking({ ready, go }) {
     const token = r.token;
     if (!retry) {
       r.id = Date.now();
+      r.replay = replay;
+      r.seconds = 0;
       r.title =
         items.length === 1
           ? items[0].practice || label(items[0])
@@ -174,6 +184,7 @@ export default function Speaking({ ready, go }) {
       r.rows = items;
       render(items);
     }
+    const base = counter(3) - r.seconds;
     move(start);
     change("exam");
     status("마이크 연결 중");
@@ -191,7 +202,7 @@ export default function Speaking({ ready, go }) {
         status("듣기");
         await wait(550);
         if (token !== r.token) return;
-        await speak(x.question);
+        await speak(x.question, x.type);
         if (token !== r.token) return;
         status("녹음 중");
         const raw = await record(stream, x.limit);
@@ -206,6 +217,7 @@ export default function Speaking({ ready, go }) {
           grade: null,
           model: null,
         });
+        r.seconds = counter(3) - base;
         persist();
       }
       change("result");
@@ -256,28 +268,8 @@ export default function Speaking({ ready, go }) {
       (window as any).examRunning = false;
     }
   }
-  async function generate() {
-    lock("새 세트 생성 중");
-    warn("");
-    try {
-      const { result: v } = await ask("speakingSet", {
-        previous: list.slice(-20).map((x) => x.topic),
-      });
-      if (
-        v.repeat.length !== 7 ||
-        v.interview.length !== 4 ||
-        [...v.repeat, ...v.interview].some((t) => !t.trim() || t.length > 600)
-      )
-        throw Error("문항 구성이 맞지 않습니다. 다시 시도하세요.");
-      save("speakingSets", [...(state.speakingSets || []), v]);
-      choose(list.length);
-    } catch (e) {
-      warn(e.message);
-    } finally {
-      lock("");
-    }
-  }
   const listen = (text) => {
+    spoken.stop();
     window.speechSynthesis?.cancel();
     speak(text).catch((e) => warn(e.message));
   };
@@ -333,10 +325,21 @@ export default function Speaking({ ready, go }) {
             ))}
           </div>
           <section>
-            <small>TEST SET</small>
+            <button
+              aria-pressed={replay}
+              onClick={() => {
+                choose(0);
+                again(!replay);
+              }}
+            >
+              {replay ? "새 세트로 돌아가기" : "기존 세트 복습"}
+            </button>
+            {!s && (
+              <p>새 세트를 준비 중입니다. 기존 세트를 복습할 수 있어요.</p>
+            )}
             <select
               aria-label="시험 세트"
-              value={idx}
+              value={list.indexOf(s)}
               disabled={!!busy}
               onChange={(e) => choose(+e.target.value)}
             >
@@ -347,9 +350,6 @@ export default function Speaking({ ready, go }) {
               ))}
             </select>
             <div className="actions">
-              <button disabled={!!busy || !ready} onClick={generate}>
-                AI 새 세트 만들기
-              </button>
               <button
                 disabled={!!busy}
                 onClick={() =>
@@ -374,7 +374,7 @@ export default function Speaking({ ready, go }) {
             </p>
             <button
               className="primary"
-              disabled={!!busy}
+              disabled={!!busy || !s}
               onClick={() => {
                 if (
                   !r.id ||
@@ -440,7 +440,10 @@ export default function Speaking({ ready, go }) {
         <>
           <h2>Speaking 학습 기록</h2>
           <OldOral />
-          <p>연습과 시험의 문항 및 피드백을 보관합니다. 녹음 파일은 현재 화면에서만 재생됩니다.</p>
+          <p>
+            연습과 시험의 문항 및 피드백을 보관합니다. 녹음 파일은 현재
+            화면에서만 재생됩니다.
+          </p>
           {!state.oralHistory?.length && (
             <section>아직 시험 기록이 없습니다.</section>
           )}

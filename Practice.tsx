@@ -221,6 +221,33 @@ export function WritingPractice({ list, q, open, go, ready }) {
                   {answer.trim().split(/\s+/).filter(Boolean).length} words
                 </span>
               </div>
+              {q.type === "email" && (
+                <div className="mailhead">
+                  Your Response
+                  <br />
+                  To　
+                  {variant
+                    ? [
+                        "Trip Coordinator",
+                        "Equipment Manager",
+                        "Dining Director",
+                        "Volunteer Coordinator",
+                        "Sam",
+                      ][idx]
+                    : q.recipient}
+                  <br />
+                  Subject　
+                  {variant
+                    ? [
+                        "Field Trip Confirmation",
+                        "Camera Exchange",
+                        "Mobile Ordering",
+                        "Saturday Tour",
+                        "English Conversation Circle",
+                      ][idx]
+                    : q.subject}
+                </div>
+              )}
               <textarea
                 aria-label="내 답안"
                 rows={13}
@@ -309,7 +336,12 @@ export function WritingHistory({ list, open, go }) {
     ...(state.writeExams || []).map((r) => ({
       ...r,
       type: "시험",
-      title: r.mode === "full" ? "실전" : "미니",
+      title: {
+        full: "실전",
+        mini: "미니",
+        email: "이메일",
+        discussion: "토론",
+      }[r.mode],
     })),
     ...(state.writing?.history || [])
       .filter(

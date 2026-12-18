@@ -144,3 +144,85 @@ header nav button {
     gap: 6px;
   }
 }
+
+.studyStats {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studyStats table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 18px;
+  font-size: clamp(12px, 2vw, 15px);
+  font-variant-numeric: tabular-nums;
+}
+.studyStats td,
+.studyStats th {
+  padding: 8px 2px;
+  text-align: right;
+  border-bottom: 1px solid #e4ebf3;
+}
+.studyStats th:first-child {
+  text-align: left;
+}
+.studyStats .rdbar {
+  justify-content: space-between;
+  gap: 4px;
+}
+.studyStats button {
+  padding: 7px 11px;
+}
+.studyStats b {
+  color: #175acf;
+}
+.studyStats strong {
+  color: #007961;
+}
+.bars {
+  display: flex;
+  height: 94px;
+  gap: 2px;
+  border-bottom: 1px solid #d8e2ed;
+  margin: 12px 0 4px;
+}
+.bars button {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 1px;
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: #f5f8fb;
+}
+.bars button[aria-pressed="true"] {
+  background: #dceafe;
+  box-shadow: inset 0 0 0 1px #9ab9ea;
+}
+.bars i {
+  width: 39%;
+  max-width: 18px;
+  background: #175acf;
+  border-radius: 3px 3px 0 0;
+}
+.bars i + i {
+  background: #00876a;
+}
+.mailhead {
+  background: #f4f7fb;
+  border: 1px solid #d2dce8;
+  border-radius: 12px 12px 0 0;
+  padding: 15px;
+  line-height: 1.8;
+}
+.earTest {
+  max-width: 740px;
+  margin: auto;
+}
+.rdlog input {
+  width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+}

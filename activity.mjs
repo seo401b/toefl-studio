@@ -7,14 +7,10 @@ const keys = [
   "oralHistory",
   "speaking",
   "practiceLogs",
+  "earReviews",
 ];
 export function localDay(t) {
-  const d = new Date(t);
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0"),
-  ].join("-");
+  return new Date(+new Date(t) + 32400000).toISOString().slice(0, 10);
 }
 export function events(state, key) {
   const result = {};
@@ -66,6 +62,13 @@ export function events(state, key) {
       for (const h of rec.history || []) add("o" + i + h.date, h.date, 3, 1);
   if (wants("practiceLogs"))
     for (const r of state.practiceLogs || []) add("p" + r.at, r.at, 2, 1);
+  if (wants("earReviews"))
+    for (const [key, logs] of Object.entries(state.earReviews || {}))
+      for (const log of logs) {
+        add("ear" + key + log.at, log.at, 1, 1);
+        if (log.transfer != null)
+          add("transfer" + key + log.at, log.finishedAt || log.at, 1, 1);
+      }
   return result;
 }
 // Keep compact counts even when the detail view rotates out old sessions.

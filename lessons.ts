@@ -38,7 +38,7 @@ export const lessons=base.questions.map((q,i)=>{
  const [,role,n,ko]=hints[j].match(/^(.+?) (\d+) (.+)$/)!,words=s.split(' ')
  return {role,ko,frame:words.slice(0,+n).join(' '),slot:words.slice(+n).join(' '),why:''}
  })
- return {...q,rows,prompt:email?contexts[i]+' '+q.prompt:'Professor • '+contexts[i]+' '+q.prompt.replace('Professor: ',''),points:q.points.map((p,k)=>email?p:p+' '+views[i-5][k])}
+ return {...q,recipient:["Workshop Coordinator","Bookstore Manager","Library Director","Professor Lee","Jamie"][i],subject:["Workshop Registration Confirmation","Replacement for a Damaged Textbook","Study Room Reservation Feedback","Request to Reschedule My Presentation","Final Exam Study Group"][i],rows,prompt:email?contexts[i]+' '+q.prompt:'Professor • '+contexts[i]+' '+q.prompt.replace('Professor: ',''),points:q.points.map((p,k)=>email?p:p+' '+views[i-5][k])}
 })
 export const transfers=[
 ['You applied for a place on a weekend field trip. Your classmates received their boarding details yesterday, but your inbox is empty. The bus leaves in two days. Write to the trip coordinator.','Explain why you want to participate.','Describe what happened after you applied.','Ask about your place and departure details.'],

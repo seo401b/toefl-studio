@@ -32,6 +32,11 @@ export function Usage() {
             <strong>{usd(budget.used)} 사용</strong>
             <span>앱 한도 {usd(budget.cap)}</span>
           </div>
+          <div className="row">
+            <span>오늘 자동 생성 {usd(budget.daily || 0)} / $0.75</span>
+            <span>하루 전체 60회 한도</span>
+          </div>
+          {state.supplyStatus?.message && <p>{state.supplyStatus.message}</p>}
           <progress max={budget.cap} value={budget.used} />
         </>
       )}
@@ -90,7 +95,13 @@ export function Notebook({ ready, go, skill }) {
           : filter === "오늘"
             ? x.due <= now
             : x.streak >= 2)) &&
-      (x.pattern + x.area + x.rows.map((r) => [r.original,r.context,r.spoken,r.corrected].join(" ")).join(" "))
+      (
+        x.pattern +
+        x.area +
+        x.rows
+          .map((r) => [r.original, r.context, r.spoken, r.corrected].join(" "))
+          .join(" ")
+      )
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
@@ -248,7 +259,8 @@ export function Notebook({ ready, go, skill }) {
                           {r.source}
                         </summary>
                         {r.context && <p className="context">{r.context}</p>}
-                        {r.spoken&&<p>내 발화 추정 · {r.spoken}</p>}<p className="weak">{r.original}</p>
+                        {r.spoken && <p>내 발화 추정 · {r.spoken}</p>}
+                        <p className="weak">{r.original}</p>
                         <p className="flow">{r.corrected}</p>
                         <p>{r.explanation}</p>
                         {skill === "speaking" && (

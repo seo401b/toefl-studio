@@ -25,94 +25,8 @@ const date = (t) =>
   new Date(t).toLocaleDateString("ko-KR", { month: "short", day: "numeric" });
 const fmt = (v) => (v == null ? "기록 없음" : v.toFixed(1));
 const total = (a) => a.reduce((n, x) => n + x, 0);
-export function Activity() {
-  const [offset, shift] = useState(0),
-    [selected, pick] = useState(6);
-  const now = new Date(),
-    end = new Date(now);
-  end.setDate(end.getDate() - offset * 7);
-  const counts = days(state),
-    dates = range(end);
-  const week = dates.map((d) => counts[d] || [0, 0, 0, 0]),
-    nums = week.map(total);
-  const max = Math.max(1, ...nums);
-  const today = total(counts[localDay(now)] || []);
-  const day = dates[selected],
-    current = week[selected];
-  const earliest = Object.keys(counts).sort()[0];
-  return (
-    <section className="activity">
-      <div className="rdbar">
-        <b>
-          오늘 <strong>{today}</strong>문항
-        </b>
-        <button
-          aria-label="이전 7일"
-          disabled={!earliest || earliest >= dates[0]}
-          onClick={() => shift(offset + 1)}
-        >
-          ‹
-        </button>
-        <span>
-          {dates[0].slice(5)} – {dates[6].slice(5)}
-        </span>
-        <button
-          aria-label="다음 7일"
-          disabled={!offset}
-          onClick={() => shift(offset - 1)}
-        >
-          ›
-        </button>
-      </div>
-      <p>
-        7일 합계 <b>{total(nums)}문항</b>　·　학습{" "}
-        <b>{nums.filter(Boolean).length}일</b>
-      </p>
-      <div className="dailyBars">
-        {dates.map((d, i) => (
-          <button
-            key={d}
-            aria-pressed={i === selected}
-            aria-label={d + " " + nums[i] + "문항"}
-            onClick={() => pick(i)}
-          >
-            <strong>{nums[i]}</strong>
-            <span className="barWell">
-              {week[i].map((n, j) => (
-                <span
-                  key={j}
-                  style={{
-                    background: colors[j],
-                    height: (100 * n) / max + "%",
-                  }}
-                />
-              ))}
-            </span>
-            <span>
-              {d === localDay(now) ? "오늘" : d.slice(5).replace("-", "/")}
-            </span>
-          </button>
-        ))}
-      </div>
-      <div className="dayBreakdown">
-        {order.map((label, i) => (
-          <span key={label}>
-            <i style={{ background: colors[i] }} />
-            {label} <b>{current[i]}</b>
-          </span>
-        ))}
-      </div>
-      <details>
-        <summary>
-          {day} · {total(current)}문항 집계 기준
-        </summary>
-        제출한 답과 완료한 녹음, 템플릿 작성 및 복습을 셉니다. 비어 있는 답,
-        미완성 철자·문장 조립, 같은 답의 재채점은 제외합니다. 과거 학습량은
-        날짜가 남아 있는 기록으로 집계합니다.
-      </details>
-    </section>
-  );
-}
+import { Activity } from "./Study";
+export { Activity };
 export function Home({ go, open, q }) {
   const draft = state.readDraft || state.readReviewDraft;
 
@@ -184,7 +98,7 @@ export function Home({ go, open, q }) {
                 {
                   [
                     "단어 완성 · 근거 찾기",
-                    "핵심 메모 · 의도 파악",
+                    "핵심 청취 · 의도 파악",
                     "이메일 · 학술 토론",
                     "따라 말하기 · 인터뷰",
                   ][i]

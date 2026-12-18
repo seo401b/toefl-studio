@@ -1,21 +1,12 @@
+import { ears } from "./inventory";
+import { player } from "./sound";
+import { counter } from "./studytime.mjs";
+import EarReview from "./EarReview";
 import { ModeBar } from "./Practice";
-const tips = {
-  "소리 구분":
-    "대본에서 놓친 단어 앞뒤를 붙여 소리 내어 읽고, 다음 문제에서 연음에 집중하세요.",
-  "기억 누락": "다음에는 인물, 행동, 시간만 세 칸으로 나눠 적어 보세요.",
-  "화자의 의도":
-    "요청인지 제안인지 먼저 정하고, 상대의 마지막 반응을 확인하세요.",
-  "조건·예외":
-    "but, unless, instead 뒤에서 바뀐 조건에 화살표를 붙여 메모하세요.",
-  "선택지 해석":
-    "선택지의 동사와 대상을 메모와 비교하고 뜻이 같은 표현을 찾으세요.",
-};
 import React, { useState, useEffect, useRef } from "react";
 import { state, save } from "./sync";
-import { listenBank as bank, category, listenIds } from "./listenbank.mjs";
-import tracks from "./tracks.json";
 import { clockText } from "./readbank.mjs";
-const kind = (id) => category(bank[id][0]);
+
 const groups = ["응답", "대화", "공지", "강의"];
 const title = { full: "29분 실전", mini: "미니 시험", retry: "오답 재도전" };
 export default function Listening({ notes = false, go }) {
@@ -24,75 +15,76 @@ export default function Listening({ notes = false, go }) {
     [now, tick] = useState(0),
     [error, warn] = useState(""),
     [screen, show] = useState("연습"),
-    [causes, tag] = useState(state.listenCauses || {}),
-    [memo, write] = useState(""),
+    [replay, again] = useState(false),
     [filter, pick] = useState("전체");
   const ref = useRef(null),
     active = !!run && !run.at;
+  const { bank, scripts, kind, select } = ears(state, replay);
+  const audio = React.useMemo(() => player(), []);
   const history = state.listenHistory || [];
+  const due = new Map();
+  for (const [key, list] of Object.entries<any>(state.earReviews || {})) {
+    const row = list.at(-1);
+    if (!row?.due || row.due > Date.now()) continue;
+    const run = history.find((h) => String(h.at) === key.split(":")[0]);
+    const id = run?.ids.find((i) => run.at + ":" + i === key);
+    if (id != null) due.set(id, run);
+  }
   const missed = [...new Set(history.flatMap((r) => r.ids))]
     .filter((i) => {
       const r = history.find((h) => h.ids.includes(i));
-      return r.flags?.[i] || r.answers[r.ids.indexOf(i)] !== bank[i][3];
+      return (
+        due.has(i) || r.flags?.[i] || r.answers[r.ids.indexOf(i)] !== bank[i][3]
+      );
     })
-    .sort((a, b) => bank[a][0] - bank[b][0]);
+    .sort(
+      (a, b) =>
+        Number(due.has(b)) - Number(due.has(a)) ||
+        String(bank[a][0]).localeCompare(String(bank[b][0]), "ko", {
+          numeric: true,
+        }),
+    );
   const pending = missed.filter((i) => filter === "전체" || kind(i) === filter);
   function stop() {
-    if (ref.current) {
-      ref.current.onended = ref.current.onerror = null;
-      ref.current.pause();
-      ref.current = null;
-    }
+    audio.stop();
+    ref.current = null;
   }
-  function sound(i) {
+  async function sound(i) {
     stop();
+    ref.current = i;
     play(true);
     warn("");
-    const a = new Audio("./ear/" + i + ".mp3");
-    ref.current = a;
-    a.onended = () => play(false);
-    const fail = () => {
-      if (ref.current === a)
-        warn("음원을 불러오지 못했습니다. 연결을 확인하고 재생을 시작하세요.");
-    };
-    a.onerror = fail;
-    a.play().catch(fail);
+    try {
+      await audio.play(i);
+      if (ref.current === i) play(false);
+    } catch {
+      if (ref.current === i) warn("재생 실패 · 다시 연결");
+    }
   }
   function begin(mode) {
-    const ids =
-        mode === "retry"
-          ? pending
-          : groups.includes(mode)
-            ? listenIds("full", history)
-                .filter((i) => kind(i) === mode)
-                .slice(
-                  0,
-                  mode === "응답"
-                    ? 5
-                    : mode === "대화"
-                      ? 3
-                      : mode === "공지"
-                        ? 2
-                        : 4,
-                )
-            : listenIds(mode, history),
+    const ids = mode === "retry" ? pending : select(mode),
       t = Date.now();
+    if (!ids.length)
+      return warn(
+        "미풀이 음원이 부족합니다. 자동 보충 후 시작하거나 복습을 선택하세요.",
+      );
     set({
+      base: counter(1),
       mode,
       ids,
       n: 0,
       answers: [],
       started: t,
       flags: {},
-      memos: {},
+
       until:
         mode === "retry" || groups.includes(mode)
           ? 0
           : t + (mode === "full" ? 1740 : 480) * 1000,
-      retry: mode === "retry",
+      retry: mode === "retry" || replay,
     });
     tick(t);
-    write("");
+
     sound(bank[ids[0]][0]);
     window.scrollTo(0, 0);
   }
@@ -102,7 +94,7 @@ export default function Listening({ notes = false, go }) {
     warn("");
     const r = {
       ...run,
-      memos: { ...run.memos, [q[0]]: memo },
+      seconds: counter(1) - run.base,
       at: Date.now(),
       total: run.ids.length,
       correct: run.ids.filter((id, i) => run.answers[i] === bank[id][3]).length,
@@ -129,10 +121,9 @@ export default function Listening({ notes = false, go }) {
     if (n === run.ids.length) return submit();
     const track = bank[run.ids[n]][0];
     if (track !== q[0]) {
-      write("");
       sound(track);
     }
-    set({ ...run, n, memos: { ...run.memos, [q[0]]: memo } });
+    set({ ...run, n });
     window.scrollTo(0, 0);
   }
   const q = active ? bank[run.ids[run.n]] : null;
@@ -141,7 +132,7 @@ export default function Listening({ notes = false, go }) {
       <section className="rd">
         <div className="rdbar">
           <b>
-            Listening　{run.n + 1} / {run.ids.length} · {category(q[0])}
+            Listening　{run.n + 1} / {run.ids.length} · {kind(run.ids[run.n])}
           </b>
           <strong className="rdclock">
             {run.until
@@ -152,15 +143,12 @@ export default function Listening({ notes = false, go }) {
           </strong>
         </div>
         <progress value={run.n} max={run.ids.length} />
-        <div className="rdsplit">
+        <div className="earTest">
           <div>
             {playing ? (
               <>
-                <h2>음성을 듣고 메모하세요.</h2>
-                <p>
-                  각 음원은 한 번만 재생됩니다. 같은 음원의 질문에는 메모가
-                  유지됩니다.
-                </p>
+                <h2>음성을 들어 보세요.</h2>
+                <p>각 음원은 한 번만 재생됩니다.</p>
                 {error && <button onClick={() => sound(q[0])}>{error}</button>}
               </>
             ) : (
@@ -206,15 +194,6 @@ export default function Listening({ notes = false, go }) {
               </>
             )}
           </div>
-          <div>
-            <h3>메모</h3>
-            <textarea
-              rows={8}
-              placeholder="핵심어 · 전환 표현 · 화자의 의도"
-              value={memo}
-              onChange={(e) => write(e.target.value)}
-            />
-          </div>
         </div>
       </section>
     );
@@ -229,6 +208,20 @@ export default function Listening({ notes = false, go }) {
             {notes ? "듣기 연습" : "오답 복습"}
           </button>
         </div>
+        {!run && !notes && screen !== "학습 기록" && (
+          <>
+            <button
+              aria-pressed={replay}
+              onClick={() => {
+                again(!replay);
+                warn("");
+              }}
+            >
+              {replay ? "복습 중 · 새 문제로 전환" : "기존 문제로 복습"}
+            </button>
+            {error && <p role="alert">{error}</p>}
+          </>
+        )}
         {!run &&
           !notes &&
           (screen === "학습 기록" ? (
@@ -262,10 +255,7 @@ export default function Listening({ notes = false, go }) {
             </>
           ) : (
             <>
-              <p>
-                선택하면 음성이 한 번 재생됩니다. 같은 음원의 문제끼리는 메모가
-                이어집니다.
-              </p>
+              <p>선택하면 음성이 한 번 재생됩니다.</p>
               <div className="listenTypes">
                 {groups.map((k, i) => (
                   <button key={k} onClick={() => begin(k)}>
@@ -299,7 +289,11 @@ export default function Listening({ notes = false, go }) {
                 </button>
               ))}
             </div>
-            <p>오답·헷갈림 {pending.length}문항 남음</p>
+            <p>
+              오답·헷갈림 {pending.length}문항 · 오늘 복습{" "}
+              {pending.filter((i) => due.has(i)).length}문항
+            </p>
+            <p>문항을 열어 대본 없이 다시 듣고, 놓친 표현을 복원하세요.</p>
             {!!pending.length && (
               <button className="primary" onClick={() => begin("retry")}>
                 오답 다시 풀기
@@ -335,51 +329,15 @@ export default function Listening({ notes = false, go }) {
         )}
         {(run || notes) &&
           review.map((i, j) => {
-            const r = run || history.find((x) => x.ids.includes(i)),
+            const r =
+                run || due.get(i) || history.find((x) => x.ids.includes(i)),
               a = r.answers[r.ids.indexOf(i)],
               b = bank[i];
             return (
-              <details className="rdlog" key={i}>
-                <summary className={a === b[3] ? "good" : "bad"}>
-                  {j + 1} · {kind(i)}　{r.flags?.[i] ? "★ " : ""}
-                  {b[1]} {a === b[3] ? "✓" : "×"}
-                </summary>
-                {tracks[b[0]].split("|").map((s, n) => (
-                  <p key={n}>
-                    {kind(i) === "대화" ? (n % 2 ? "M　" : "F　") : ""}
-                    {s}
-                  </p>
-                ))}
-                {r.memos?.[b[0]] && (
-                  <div className="rdwhy" style={{ whiteSpace: "pre-wrap" }}>
-                    내 메모　{r.memos[b[0]]}
-                  </div>
-                )}
-                <p>내 답　{b[2][a] || "미응답"}</p>
-                <b>정답　{b[2][b[3]]}</b>
-                <p>{b[4]}</p>
-                {(r.flags?.[i] || a !== b[3]) && (
-                  <label>
-                    어디서 놓쳤나요?
-                    <select
-                      value={causes[i] || ""}
-                      onChange={(e) => {
-                        const updated = { ...causes, [i]: e.target.value };
-                        tag(updated);
-                        save("listenCauses", updated);
-                      }}
-                    >
-                      <option value="">원인 선택</option>
-                      {Object.keys(tips).map((k) => (
-                        <option key={k}>{k}</option>
-                      ))}
-                    </select>
-                    {causes[i] && (
-                      <div className="guide">{tips[causes[i]]}</div>
-                    )}
-                  </label>
-                )}
-              </details>
+              <EarReview
+                key={r.at + ":" + i}
+                {...{ r, i, j, a, b, kind: kind(i), script: scripts[b[0]] }}
+              />
             );
           })}
       </section>
