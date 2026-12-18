@@ -26,8 +26,8 @@ function summary(rows) {
         "문항 채점"
     : "미채점";
 }
-export default function Speaking({ ready, go }) {
-  const [page, view] = useState("study"),
+export default function Speaking({ complete = null, ready, go }) {
+  const [page, view] = useState(complete ? "setup" : "study"),
     [idx, choose] = useState(0),
     [mode, select] = useState("all"),
     [phase, status] = useState(""),
@@ -220,6 +220,7 @@ export default function Speaking({ ready, go }) {
         r.seconds = counter(3) - base;
         persist();
       }
+      if (complete && !retry) complete({ id: r.id, seconds: r.seconds });
       change("result");
     } catch (e) {
       if (token === r.token) {
@@ -278,7 +279,7 @@ export default function Speaking({ ready, go }) {
     .filter((i) => i >= 0);
   return (
     <div className="oral">
-      {page !== "exam" && (
+      {!complete && page !== "exam" && (
         <div className="tabs">
           {Object.entries({
             study: "템플릿 연습",
@@ -301,31 +302,34 @@ export default function Speaking({ ready, go }) {
       {page === "setup" && (
         <>
           <h1>Speaking 실전 시험</h1>
-          <div className="grid launchers">
-            {Object.entries(modes).map(([k, v], i) => (
-              <button
-                key={k}
-                disabled={!!busy}
-                className={"panel " + (mode === k ? "active" : "")}
-                onClick={() => select(k)}
-              >
-                <i>{i === 2 ? <Headphones /> : <Mic />}</i>
-                <h3>{v}</h3>
-                <span>
-                  {
-                    [
-                      "11문항 · 약 8분",
-                      "5문항 · 약 3분",
-                      "7문항 · 각 8~12초",
-                      "4문항 · 각 45초",
-                    ][i]
-                  }
-                </span>
-              </button>
-            ))}
+          <div hidden={!!complete}>
+            <div className="grid launchers">
+              {Object.entries(modes).map(([k, v], i) => (
+                <button
+                  key={k}
+                  disabled={!!busy}
+                  className={"panel " + (mode === k ? "active" : "")}
+                  onClick={() => select(k)}
+                >
+                  <i>{i === 2 ? <Headphones /> : <Mic />}</i>
+                  <h3>{v}</h3>
+                  <span>
+                    {
+                      [
+                        "11문항 · 약 8분",
+                        "5문항 · 약 3분",
+                        "7문항 · 각 8~12초",
+                        "4문항 · 각 45초",
+                      ][i]
+                    }
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
           <section>
             <button
+              hidden={!!complete}
               aria-pressed={replay}
               onClick={() => {
                 choose(0);

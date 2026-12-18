@@ -1,3 +1,7 @@
+import Diagnostic from "./Diagnostic";
+import { MockExam } from "./MockExam";
+import { community, live, brand } from "./release";
+import { Welcome, Goals, Account, Consent } from "./Community";
 import {
   initTime,
   changeArea,
@@ -53,7 +57,7 @@ const school = () => (
     <i>
       <GraduationCap />
     </i>{" "}
-    TOEFL Studio
+    {brand}
   </strong>
 );
 const local =
@@ -61,6 +65,8 @@ const local =
   location.hostname === "127.0.0.1" &&
   location.search === "?preview";
 function App() {
+  const [guest, begin] = use("");
+  const [member, identify] = use(null);
   const [reset, showReset] = use(!!callback || location.hash === "#reset"),
     [ok, set] = use(false),
     [msg, message] = use(""),
@@ -68,6 +74,10 @@ function App() {
     [ready, ai] = use(false);
   async function enter(user) {
     try {
+      if (community) {
+        identify(user);
+        return;
+      }
       if (!local) await load(user.id, status);
       initTime(db, local ? null : user.id);
       set(true);
@@ -81,7 +91,7 @@ function App() {
     }
   }
   useEffect(() => {
-    if (callback) return;
+    if (callback || (community && !live)) return;
     if (local) {
       initTime(null, null);
       set(true);
@@ -91,7 +101,10 @@ function App() {
       .getSession()
       .then(({ data }) => data.session && enter(data.session.user));
     db.auth.onAuthStateChange((e) => {
-      if (e === "SIGNED_OUT") set(false);
+      if (e === "SIGNED_OUT") {
+        if (community) location.replace(location.pathname);
+        else set(false);
+      }
     });
   }, []);
   async function login(e) {
@@ -105,6 +118,33 @@ function App() {
     if (error)
       return message("이메일과 기존 TOEFL 계정 비밀번호를 확인하세요.");
     enter(data.user);
+  }
+  if (community) {
+    if (guest) return <Studio sync="체험 중" ready={false} guest={guest} />;
+    if (ok) return <Studio sync={sync} ready={ready} />;
+    if (member)
+      return (
+        <Consent
+          user={member}
+          enter={async () => {
+            await load(member.id, status);
+            initTime(db, member.id);
+            set(true);
+            ask("status")
+              .then((x) => ai(x.ready))
+              .catch(() => ai(false));
+          }}
+        />
+      );
+    return (
+      <Welcome
+        error={msg}
+        begin={(page) => {
+          initTime(null, null);
+          begin(page);
+        }}
+      />
+    );
   }
   if (ok && !callback) return <Studio sync={sync} ready={ready} />;
   return (
@@ -189,15 +229,17 @@ async function importSpeech(e) {
     alert("가져왔습니다. Speaking에서 확인하세요.");
   }
 }
-function Studio({ sync, ready }) {
-  const [page, p] = use("home"),
+function Studio({ sync, ready, guest = "" }) {
+  const [page, p] = use(guest || "home"),
     [id, choose] = use(state.resume?.id || "q1"),
     [level, step] = use(state.resume?.level || 0),
     [exam, test] = use(null),
     [version, refresh] = use(0);
-  useEffect(() => changeArea(page), [page, version]);
   useEffect(() => {
-    if (ready) return supply();
+    if (page !== "combined") changeArea(page);
+  }, [page, version]);
+  useEffect(() => {
+    if (ready && !community) return supply();
   }, [ready]);
   const list = [...lessons, ...(state.generated || [])],
     q = list.find((x) => x.id === id) || lessons[0];
@@ -254,6 +296,9 @@ function Studio({ sync, ready }) {
               </button>
             ))}
           </nav>
+          {guest && (
+            <button onClick={() => location.reload()}>체험 종료</button>
+          )}
           <small className="status" onClick={() => flush()}>
             {sync || "기기 학습"}
           </small>
@@ -273,8 +318,21 @@ function Studio({ sync, ready }) {
             ))}
           </div>
         )}
-        {page === "home" ? (
-          <Home {...{ go, open, q, level }} due={wDue} />
+        {community && page === "combined" ? (
+          <MockExam go={go} ready={ready} />
+        ) : page === "home" ? (
+          <>
+            {community && (
+              <button className="primary" onClick={() => go("combined")}>
+                {state.combined
+                  ? "통합 시험 이어서 풀기"
+                  : "통합 모의고사 · 약 90분"}
+              </button>
+            )}
+            {community && <Goals go={go} guest={guest} />}
+            {community && <Diagnostic go={go} guest={guest} />}
+            <Home {...{ go, open, q, level }} due={wDue} />
+          </>
         ) : page === "listening" ? (
           <Listening go={go} />
         ) : page === "study" ? (
@@ -316,7 +374,7 @@ function Studio({ sync, ready }) {
                   ready={ready}
                   go={go}
                 />
-                {page === "review" && (
+                {!community && page === "review" && (
                   <button onClick={() => go("drill")}>
                     문장 회상 연습 · 복습 {wDue}개
                   </button>
@@ -324,6 +382,8 @@ function Studio({ sync, ready }) {
               </>
             )}
           </>
+        ) : community && page === "settings" ? (
+          <Account guest={guest} />
         ) : page === "settings" ? (
           <>
             <h1>설정</h1>
@@ -380,7 +440,7 @@ function Studio({ sync, ready }) {
           />
         )}
         <footer>
-          TOEFL Studio　·　독립 학습 도구　·　ETS 공식 서비스가 아닙니다.
+          {brand}　·　독립 학습 도구　·　ETS 공식 서비스가 아닙니다.
         </footer>
       </main>
     </>

@@ -1,4 +1,4 @@
-import {expression} from "./expression.mjs";
+import { expression } from "./expression.mjs";
 import { gradeVoice } from "./voice.mjs";
 import { routes, reserve, cost, backupModel } from "./routes.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
@@ -24,8 +24,9 @@ const instructions: any = {
     "Coach a 45-second interview transcript. In Korean assess relevance, example and reasoning with specific advice. Correct minimally in English, then give a natural model response. Do not judge pronunciation.",
 };
 Deno.serve(async (req) => {
+  const site = env("COMMUNITY_ORIGIN");
   const headers = {
-    "Access-Control-Allow-Origin": "https://seo401b.github.io",
+    "Access-Control-Allow-Origin": site || "https://seo401b.github.io",
     "Access-Control-Allow-Headers":
       "authorization, apikey, content-type, x-client-info",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -46,19 +47,57 @@ Deno.serve(async (req) => {
     } = await db.auth.getUser(auth.slice(7));
     if (
       !user ||
-      !(
-        await db
-          .from("toefl_notebook")
-          .select("owner")
-          .eq("owner", user.id)
-          .maybeSingle()
-      ).data
+      (!site &&
+        !(
+          await db
+            .from("toefl_notebook")
+            .select("owner")
+            .eq("owner", user.id)
+            .maybeSingle()
+        ).data)
     )
       return reply({ error: "접근 권한 없음" }, 403);
+    if (site && req.headers.get("origin") !== site)
+      return reply({ error: "origin" }, 403);
     const { action, data } = await req.json();
+    if (
+      site &&
+      ![
+        "status",
+        "voice",
+        "writing",
+        "sentence",
+        "logic",
+        "diagnose",
+        "remedy",
+        "check",
+        "listenCoach",
+        "recallCoach",
+        "speech",
+      ].includes(action)
+    )
+      return reply({ error: "기본 음성과 연습을 이용하세요." }, 403);
+    const sid = site
+      ? JSON.parse(
+          atob(auth.split(".")[1].replaceAll("-", "+").replaceAll("_", "/")),
+        ).session_id
+      : null;
+    const fingerprint = site
+      ? Array.from(
+          new Uint8Array(
+            await crypto.subtle.digest(
+              "SHA-256",
+              new TextEncoder().encode(JSON.stringify([user.id, action, data])),
+            ),
+          ),
+          (x) => x.toString(16).padStart(2, "0"),
+        ).join("")
+      : "";
+
     const key = env("OPENAI_API_KEY");
     const budget = async (amount: number, model = "") => {
-      const r = await db.rpc("toefl_reserve", {
+      const r = await db.rpc(site ? "member_reserve" : "toefl_reserve", {
+        ...(site ? { who: user.id, sid, digest_key: fingerprint } : {}),
         task: action,
         engine: model,
         amount,
@@ -66,11 +105,14 @@ Deno.serve(async (req) => {
       if (r.error) throw Error("budget");
       return r.data;
     };
-    if (action === "status")
-      return reply({ ready: !!key, budget: await budget(0) });
+    if (action === "status") {
+      const info = await budget(0);
+      return reply({ ready: !!key && (!site || info.enabled), budget: info });
+    }
     if (!key)
       return reply({ error: "Supabase에 OPENAI_API_KEY 등록 필요" }, 503);
-    if(action==="expressive")return await expression(data,user,key,db,budget,reply);
+    if (action === "expressive")
+      return await expression(data, user, key, db, budget, reply);
     if (action === "voice")
       return await gradeVoice(data, key, db, budget, reply);
     const input = JSON.stringify(data);
@@ -111,9 +153,13 @@ Deno.serve(async (req) => {
     if (!hold.id)
       return reply(
         {
-          error: hold.autoLimited?"오늘 자동 생성 예산 $0.75에 도달했습니다.":hold.limited
-            ? "오늘 60회 한도에 도달했습니다."
-            : "남은 앱 예산으로 이 요청의 최대 비용을 예약할 수 없습니다.",
+          error: site
+            ? "중복 요청이거나 무료 이용 한도에 도달했습니다."
+            : hold.autoLimited
+              ? "오늘 자동 생성 예산 $0.75에 도달했습니다."
+              : hold.limited
+                ? "오늘 60회 한도에 도달했습니다."
+                : "남은 앱 예산으로 이 요청의 최대 비용을 예약할 수 없습니다.",
         },
         429,
       );

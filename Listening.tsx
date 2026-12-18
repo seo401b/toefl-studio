@@ -9,7 +9,7 @@ import { clockText } from "./readbank.mjs";
 
 const groups = ["응답", "대화", "공지", "강의"];
 const title = { full: "29분 실전", mini: "미니 시험", retry: "오답 재도전" };
-export default function Listening({ notes = false, go }) {
+export default function Listening({ complete = null, notes = false, go }) {
   const [run, set] = useState(null),
     [playing, play] = useState(false),
     [now, tick] = useState(0),
@@ -100,6 +100,7 @@ export default function Listening({ notes = false, go }) {
       correct: run.ids.filter((id, i) => run.answers[i] === bank[id][3]).length,
     };
     save("listenHistory", [r, ...history]);
+    if (complete) return complete(r);
     set(r);
     window.scrollTo(0, 0);
   }
@@ -195,6 +196,15 @@ export default function Listening({ notes = false, go }) {
             )}
           </div>
         </div>
+      </section>
+    );
+  if (!run && complete)
+    return (
+      <section>
+        <button className="primary" onClick={() => begin("full")}>
+          Listening · 29분 실전 시작
+        </button>
+        <p>{error}</p>
       </section>
     );
   const review = run?.ids || pending;

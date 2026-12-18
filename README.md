@@ -43,3 +43,16 @@ Speaking 오답에서 문제와 발화를 비교한 뒤 당시 느낌을 선택�
 Listening 시험에서는 음원이 한 번만 재생됩니다. 제출 후 오답노트에서 문항을 펼치고 재청취, 의미 회상, 재선택, 표현 복원, 원인 확인, 새 문장 순으로 진행하세요. 복습 기록은 첫 청취 점수와 별도로 유지됩니다. AI 분석에는 첫 답과 복습 답안, 대본, 이전 원인 분류가 전송됩니다.
 
 [ETS 공식 연습시험의 이메일 과제](https://www.ets.org/pdfs/toefl/toefl-ibt-full-length-practice-test-2.pdf#page=31)를 참고해 작성한 자체 문제를 사용합니다. 실전 이메일은 7분입니다.
+
+## 공개 체험판
+
+[체험 시작](https://seo401b.github.io/toefl-studio/practice/) · 로컬에서 npm run dev:community로 실행합니다. npm run build 후 npm run build:demo를 실행하면 기존 개인용 페이지와 공개용 practice 경로가 생성됩니다. 공개 체험 기록은 메모리에만 둡니다. 회원용 인증, AI와 서버 저장은 기본적으로 꺼져 있습니다.
+
+### 별도 회원 환경
+
+- 기존 개인용 프로젝트에 community.sql을 실행하지 마세요. 전용 Supabase 프로젝트에서 schema.sql, budget.sql, studio-upgrade.sql, community.sql을 순서대로 적용합니다. 가입은 이메일 인증과 동의 후에 처리합니다. 개인 기록은 이전하지 않습니다.
+- 별도 도메인 호스팅에 VITE_COMMUNITY_URL, VITE_COMMUNITY_KEY(공개 키), VITE_CONTACT, VITE_OPERATOR, VITE_POLICY_URL, VITE_TURNSTILE_KEY를 설정합니다. SMTP, 이메일 인증, 허용 리디렉션 주소와 Turnstile을 Supabase에 구성합니다. Google OAuth는 구성 후 VITE_GOOGLE=yes로 켭니다.
+- 서버에 COMMUNITY_ORIGIN을 정확한 사이트 원점으로 설정합니다. studio-account.ts는 studio-account로, 기존 코치 함수 파일은 toefl-coach로 배포합니다. 공개 프로젝트에는 별도 비밀 키를 사용합니다. studio_private.flags의 AI 스위치는 기본 꺼짐이며 비용 상한도 0입니다. 개인용과 합산할 운영 예산을 배정하기 전까지 유지합니다.
+- 운영자 지정은 권한 있는 관리자가 studio_private.members의 manager 열에서 진행합니다. 운영 화면은 인증 앱 추가 인증이 필요합니다. 신고 처리와 이용 정지, AI 중지 작업이 감사 기록에 남습니다.
+- 별도 프로젝트에서 회원가입과 복구, 삭제, 권한, 메일 전달, 실제 채점, 비용 차단, 백업 복구, 부하 테스트 및 정책 검토 후에만 독립 호스팅에 VITE_OPEN=yes를 설정합니다. GitHub Pages에서는 체험 전용 빌드를 유지합니다.
+- 로컬 DB 계약 검증은 npm install --prefix .local-sql @electric-sql/pglite@0.6.3 이후 node community-db.test.mjs로 실행합니다. 실제 Auth 세션과 메일은 검증 범위 밖입니다.

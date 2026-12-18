@@ -1,8 +1,11 @@
+import { community } from "./release";
 import React, { useEffect, useState } from "react";
 import { recovery } from "./db";
 import { parseRecovery, verifyRecovery, passwordIssue } from "./recovery.mjs";
 const redirectTo = "https://seo401b.github.io/toefl-studio/";
-export const callback = parseRecovery(new URL(location.href));
+export const callback = community
+  ? null
+  : parseRecovery(new URL(location.href));
 if (callback) history.replaceState(null, "", location.pathname);
 const invalid =
   "링크가 만료되었거나 확인할 수 없습니다. 새 메일을 요청하고 같은 브라우저에서 최신 링크를 열어 주세요.";

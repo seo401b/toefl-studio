@@ -1,0 +1,70 @@
+.welcome {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 5vw;
+  color: #122e47;
+}
+.intro {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 5%;
+  align-items: center;
+  margin: 48px 0;
+}
+.intro h1 {
+  font-size: clamp(29px, 4vw, 50px);
+  letter-spacing: -0.05em;
+  line-height: 1.25;
+}
+.intro > section,
+.intro form {
+  padding: 28px;
+  border-radius: 22px;
+  background: #edf5ff;
+}
+.welcome details {
+  padding: 18px 0;
+  border-bottom: 1px solid #dde6f2;
+}
+.welcome p {
+  line-height: 1.7;
+  color: #465e76;
+}
+.welcome input:not([type="checkbox"]),
+.onboard input,
+.onboard select {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #bfd0df;
+  border-radius: 10px;
+  margin: 8px 0;
+}
+.onboard form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.welcome button {
+  margin: 4px;
+}
+.welcome .subjects section {
+  min-width: 0;
+}
+.welcome .subjects h2 {
+  font-size: 19px;
+}
+@media (max-width: 800px) {
+  .intro {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .intro form {
+    padding: 12px;
+  }
+  .welcome {
+    padding: 16px;
+  }
+}

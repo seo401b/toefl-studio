@@ -14,7 +14,12 @@ function shuffled(xs) {
 }
 const types = ["email", "discussion"];
 const sizes = { full: [360, 420, 600], mini: [120, 180, 300] };
-export default function WritingExam({ go, ready, previous = null }) {
+export default function WritingExam({
+  complete = null,
+  go,
+  ready,
+  previous = null,
+}) {
   const [run, set] = useState(previous),
     [now, tick] = useState(Date.now()),
     [busy, lock] = useState(-1),
@@ -125,7 +130,8 @@ export default function WritingExam({ go, ready, previous = null }) {
         at: Date.now(),
       };
       persist(result);
-      set(result);
+      if (complete) complete(result);
+      else set(result);
       const events = result.sentences
         .filter((s) => s.chosen.length && s.chosen.join(" ") !== s.answer)
         .map((s) =>
@@ -185,6 +191,15 @@ export default function WritingExam({ go, ready, previous = null }) {
       lock(-1);
     }
   }
+  if (!run && complete)
+    return (
+      <section>
+        <button className="primary" onClick={() => start("full")}>
+          Writing · 23분 실전 시작
+        </button>
+        <p>{error}</p>
+      </section>
+    );
   if (!run)
     return (
       <section>

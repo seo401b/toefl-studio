@@ -271,7 +271,7 @@ function Choice({
     </div>
   );
 }
-export default function Reading({ ready, notes = false, go }) {
+export default function Reading({ complete:finishSection = null, ready, notes = false, go }) {
   const slot = notes ? "readReviewDraft" : "readDraft";
   const [run, set] = use(() => resume(state[slot], Date.now())),
     [part, jump] = use(run?.part || 0),
@@ -382,6 +382,7 @@ export default function Reading({ ready, notes = false, go }) {
       ]),
     ]);
     save("readingHistory", [result, ...history()]);
+    if (finishSection) return finishSection(result);
     set(result);
     const first = rows(result).find(
       (x) => !x.right || result.flags[x.j + "-" + x.i],
@@ -421,6 +422,18 @@ export default function Reading({ ready, notes = false, go }) {
           이어서 풀기
         </button>{" "}
         <button onClick={() => go("home")}>홈으로</button>
+      </section>
+    );
+  if (!run && finishSection)
+    return (
+      <section>
+        <button
+          className="primary"
+          disabled={!full}
+          onClick={() => start(full, true, "30분 실전")}
+        >
+          Reading · 30분 실전 시작
+        </button>
       </section>
     );
   if (!run && !notes)
