@@ -57,7 +57,7 @@ Netlify의 별도 테스트 배포에서 아래 환경변수를 지정하고 다
 | VITE_OPERATOR | 공개 운영자명 |
 | VITE_CONTACT | 공개 문의 이메일 |
 | VITE_POLICY_URL | 확정된 정책 HTTPS URL |
-| VITE_GOOGLE | yes |
+| VITE_GOOGLE | 기존 회원 로그인은 기본 활성화, no로 숨김 |
 | VITE_OPEN | yes |
 
 Supabase의 Oti 회원 등록은 아직 닫혀 있습니다. 이 상태에서도 기존 회원의 로그인, 새 테스트 이메일의 인증 메일과 Google 인증 후 복귀까지 확인할 수 있습니다. 가입 권한 오류가 표시되면 회원 등록을 열기 전까지 서비스 접근이 차단된 것입니다. 실제 외부 주소로 발송과 인증 성공을 확인하고 외부 공개에 필요한 검토까지 끝낸 뒤에만 SQL Editor에서 아래 한 줄을 실행합니다. 이 스위치는 전체 Oti 가입을 엽니다.

@@ -16,7 +16,7 @@ Node 22.14 이상에서 npm ci, npm test, npm run build를 실행합니다. main
 
 기존 프로젝트에 community.sql을 한 번 적용했습니다. studio_private.original은 이관 검증용 사본입니다. 기존 데이터를 덮어쓰거나 마이그레이션을 다시 실행하지 마세요. 서버 함수는 index.ts와 studio-account.ts를 각각 toefl-coach, studio-account로 배포합니다. 교재가 바뀌면 node catalog-build.mjs로 서버용 식별자 목록을 갱신하세요. 운영 키는 함수 환경에서만 관리합니다.
 
-신규 회원을 받기 전에 인증 메일과 Google OAuth 리디렉션, 탈퇴, 데이터 격리, 약관과 콘텐츠 권리를 확인하세요. 가입은 서버의 studio_private.flags.registration과 빌드 설정 VITE_OPEN, VITE_POLICY_URL, VITE_OPERATOR, VITE_CONTACT가 모두 준비된 후 엽니다. Google은 VITE_GOOGLE로 따로 활성화합니다. 다른 호스팅으로 변경할 때 두 함수의 COMMUNITY_ORIGIN도 일치시킵니다.
+신규 회원을 받기 전에 인증 메일과 Google OAuth 리디렉션, 탈퇴, 데이터 격리, 약관과 콘텐츠 권리를 확인하세요. 가입은 서버의 studio_private.flags.registration과 빌드 설정 VITE_OPEN, VITE_POLICY_URL, VITE_OPERATOR, VITE_CONTACT가 모두 준비된 후 엽니다. Google 로그인은 기본 활성화되며 VITE_GOOGLE=no로 숨길 수 있습니다. 다른 호스팅으로 변경할 때 두 함수의 COMMUNITY_ORIGIN도 일치시킵니다.
 
 ## 캐릭터 가이드
 

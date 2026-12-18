@@ -163,17 +163,17 @@ function App() {
           <form onSubmit={login}>
             <h2>{signup ? "회원가입" : "로그인"}</h2>
             <p>작은 수달 오티와 캠퍼스에서 영어를 배워요.</p>
-            {enrollment && import.meta.env.VITE_GOOGLE === "yes" && (
+            {import.meta.env.VITE_GOOGLE !== "no" && (
               <button
                 type="button"
                 onClick={() =>
                   db.auth.signInWithOAuth({
                     provider: "google",
-                    options: { redirectTo: redirect },
+                    options: { redirectTo: redirect, queryParams:{prompt:"select_account"} },
                   })
                 }
               >
-                Google로 계속
+                Google로 로그인
               </button>
             )}
             <label>
@@ -212,7 +212,7 @@ function App() {
             >
               이용약관과 개인정보 처리 안내
             </a>
-            <p role="status">{member ? "회원 권한을 확인하세요." : msg}</p>
+            <p role="status">{member ? "등록된 회원이 아닙니다. 로그아웃 후 기존 계정으로 다시 시도하세요." : msg}</p>
             {member && (
               <button
                 type="button"
