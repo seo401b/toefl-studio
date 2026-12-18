@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") || "";
-  if (!origin || !["https://seo401b.github.io", ...(Deno.env.get("COMMUNITY_ORIGIN")||"").split(",").map(x=>x.trim())].includes(origin)) return new Response(null,{status:403});
+  if (!origin || !["https://seo401b.github.io","https://oti-english.netlify.app", ...(Deno.env.get("COMMUNITY_ORIGIN")||"").split(",").map(x=>x.trim())].includes(origin)) return new Response(null,{status:403});
   if (!origin || req.headers.get("origin") !== origin)
     return new Response(null, { status: 403 });
   const headers = {

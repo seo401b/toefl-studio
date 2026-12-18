@@ -2,18 +2,18 @@
 
 기존 사이트는 https://seo401b.github.io/toefl-studio/ 입니다. 기존 프로젝트를 유지하고 서버 키, OAuth 비밀키와 SMTP 비밀번호는 각 서비스의 설정 화면에만 입력합니다. 채팅, GitHub, VITE_ 변수에 비밀값을 넣지 마세요.
 
-## 1. Netlify에 별도 주소 만들기
+## 1. 이미 만들어진 Netlify 사이트
 
-[Netlify](https://app.netlify.com/)에서 무료 요금제와 한도를 확인하고 **Add new project → Import an existing project → GitHub**로 들어갑니다. seo401b/toefl-studio 저장소 하나만 허용하고 main을 선택하세요. netlify.toml에서 Node 22, npm run build, dist를 지정해 두었습니다. 처음에는 가입을 닫은 상태로 배포하세요. 아래의 SITE를 실제 발급된 https://사이트명.netlify.app 으로 바꿔 사용합니다. 마지막 슬래시는 경로가 있는 URL에만 붙입니다.
+[Oti](https://oti-english.netlify.app/)와 기존 GitHub Pages를 함께 사용할 수 있도록 설정했습니다. 새 사이트를 만들 필요는 없습니다. 두 주소는 서버 함수에서 허용했습니다.
 
-[Supabase Edge Functions Secrets](https://supabase.com/dashboard/project/cuoydigfflcwajojcqmm/functions/secrets)에 COMMUNITY_ORIGIN 값을 SITE로 지정합니다. 주소만 넣고 경로나 마지막 슬래시는 제외합니다. 기존 GitHub Pages 출처는 두 서버 함수에서 계속 허용합니다. 도메인이 바뀌면 다시 설정하세요.
+최초 Netlify 배포는 정적 빌드 업로드 방식입니다. [기존 Netlify 프로젝트](https://app.netlify.com/projects/oti-english)에서 자동 배포를 원하면 Project configuration → Build & deploy → Continuous deployment에서 Link repository를 선택하고 GitHub의 seo401b/toefl-studio 저장소와 main 브랜치를 연결하세요. netlify.toml에 Node 22, npm run build, dist를 지정했습니다. 비공개 키를 빌드 변수에 추가하지 마세요. 가입 관련 VITE_ 설정은 소스에서 빌드할 때만 반영됩니다.
 
 ## 2. 인증 주소 등록
 
 [Supabase URL Configuration](https://supabase.com/dashboard/project/cuoydigfflcwajojcqmm/auth/url-configuration)에서 Redirect URLs에 다음 두 주소를 등록합니다.
 
 - https://seo401b.github.io/toefl-studio/
-- SITE/
+- https://oti-english.netlify.app/
 
 기존에 등록된 다른 서비스 주소는 삭제하지 마세요. Site URL은 프로젝트 전체의 기본값입니다. 다른 서비스에서 쓰고 있다면 그대로 유지하세요. Oti는 돌아올 주소를 개별 요청에 포함합니다. 새 도메인에서는 다시 로그인해야 합니다.
 
@@ -21,7 +21,7 @@
 
 1. [Google Auth Platform](https://console.cloud.google.com/auth/overview)에서 프로젝트를 선택하거나 만듭니다. Branding에 Oti, 지원 이메일, 개발자 연락처를 등록합니다. 공개 전에 실제 개인정보처리방침 및 이용약관 URL을 넣고 도메인 소유권을 확인하세요.
 2. Audience에서 External을 선택하고 Testing 단계에서 본인 Google 계정을 테스트 사용자로 추가합니다. Data Access는 openid, email, profile 기본 범위만 사용합니다.
-3. Clients → Create client → Web application을 선택합니다. Authorized JavaScript origins에 https://seo401b.github.io 와 SITE를 각각 넣습니다. /toefl-studio/ 경로는 여기에 넣지 않습니다.
+3. Clients → Create client → Web application을 선택합니다. Authorized JavaScript origins에 https://seo401b.github.io 와 https://oti-english.netlify.app 을 각각 넣습니다. /toefl-studio/ 경로는 여기에 넣지 않습니다.
 4. Authorized redirect URIs에는 아래 한 줄을 등록합니다.
 
 ```

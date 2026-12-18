@@ -26,7 +26,7 @@ const instructions: any = {
 };
 Deno.serve(async (req) => {
   const site = req.headers.get("origin") || "";
-  if (!site || !["https://seo401b.github.io", ...(Deno.env.get("COMMUNITY_ORIGIN")||"").split(",").map(x=>x.trim())].includes(site)) return new Response(null,{status:403});
+  if (!site || !["https://seo401b.github.io","https://oti-english.netlify.app", ...(Deno.env.get("COMMUNITY_ORIGIN")||"").split(",").map(x=>x.trim())].includes(site)) return new Response(null,{status:403});
   const headers = {
     "Access-Control-Allow-Origin": site || "https://seo401b.github.io",
     "Vary":"Origin",
