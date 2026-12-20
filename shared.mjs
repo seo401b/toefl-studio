@@ -87,7 +87,7 @@ export async function supply(db, owner, mode, call, reply) {
       previous: avoid,
     });
     if (!made.ok) return made;
-    const x = (await made.json()).result;
+    const generated=await made.json(); const x=generated.result;
     if (action === "readingTask") x.kind = kind;
     if (
       !check(action, kind, x) ||
@@ -114,7 +114,7 @@ export async function supply(db, owner, mode, call, reply) {
         { error: "검수에서 제외된 문제입니다. 다른 연습을 진행해 주세요." },
         422,
       );
-    item = { ...x, id: topic + ":" + crypto.randomUUID(), seed: 0 };
+    item = { ...x, generatedBy:generated.model||"unknown",generatedAt:Date.now(),id: topic + ":" + crypto.randomUUID(), seed: 0 };
     if (x.lines) item.category = kind;
     if (x.tasks)
       item.tasks = x.tasks.map((t) => [

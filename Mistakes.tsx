@@ -1,3 +1,4 @@
+import { scores, ReportIssue } from "./Hub";
 import Oti from "./Oti";
 import React, { useState, useEffect, useRef } from "react";
 import { state, save, ask } from "./sync";
@@ -8,13 +9,13 @@ import { historyRecords } from "./notebook.mjs";
 import { player, spoken } from "./sound";
 import { speak } from "./speaking.mjs";
 import { during, changeArea, kday } from "./studytime.mjs";
-const common =
-  "시간 부족|집중력 저하|단순 실수|문제 요구사항 오해|난이도가 높음|확신 없이 추측|긴장 또는 당황|기억나지 않음";
-const reasons = [
-  "어휘 부족|문장 구조 해석 실패|지시어 연결 실패|문단 관계 파악 실패|핵심 주제 파악 실패|추론 실패|근거 위치를 찾지 못함|선택지 패러프레이징 이해 실패|함정 선택지에 속음|철자 및 문법 오류|읽는 속도가 느림",
-  "소리 자체를 듣지 못함|연음 및 약화음 인식 실패|의미 처리 지연|실시간 문장 구조 파악 실패|앞 내용 기억 실패|마지막 변경 사항을 놓침|화자의 의도 및 감정 오해|숫자·시간·장소 혼동|핵심 표현 인식 실패|대본을 보면 바로 이해됨|선택지 해석 실패",
-  "문제 요구사항 누락|템플릿 회상 실패|논리 전개 부족|근거 부족|사례 구체성 부족|주장과 사례의 연결 부족|문법 오류|어휘 및 표현 선택 오류|문장 연결 부자연스러움|이메일 어조 및 관계 설정 오류|반복 표현 과다|아이디어 부족",
-  "처음부터 잘못 들음|문장 앞부분 기억 실패|문장 뒷부분 기억 실패|의미 단위 기억 실패|익숙한 구문 회상 실패|단어 조합을 놓침|문장 구조 인식 실패|표현 인출 지연|발음 및 강세 문제|억양 및 리듬 문제|과도한 침묵|답변 아이디어 부족|시간 내 답변 미완성",
+const causes = [
+  "어휘",
+  "문법 및 문장 구조",
+  "내용 이해",
+  "추론 및 문제 해석",
+  "시간 부족",
+  "단순 실수",
 ];
 const day = 86400000;
 function read(p, q) {
@@ -292,6 +293,16 @@ export default function Review({ notes, ready, go, Scene }) {
   return (
     <section>
       <h2>{order[notes]} 오답</h2>
+      {rows.some(filters["복습 예정"]) && (
+        <button
+          className="primary"
+          onClick={() =>
+            start({ rows: rows.filter(filters["복습 예정"]).slice(0, 10) })
+          }
+        >
+          오늘 복습 시작 →
+        </button>
+      )}
       <div className="rdbar">
         {Object.entries(filters).map(([k, f]) => (
           <button
@@ -344,8 +355,14 @@ export default function Review({ notes, ready, go, Scene }) {
             {x.title}
             <small>
               {x.flag ? "★ 헷갈림 · " : ""}
-              {x.tags?.join(" · ") || "원인 미지정"}　
-              {x.done ? "해결" : x.runs.length ? "재도전" : ""}
+              {x.tags?.join(" · ") || x.topic || "미분류"}　
+              {x.due
+                ? x.due <= Date.now()
+                  ? "오늘 복습"
+                  : kday(x.due) + " 복습"
+                : x.done
+                  ? "해결"
+                  : "미해결"}
             </small>
           </span>
         </label>
@@ -354,7 +371,7 @@ export default function Review({ notes, ready, go, Scene }) {
         <div className="choices">
           <details>
             <summary>원인 지정 · 처음 고른 항목이 대표 원인입니다</summary>
-            {(common + "|" + reasons[notes]).split("|").map((t) => (
+            {causes.map((t) => (
               <button
                 key={t}
                 aria-pressed={tags.includes(t)}
@@ -516,17 +533,56 @@ function Insights({ all, ready, start }) {
     </>
   );
 }
+export function Focus({ group, Scene, go }) {
+  return (
+    <Test
+      quiz={{ name: group.name, rows: group.rows.slice(0, 8) }}
+      Scene={Scene}
+      leave={() => go("profile")}
+    />
+  );
+}
 function dailySet(today) {
   const all = collect(state);
   const due = all.filter((x) => (x.due ? x.due <= Date.now() : !x.done));
-  const weak = summary(due)[0];
-  const review = [...new Set([...(weak?.rows || []), ...due])].slice(0, 2);
+  const bands = scores(),
+    target = Number(state.otiGoal?.band) || 5;
+  const counts = bands.map(
+    (_, i) =>
+      all
+        .filter((x) => x.area === i)
+        .flatMap((x) => x.runs)
+        .filter((r) => r.at > Date.now() - 7 * day).length,
+  );
+  const areaWeight = (i) =>
+    (25 * Math.max(0, target - (bands[i].value ?? target))) / 5 +
+    10 / (1 + counts[i]);
+  const priority = (x) =>
+    areaWeight(x.area) +
+    30 * Math.min(1, x.runs.filter((r) => !r.pass).length / 3) +
+    20 * Math.min(1, Math.max(0, (Date.now() - (x.due || x.at)) / (7 * day))) +
+    15 *
+      (1 -
+        x.runs.slice(-3).filter((r) => r.pass).length /
+          Math.max(1, Math.min(3, x.runs.length)));
+  due.sort((a, b) => priority(b) - priority(a));
+  const weak = summary(due).sort(
+    (a, b) => b.count + priority(b.rows[0]) - a.count - priority(a.rows[0]),
+  )[0];
+  let essays = 0;
+  const review = [...new Set([...(weak?.rows || []), ...due])]
+    .filter((x) => x.area !== 2 || x.key != null || ++essays <= 1)
+    .slice(0, 4);
+  const size = review.some((x) => x.area === 2 && x.key == null) ? 6 : 12;
   const used = new Set(all.map((x) => x.id));
   const pool = new Map();
   function add(x) {
-    if (!used.has(x.id) && pool.size < 5 - review.length) pool.set(x.id, x);
+    if (!used.has(x.id) && pool.size < size - review.length) pool.set(x.id, x);
   }
-  if (weak && (weak.area !== 2 || weak.rows[0].type)) fresh(weak).forEach(add);
+  if (weak && (weak.area !== 2 || weak.rows[0].type))
+    fresh(weak)
+      .filter((x) => x.area !== 2 || ++essays <= 1)
+      .forEach(add);
   const reading = available(state).pool;
   const listening = ears(state);
   const tasks = writingPool(state).tasks;
@@ -563,13 +619,15 @@ function dailySet(today) {
           why: prompt,
         })),
   ];
-  const first = weak?.area ?? 0;
+  const first =
+    weak?.area ?? [0, 2, 1, 3].sort((a, b) => areaWeight(b) - areaWeight(a))[0];
   const groups = [first, ...[0, 2, 1, 3].filter((i) => i !== first)].map((i) =>
     candidates[i](),
   );
+  if (weak) groups[0].slice(0, 4).forEach(add);
   for (
     let j = 0;
-    pool.size < 5 - review.length && groups.some((g) => j < g.length);
+    pool.size < size - review.length && groups.some((g) => j < g.length);
     j++
   )
     for (const g of groups) if (g[j]) add(g[j]);
@@ -729,7 +787,7 @@ function Test({ quiz, leave, Scene }) {
   }
   function submit(pass) {
     const at = Date.now(),
-      runs = x.runs || [],
+      runs = state.marks?.[x.id]?.runs || x.runs || [],
       prior = runs.at(-1),
       level = pass ? Math.min(4, (prior?.pass ? prior.level : -1) + 1) : -1;
     const item = {
@@ -741,7 +799,10 @@ function Test({ quiz, leave, Scene }) {
       pass,
       level,
       relapse: !!prior?.pass && !pass,
-      due: at + [1, 3, 7, 14, 30][Math.max(0, level)] * day,
+      due:
+        pass && prior?.level === 4 && prior.pass
+          ? null
+          : at + [1, 3, 7, 14, 30][Math.max(0, level)] * day,
       seconds: Math.round((at - began.current) / 1000),
     };
     if (!x.runs)
@@ -764,6 +825,7 @@ function Test({ quiz, leave, Scene }) {
   return (
     <section>
       <div className="rdbar">
+        <ReportIssue item={x.id + " " + x.title} />
         <b>
           {quiz.today &&
             order[x.area] + (x.review ? " · 복습 " : " · 새 문제 ")}

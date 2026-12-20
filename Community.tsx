@@ -22,6 +22,17 @@ async function rpc(name, params = {}) {
 }
 async function leave(global = false) {
   const user = (await db.auth.getSession()).data.session?.user;
+  if (user && window.caches)
+    try {
+      const box = await caches.open("oti-voice");
+      await Promise.all(
+        (await box.keys())
+          .filter((k) =>
+            k.url.startsWith(location.origin + "/oti:" + user.id + ":"),
+          )
+          .map((k) => box.delete(k)),
+      );
+    } catch {}
   const { error } = await db.auth.signOut({
     scope: global ? "global" : "local",
   });
@@ -99,7 +110,6 @@ export function Account({ sync, go }) {
     [busy, lock] = useState(false),
     [msg, say] = useState(""),
     [nick, rename] = useState(state.nickname || "오티와 공부하는 나"),
-    [field, select] = useState("password"),
     [avatar, choose] = useState(state.avatar || "book"),
     [danger, confirmAction] = useState(false);
   useEffect(() => {
@@ -203,78 +213,7 @@ export function Account({ sync, go }) {
               title="로그인 및 보안"
               note="로그인 방식 · 기기 관리"
             >
-              <p>
-                {user?.identities
-                  ?.map((i) =>
-                    i.provider === "google"
-                      ? "Google"
-                      : i.provider === "email"
-                        ? "이메일"
-                        : i.provider,
-                  )
-                  .join(" · ")}
-              </p>
-              {user?.identities?.some((i) => i.provider === "email") && (
-                <form
-                  key={field}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const el = e.currentTarget,
-                      f = new FormData(el);
-                    if (
-                      field === "password" &&
-                      f.get("again") !== f.get("value")
-                    )
-                      return say("두 비밀번호가 일치하지 않아요.");
-                    run(
-                      async () => {
-                        const { error } = await db.auth.updateUser(
-                          { [field]: f.get("value") },
-                          { emailRedirectTo: redirect },
-                        );
-                        if (error) throw error;
-                        el.reset();
-                      },
-                      field === "email"
-                        ? "이메일 변경 인증 메일을 확인하세요."
-                        : "비밀번호를 변경했어요.",
-                    );
-                  }}
-                >
-                  <select
-                    aria-label="변경 항목"
-                    value={field}
-                    onChange={(e) => select(e.target.value)}
-                  >
-                    <option value="password">비밀번호 변경</option>
-                    <option value="email">이메일 변경</option>
-                  </select>
-                  <input
-                    required
-                    name="value"
-                    type={field}
-                    minLength={field === "password" ? 12 : 1}
-                    autoComplete={
-                      field === "password" ? "new-password" : "email"
-                    }
-                    placeholder={
-                      field === "email" ? "새 이메일" : "새 비밀번호 12자 이상"
-                    }
-                  />
-                  {field === "password" && (
-                    <input
-                      required
-                      type="password"
-                      name="again"
-                      autoComplete="new-password"
-                      placeholder="새 비밀번호 확인"
-                    />
-                  )}
-                  <button disabled={busy} className="primary">
-                    변경하기
-                  </button>
-                </form>
-              )}
+              <p>Google 계정으로 로그인 중</p>{" "}
               <button disabled={busy} onClick={() => logout(true)}>
                 모든 기기에서 로그아웃
               </button>

@@ -1,3 +1,4 @@
+import { ReportIssue } from "./Hub";
 import { counter } from "./studytime.mjs";
 import { ModeBar } from "./Practice";
 import { focusWord } from "./readbank.mjs";
@@ -278,7 +279,11 @@ export default function Reading({
   go,
 }) {
   const slot = notes ? "readReviewDraft" : "readDraft";
-  const [run, set] = use(() => resume(state[slot], Date.now())),
+  const [run, set] = use(() =>
+      state[slot]?.real
+        ? { ...state[slot], since: Date.now() }
+        : resume(state[slot], Date.now()),
+    ),
     [part, jump] = use(run?.part || 0),
     [n, select] = use(run?.n || 0),
     [err, error] = use(""),
@@ -357,6 +362,7 @@ export default function Reading({
     const t = Date.now(),
       budget = targets(list).reduce((a, b) => a + b, 0);
     set({
+      real: mode === "30분 실전",
       ps: list,
       mode,
       answers: {},
@@ -779,6 +785,11 @@ export default function Reading({
               ? "응답 " + count + " / " + list.length
               : "정답 " + score(list)}
           </b>
+          {active && (
+            <ReportIssue
+              item={"Reading " + run.ps[part].title + " #" + (n + 1)}
+            />
+          )}{" "}
           {active && run.until > 0 ? (
             <strong className={remaining <= 60 ? "bad" : "rdclock"}>
               남은 시간 {clockText(remaining)}

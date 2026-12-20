@@ -1,9 +1,10 @@
+import { ReportIssue } from "./Hub";
 import { during, counter } from "./studytime.mjs";
 import { oralPool } from "./inventory";
 import { spoken } from "./sound";
 import React, { useState, useEffect, useRef } from "react";
 import { sets, questions, convert, encode, speak } from "./speaking.mjs";
-import { ask, save, state } from "./sync";
+import { cacheKey, ask, save, state } from "./sync";
 import { OralPractice, OldOral } from "./Practice";
 import { Mic, Headphones, AudioLines } from "lucide-react";
 const modes = {
@@ -26,8 +27,15 @@ function summary(rows) {
         "문항 채점"
     : "미채점";
 }
-export default function Speaking({ complete = null, ready, go }) {
-  const [page, view] = useState(complete ? "setup" : "study"),
+export default function Speaking({
+  complete = null,
+  ready,
+  go,
+  openHistory = false,
+}) {
+  const [page, view] = useState(
+      complete ? "setup" : openHistory ? "history" : "study",
+    ),
     [idx, choose] = useState(0),
     [mode, select] = useState("all"),
     [phase, status] = useState(""),
@@ -168,11 +176,48 @@ export default function Speaking({ complete = null, ready, go }) {
       ...(state.oralHistory || []).filter((x) => x.id !== item.id),
     ]);
   }
-  async function run(items, start = 0, retry = false) {
+  async function restoreRows(h) {
+    Object.assign(r, {
+      id: h.id,
+      title: h.title,
+      seconds: h.seconds,
+      replay: h.replay,
+    });
+    r.rows = await Promise.all(
+      h.rows.map(async (x, i) => {
+        try {
+          const box = await caches.open("oti-voice");
+          const res = await box.match(
+            location.origin + "/" + cacheKey(h.id + "-" + i),
+          );
+          if (res) {
+            const blob = await res.blob();
+            return {
+              ...x,
+              blob,
+              url: url(blob),
+              levels: JSON.parse(res.headers.get("levels") || "[]"),
+            };
+          }
+        } catch {}
+        return x;
+      }),
+    );
+    render(r.rows);
+    name(h.title);
+  }
+  async function run(items, start = 0, retry = false, resuming = false) {
     document.querySelectorAll("audio").forEach((a) => a.pause());
     stop();
     const token = r.token;
-    if (!retry) {
+    if (
+      !retry &&
+      !resuming &&
+      state.oralDraft &&
+      !confirm("현재 진행 중인 말하기 시험을 새 세트로 바꿀까요?")
+    )
+      return;
+    if (!retry && !resuming) {
       r.id = Date.now();
       r.replay = replay;
       r.seconds = 0;
@@ -184,6 +229,15 @@ export default function Speaking({ complete = null, ready, go }) {
       r.rows = items;
       render(items);
     }
+    if (!retry)
+      save("oralDraft", {
+        id: r.id,
+        title: r.title,
+        seconds: r.seconds,
+        replay: r.replay,
+        rows: r.rows.map(({ blob, url, levels, ...x }) => x),
+        start,
+      });
     const base = counter(3) - r.seconds;
     move(start);
     change("exam");
@@ -213,12 +267,32 @@ export default function Speaking({ complete = null, ready, go }) {
         patch(i, {
           recordedAt: Date.now(),
           ...clip,
+          retaken: retry,
           url: url(clip.blob),
           grade: null,
           model: null,
         });
         r.seconds = counter(3) - base;
         persist();
+        if (!retry)
+          save(
+            "oralDraft",
+            i + 1 < items.length
+              ? { ...state.oralHistory[0], start: i + 1 }
+              : null,
+          );
+        try {
+          const box = await caches.open("oti-voice");
+          await box.put(
+            location.origin + "/" + cacheKey(r.id + "-" + i),
+            new Response(clip.blob, {
+              headers: { levels: JSON.stringify(clip.levels) },
+            }),
+          );
+        } catch {
+          warn("이 브라우저에서는 녹음 복구를 지원하지 않아요.");
+        }
+        if (token !== r.token) return;
       }
       if (complete && !retry) complete({ id: r.id, seconds: r.seconds });
       change("result");
@@ -279,6 +353,20 @@ export default function Speaking({ complete = null, ready, go }) {
     .filter((i) => i >= 0);
   return (
     <div className="oral">
+      {state.oralDraft && page !== "exam" && (
+        <section>
+          <button
+            className="primary"
+            onClick={async () => {
+              const h = state.oralDraft;
+              await restoreRows(h);
+              run(r.rows, h.start, false, true);
+            }}
+          >
+            Speaking {state.oralDraft.start + 1}번부터 이어서 녹음
+          </button>
+        </section>
+      )}
       {!complete && page !== "exam" && (
         <div className="tabs">
           {Object.entries({
@@ -372,20 +460,16 @@ export default function Speaking({ complete = null, ready, go }) {
               시작됩니다. 녹음 중에는 이 화면을 열어 두세요.
             </p>
             <p>
-              시험 종료 후 원하는 문항 또는 전체를 채점할 수 있습니다. 채점을
+              시험을 마치고 원하는 문항 또는 전체를 채점할 수 있습니다. 채점을
               누르면 해당 녹음과 질문이 OpenAI로 전송됩니다. 녹음은 이
-              화면에서만 재생되며 텍스트 결과만 동기화됩니다.
+              브라우저에서 재생되며 텍스트 결과만 동기화됩니다.
             </p>
             <button
               className="primary"
               disabled={!!busy}
               onClick={() => {
-                if (!s) return window.studio.restock("s:full");if (
-                  !r.id ||
-                  confirm(
-                    "새 시험을 시작하면 현재 녹음은 다시 들을 수 없습니다. 시작할까요?",
-                  )
-                )
+                if (!s) return window.studio.restock("s:full");
+                if (!r.id || confirm("새 시험을 시작할까요?"))
                   run(questions(s, mode));
               }}
             >
@@ -396,6 +480,7 @@ export default function Speaking({ complete = null, ready, go }) {
       )}
       {page === "exam" && q && (
         <section className="booth">
+          <ReportIssue key={position} item={"Speaking " + q.question} />
           <small>
             {label(q)}　/　{position + 1} of {rows.length}
           </small>
@@ -403,8 +488,8 @@ export default function Speaking({ complete = null, ready, go }) {
             {rows.length === 1
               ? q.practice || "다시 말하기"
               : q.type === "repeat"
-                ? s.place
-                : s.topic}
+                ? title
+                : title}
           </h2>
           <progress max={rows.length} value={position + 1} />
           <h1 role="status">
@@ -427,12 +512,10 @@ export default function Speaking({ complete = null, ready, go }) {
           <button
             onClick={() => {
               if (
-                confirm(
-                  "여기까지 제출할까요? 현재 녹음 중인 답변은 제외됩니다.",
-                )
+                confirm("저장 후 나갈까요? 현재 문항은 다시 녹음해야 해요.")
               ) {
                 stop();
-                change("result");
+                go("home");
               }
             }}
           >
@@ -445,8 +528,7 @@ export default function Speaking({ complete = null, ready, go }) {
           <h2>Speaking 학습 기록</h2>
           <OldOral />
           <p>
-            연습과 시험의 문항 및 피드백을 보관합니다. 녹음 파일은 현재
-            화면에서만 재생됩니다.
+            녹음은 이 브라우저에서 로그아웃하기 전까지 다시 들을 수 있어요.{" "}
           </p>
           {!state.oralHistory?.length && (
             <section>아직 시험 기록이 없습니다.</section>
@@ -457,9 +539,8 @@ export default function Speaking({ complete = null, ready, go }) {
               <h3>{h.title}</h3>
               <p>{summary(h.rows)}</p>
               <button
-                onClick={() => {
-                  name(h.title);
-                  render(h.rows);
+                onClick={async () => {
+                  await restoreRows(h);
                   view("past");
                 }}
               >
@@ -487,7 +568,7 @@ export default function Speaking({ complete = null, ready, go }) {
               AI 연습용 문항 점수입니다. 미채점 문항은 평균에서 제외됩니다.
               발음과 억양은 녹음에 근거한 추정입니다.
             </p>
-            {page === "result" && pending.length > 0 && (
+            {pending.length > 0 && (
               <button
                 className="primary"
                 disabled={!ready || !!busy}
@@ -594,12 +675,17 @@ export default function Speaking({ complete = null, ready, go }) {
                     pronunciation: "발음과 명료도",
                     intonation: "강세와 억양",
                     fluency: "속도와 끊어 읽기",
+                    grammar: "문법과 표현",
+                    content: "내용 전달",
                     exercise: "다음 연습",
-                  }).map(([k, v]) => (
-                    <p key={k}>
-                      <b>{v}</b>　{x.grade[k]}
-                    </p>
-                  ))}
+                  }).map(
+                    ([k, v]) =>
+                      x.grade[k] && (
+                        <p key={k}>
+                          <b>{v}</b>　{x.grade[k]}
+                        </p>
+                      ),
+                  )}
                   <div className="flow">{x.grade.example}</div>
                   <button onClick={() => listen(x.grade.example)}>
                     예시 듣기

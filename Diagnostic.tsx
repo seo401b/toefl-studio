@@ -1,3 +1,4 @@
+import { ReportIssue } from "./Hub";
 import React, { useState } from "react";
 import { save, state } from "./sync";
 import { db } from "./db";
@@ -93,6 +94,7 @@ export default function Diagnostic({ go, guest }) {
             {n + 1} / 4 · {items[n][0]}
           </b>
           {n === 1 && <audio controls src="./ear/0.mp3" />}
+          <ReportIssue item={"진단 " + items[n][1]} />
           <p>{items[n][1]}</p>
           {items[n][2].map((a, i) => (
             <button className="rdoption" key={a} onClick={() => answer(i)}>

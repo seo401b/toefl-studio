@@ -2,7 +2,7 @@
 
 [매일 조금씩, 오티와 함께](https://seo401b.github.io/toefl-studio/) · A little better, every day.
 
-Google로 가입할 수 있으며 기존 이메일 로그인은 유지합니다. 관리자 기능에는 TOTP 인증이 필요합니다.
+Oti는 Google 로그인만 제공합니다. 공유 인증 프로젝트의 다른 로그인 방식은 그대로 유지됩니다. 비공개 검토 목록 studio_private.oti_review_queue에는 미처리 신고가 2회 이상인 문항이 나타납니다.
 
 ## 학습
 
@@ -10,7 +10,7 @@ Google로 가입할 수 있으며 기존 이메일 로그인은 유지합니다.
 
 ## 운영
 
-[Google 로그인, 이메일 인증, Netlify 배포 및 공개 전 확인](LAUNCH.md) · 브라우저 테스트는 node account.test.mjs로 실행합니다.
+[Google 로그인, 이메일 인증, Netlify 배포 및 공개 전 확인](LAUNCH.md) · 브라우저 테스트는 node account.test.mjs 및 node recovery-ui.test.mjs로 실행합니다.
 
 Node 22.14 이상에서 npm ci, npm test, npm run build를 실행합니다. main 변경 시 Pages가 dist만 배포합니다. 개발용 미리보기는 npm run dev로 실행한 127.0.0.1에서만 지원합니다.
 

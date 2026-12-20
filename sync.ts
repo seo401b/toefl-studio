@@ -7,6 +7,27 @@ export let state: any = {};
 let owner = "",
   timer,
   changes = 0;
+export const cacheKey = (k) => "oti:" + owner + ":" + k;
+const drafts = [
+  "combined",
+  "writeDraft",
+  "listenDraft",
+  "oralDraft",
+  "readDraft",
+  "readReviewDraft",
+  "dailySet",
+];
+function cacheDraft(k) {
+  if (!owner || !drafts.includes(k)) return;
+  try {
+    localStorage.setItem(
+      cacheKey(k),
+      JSON.stringify({ value: state[k], rev: versions.get(k) || 0 }),
+    );
+  } catch {
+    notify("기기 저장 공간 부족 · 동기화를 확인하세요");
+  }
+}
 const dirty = new Map<string, number>(),
   versions = new Map<string, number>();
 let pendingSave: Promise<void> | null = null;
@@ -22,14 +43,20 @@ async function syncRecords() {
     if (error) {
       notify(
         error.code === "40001"
-          ? "동시 수정 감지 · 백업 후 다시 열어 주세요"
+          ? "동시 수정 감지 · 다른 탭의 변경 사항을 확인하세요"
           : "저장 대기 · 연결 확인",
       );
       return;
     }
     for (const item of batch) {
       versions.set(item.kind, item.rev + 1);
-      if (dirty.get(item.kind) === item.n) dirty.delete(item.kind);
+      if (dirty.get(item.kind) === item.n) {
+        dirty.delete(item.kind);
+        if (drafts.includes(item.kind))
+          try {
+            localStorage.removeItem(cacheKey(item.kind));
+          } catch {}
+      } else cacheDraft(item.kind);
     }
   }
   notify("동기화 완료");
@@ -45,6 +72,12 @@ export async function load(user: string, fn: (s: string) => void) {
   owner = user;
   state = Object.fromEntries(data.map((x) => [x.kind, x.payload]));
   for (const row of data) versions.set(row.kind, row.rev);
+  for (const k of drafts)
+    try {
+      const local = JSON.parse(localStorage.getItem(cacheKey(k)) || "null");
+      if (local && local.rev === (versions.get(k) || 0)) save(k, local.value);
+    } catch {}
+  window.addEventListener("pagehide", flush);
   window.addEventListener("online", flush);
   notify("동기화 완료");
 }
@@ -52,12 +85,16 @@ export function save(k: string, v: any) {
   record(state, k, v);
   state[k] = structuredClone(v);
   if (!owner) return;
+  cacheDraft(k);
   changes++;
   dirty.set(k, changes);
   if (state.activity) dirty.set("activity", changes);
   notify("저장 중");
-  clearTimeout(timer);
-  timer = setTimeout(flush, 600);
+  if (!timer)
+    timer = setTimeout(() => {
+      timer = null;
+      flush();
+    }, 600);
 }
 export const hasUnsavedChanges = () => dirty.size > 0;
 export async function flush() {

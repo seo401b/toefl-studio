@@ -1,3 +1,4 @@
+import { ReportIssue } from "./Hub";
 import { ears } from "./inventory";
 import { player } from "./sound";
 import { counter } from "./studytime.mjs";
@@ -10,9 +11,20 @@ import { clockText } from "./readbank.mjs";
 const groups = ["응답", "대화", "공지", "강의"];
 const title = { full: "29분 실전", mini: "미니 시험", retry: "오답 재도전" };
 export default function Listening({ complete = null, notes = false, go }) {
-  const [run, set] = useState(null),
+  const [run, set] = useState(() =>
+      !notes && state.listenDraft
+        ? {
+            ...state.listenDraft,
+            base: counter(1) - (state.listenDraft.elapsed || 0),
+            until:
+              state.listenDraft.remaining != null
+                ? Date.now() + state.listenDraft.remaining
+                : state.listenDraft.until,
+          }
+        : null,
+    ),
     [playing, play] = useState(false),
-    [now, tick] = useState(0),
+    [now, tick] = useState(Date.now()),
     [error, warn] = useState(""),
     [screen, show] = useState("연습"),
     [replay, again] = useState(false),
@@ -46,17 +58,23 @@ export default function Listening({ complete = null, notes = false, go }) {
         }),
     );
   const pending = missed.filter((i) => filter === "전체" || kind(i) === filter);
+  const [restore, restoreAudio] = useState(!!run && !run.heard);
   function stop() {
     audio.stop();
     ref.current = null;
   }
-  async function sound(i) {
+  async function sound(i, offset = 0) {
     stop();
     ref.current = i;
     play(true);
     warn("");
     try {
-      await audio.play(i);
+      await audio.play(i, 1, null, null, offset, (t) => {
+        if (ref.current === i)
+          set((old) => (old && !old.at ? { ...old, offset: t } : old));
+      });
+      if (ref.current === i)
+        set((old) => (old && !old.at ? { ...old, heard: true } : old));
       if (ref.current === i) play(false);
     } catch {
       if (ref.current === i) warn("재생 실패 · 다시 연결");
@@ -98,11 +116,27 @@ export default function Listening({ complete = null, notes = false, go }) {
       total: run.ids.length,
       correct: run.ids.filter((id, i) => run.answers[i] === bank[id][3]).length,
     };
+    save("listenDraft", null);
     save("listenHistory", [r, ...history]);
     if (complete) return complete(r);
     set(r);
     window.scrollTo(0, 0);
   }
+  React.useLayoutEffect(() => {
+    if (!active) return;
+    const store = () =>
+      save("listenDraft", {
+        ...run,
+        elapsed: counter(1) - run.base,
+        remaining:
+          run.mode !== "full" && run.until
+            ? Math.max(0, run.until - Date.now())
+            : null,
+      });
+    store();
+    window.addEventListener("pagehide", store);
+    return () => window.removeEventListener("pagehide", store);
+  }, [run]);
   useEffect(() => {
     if (!active) return;
     window.examRunning = true;
@@ -118,12 +152,19 @@ export default function Listening({ complete = null, notes = false, go }) {
   }, [now, active]);
   function next() {
     const n = run.n + 1;
-    if (n === run.ids.length) return submit();
+    if (n === run.ids.length) {
+      if (
+        run.answers.filter((x) => x != null).length < run.ids.length &&
+        !confirm("미응답 문항이 있어요. 제출할까요?")
+      )
+        return;
+      return submit();
+    }
     const track = bank[run.ids[n]][0];
     if (track !== q[0]) {
       sound(track);
     }
-    set({ ...run, n });
+    set({ ...run, n, heard: track === q[0], offset: 0 });
     window.scrollTo(0, 0);
   }
   const q = active ? bank[run.ids[run.n]] : null;
@@ -134,6 +175,15 @@ export default function Listening({ complete = null, notes = false, go }) {
           <b>
             Listening　{run.n + 1} / {run.ids.length} · {kind(run.ids[run.n])}
           </b>
+          <ReportIssue item={"Listening " + run.ids[run.n] + " " + q[1]} />
+          <button
+            onClick={() => {
+              window.examRunning = false;
+              go("home");
+            }}
+          >
+            저장 후 나가기
+          </button>
           <strong className="rdclock">
             {run.until
               ? clockText(Math.max(0, Math.ceil((run.until - now) / 1000)))
@@ -145,7 +195,16 @@ export default function Listening({ complete = null, notes = false, go }) {
         <progress value={run.n} max={run.ids.length} />
         <div className="earTest">
           <div>
-            {playing ? (
+            {restore ? (
+              <button
+                onClick={() => {
+                  restoreAudio(false);
+                  sound(q[0], run.offset || 0);
+                }}
+              >
+                이어서 듣기
+              </button>
+            ) : playing ? (
               <>
                 <h2>음성을 들어 보세요.</h2>
                 <p>각 음원은 한 번만 재생됩니다.</p>

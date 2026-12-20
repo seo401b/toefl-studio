@@ -401,3 +401,175 @@ header.otiHead button[aria-label="마이페이지"] {
 .account .accountGrid {
   grid-template-columns: 1fr;
 }
+body {
+  background: #fafaf6;
+}
+.hub {
+  margin: 10px 0 18px;
+}
+.hubHead,
+.hub form,
+.bands article button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hubHead {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.hubHead h1 {
+  font-size: clamp(23px, 3vw, 32px);
+  letter-spacing: -0.05em;
+  margin: 0;
+}
+.hubHead button,
+.flagOti {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  border-radius: 24px;
+  color: #405d42;
+}
+.hub form {
+  flex-wrap: wrap;
+  margin: 12px 0 20px;
+}
+.hub input,
+.hub select,
+.reportOti select {
+  padding: 10px;
+  border: 1px solid #d4dfd1;
+  border-radius: 10px;
+  background: white;
+}
+.bands {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 16px;
+}
+.bands article,
+.reportOti {
+  background: white;
+  border: 1px solid #e0e6db;
+  padding: 24px;
+  border-radius: 22px;
+  min-width: 0;
+}
+.bands article:first-child {
+  background: #253f34;
+  color: white;
+}
+.bands article:first-child :is(p, small, summary, details) {
+  color: #d8e7d8;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.bands summary {
+  cursor: pointer;
+}
+.bigBand {
+  font-size: 36px;
+  font-weight: 700;
+  margin-top: 15px;
+}
+.bands article button {
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 11px 0;
+  text-align: left;
+  font-size: 15px;
+}
+.bands article button b {
+  width: 78px;
+}
+.bands article button small {
+  width: 62px;
+  text-align: right;
+}
+.bands article button:hover {
+  color: #628561;
+}
+.bands meter {
+  flex: 1;
+  min-width: 18px;
+  height: 16px;
+}
+.bands meter::-webkit-meter-bar {
+  background: #edf1ea;
+  border: 0;
+}
+.bands meter::-webkit-meter-optimum-value {
+  background: #759570;
+  border-radius: 12px;
+}
+.hero {
+  min-height: 205px;
+  background: #eaf0e3;
+  padding: 20px 5%;
+}
+.hero .scene {
+  width: 30%;
+  max-height: 195px;
+  object-fit: cover;
+  border-radius: 18px;
+}
+.hero h2 {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+  margin: 10px 0;
+}
+.metrics {
+  grid-template-columns: repeat(3, 1fr);
+}
+.reportOti {
+  width: min(390px, 90vw);
+  color: #263d31;
+}
+.reportOti::backdrop {
+  background: #142d2559;
+}
+.reportOti textarea,
+.reportOti select {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+}
+.rdbar {
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .bands {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .bands article {
+    padding: 16px;
+  }
+  .bands article button {
+    font-size: 13px;
+    gap: 6px;
+    padding: 8px 0;
+  }
+  .hero .scene {
+    display: none;
+  }
+  .hero h2 {
+    font-size: 22px;
+  }
+  .hero {
+    min-height: 0;
+  }
+  .metrics {
+    gap: 4px;
+  }
+  .metrics div {
+    padding: 8px 2px;
+  }
+  .metrics b {
+    font-size: 15px;
+  }
+}

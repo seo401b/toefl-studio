@@ -10,7 +10,12 @@ import {
 } from "lucide-react";
 import { db } from "./db";
 import { redirect } from "./release";
-import { RecoveryForm, callback, oauthError } from "./Recovery.tsx";
+import { Hub } from "./Hub";
+const oauthError = [
+  new URLSearchParams(location.hash.slice(1)),
+  new URLSearchParams(location.search),
+].some((p) => p.has("error") || p.has("error_code"));
+if (oauthError) history.replaceState(null, "", location.pathname);
 import { load, save, state, ask, flush } from "./sync";
 import {
   bindInteraction,
@@ -33,7 +38,7 @@ import Listening from "./Listening";
 import Speaking from "./Speaking.tsx";
 import { Notebook } from "./Notebook.tsx";
 import { order, notePages, pages } from "./progress.mjs";
-import { Daily, Mistakes, collect, summary } from "./Mistakes";
+import { Focus, Daily, Mistakes, collect, summary } from "./Mistakes";
 import { restock, refreshPool } from "./request";
 import "./style.css";
 import "./oti.css";
@@ -48,28 +53,8 @@ const logo = (
   </strong>
 );
 function Scene({ name }) {
-  const still =
-    name === "book" ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    navigator.connection?.saveData ||
-    navigator.deviceMemory <= 2 ||
-    state.still;
   const path = "./oti/" + name;
-  return still ? (
-    <img className="scene" alt="오티" src={path + ".jpg"} />
-  ) : (
-    <video
-      key={name}
-      className="scene"
-      muted
-      playsInline
-      autoPlay
-      preload="metadata"
-      poster={path + ".jpg"}
-      src={path + ".mp4"}
-      aria-label="오티의 캠퍼스 일상"
-    />
-  );
+  return <img className="scene" alt="오티" src={path + ".jpg"} />;
 }
 function App() {
   const [ok, set] = useState(false),
@@ -80,9 +65,8 @@ function App() {
     ),
     [sync, status] = useState(""),
     [ready, ai] = useState(false),
-    [reset, show] = useState(!!callback),
     [member, identify] = useState(null);
-  const [busy, lock] = useState(!callback && !local);
+  const [busy, lock] = useState(!local);
   async function google() {
     if (busy) return;
     lock(true);
@@ -132,7 +116,6 @@ function App() {
     }
   }
   useEffect(() => {
-    if (callback) return;
     if (local) {
       enter(null);
       return;
@@ -140,9 +123,19 @@ function App() {
     const restore = () =>
       db.auth
         .getSession()
-        .then(({ data, error }) => {
+        .then(async ({ data, error }) => {
           if (error) throw error;
-          if (data.session) return enter(data.session.user);
+          if (data.session) {
+            const { data: verified, error: invalid } = await db.auth.getUser();
+            if (invalid) throw invalid;
+            if (
+              !verified.user?.identities?.some((i) => i.provider === "google")
+            ) {
+              await db.auth.signOut({ scope: "local" });
+              return;
+            }
+            return enter(verified.user);
+          }
         })
         .catch(() => say("세션을 확인할 수 없어요. 다시 로그인해 주세요."))
         .finally(() => lock(false));
@@ -169,29 +162,6 @@ function App() {
       data.subscription.unsubscribe();
     };
   }, []);
-  async function login(e) {
-    e.preventDefault();
-    if (busy) return;
-    lock(true);
-    activeUser.current = null;
-    identify(null);
-    say("확인 중…");
-    try {
-      const f = new FormData(e.currentTarget),
-        credentials = {
-          email: String(f.get("email")).trim(),
-          password: String(f.get("password")),
-        };
-      const { data, error } = await db.auth.signInWithPassword(credentials);
-      if (error) return say("이메일과 비밀번호 또는 인증 상태를 확인하세요.");
-      if (data.session) await enter(data.user);
-      else say("이메일 인증 링크를 확인하세요.");
-    } catch {
-      say("연결을 확인하고 다시 시도해 주세요.");
-    } finally {
-      lock(false);
-    }
-  }
   if (ok) return <Studio sync={sync} ready={ready} />;
   if (member && member.identities?.some((i) => i.provider === "google"))
     return <Consent user={member} enter={() => enter(member)} />;
@@ -211,68 +181,35 @@ function App() {
       </article>
       <section>
         {logo}
-        {reset ? (
-          <RecoveryForm />
-        ) : (
-          <form onSubmit={login}>
-            <h2>로그인 · 회원가입</h2>
-            <p>작은 수달 오티와 캠퍼스에서 영어를 배워요.</p>
-            {import.meta.env.VITE_GOOGLE !== "no" && (
-              <button
-                type="button"
-                className="primary"
-                disabled={busy}
-                onClick={google}
-              >
-                Google로 로그인 또는 가입
-              </button>
-            )}
-            <details open={import.meta.env.VITE_GOOGLE === "no"}>
-              <summary>기존 회원 이메일 로그인</summary>
-              <label>
-                이메일
-                <input
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  required
-                />
-              </label>
-              <label>
-                비밀번호
-                <input
-                  name="password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  minLength={1}
-                />
-              </label>
-              <button disabled={busy}>이메일로 로그인</button>
-              <button type="button" onClick={() => show(true)}>
-                비밀번호 찾기
-              </button>
-            </details>
-            <a
-              href={import.meta.env.VITE_POLICY_URL || "./policy.html"}
-              target="_blank"
-              rel="noopener"
+        <form onSubmit={(e) => e.preventDefault()}>
+          <h2>Oti 시작하기</h2>
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={google}
+          >
+            Google로 계속하기
+          </button>{" "}
+          <a
+            href={import.meta.env.VITE_POLICY_URL || "./policy.html"}
+            target="_blank"
+            rel="noopener"
+          >
+            이용약관과 개인정보 처리 안내
+          </a>
+          <p role="status">
+            {member ? "신규 가입은 Google 계정으로 진행해 주세요." : msg}
+          </p>
+          {member && (
+            <button
+              type="button"
+              onClick={() => db.auth.signOut({ scope: "local" })}
             >
-              이용약관과 개인정보 처리 안내
-            </a>
-            <p role="status">
-              {member ? "신규 가입은 Google 계정으로 진행해 주세요." : msg}
-            </p>
-            {member && (
-              <button
-                type="button"
-                onClick={() => db.auth.signOut({ scope: "local" })}
-              >
-                로그아웃
-              </button>
-            )}
-          </form>
-        )}
+              로그아웃
+            </button>
+          )}
+        </form>
       </section>
     </main>
   );
@@ -351,7 +288,7 @@ function Studio({ sync, ready }) {
     },
   };
   useEffect(() => {
-    if (page !== "combined" && page !== "daily") changeArea(page);
+    if (!["combined", "daily", "focusReview"].includes(page)) changeArea(page);
   }, [page, version]);
   useEffect(() => {
     const t = setInterval(
@@ -360,6 +297,7 @@ function Studio({ sync, ready }) {
     );
     const keys = (e) => {
       if (
+        document.querySelector("dialog[open]") ||
         (!window.examRunning && !window.readingRunning) ||
         e.target.closest("input,textarea,select,[contenteditable]") ||
         e.repeat ||
@@ -425,6 +363,7 @@ function Studio({ sync, ready }) {
         </header>
       )}
       <main className="otiMain">
+        {/대기|감지|부족/.test(sync) && <p role="alert">{sync}</p>}
         {!focus && area >= 0 && (
           <div className="tabs">
             {order.map((x, i) => (
@@ -458,6 +397,8 @@ function Studio({ sync, ready }) {
         )}
         {page === "home" ? (
           <Today go={go} />
+        ) : page === "focusReview" ? (
+          <Focus group={exam} go={go} Scene={Scene} />
         ) : page === "daily" ? (
           <Daily key={version} Scene={Scene} go={go} />
         ) : page === "learn" ? (
@@ -475,9 +416,30 @@ function Studio({ sync, ready }) {
         ) : page === "history" ? (
           <WritingHistory {...{ list, open, go }} />
         ) : page === "speaking" ? (
-          <Speaking key={version} go={go} ready={ready} />
+          <Speaking
+            openHistory={exam === "history"}
+            key={version}
+            go={go}
+            ready={ready}
+          />
         ) : page === "profile" ? (
           <>
+            <Hub go={go} />
+            <h2>우선 연습할 취약점</h2>
+            {summary(collect(state).filter((x) => !x.done))
+              .slice(0, 3)
+              .map((g) => (
+                <button
+                  className="deskRow"
+                  key={g.area + g.name}
+                  onClick={() => go("focusReview", g)}
+                >
+                  {order[g.area]} · {g.name} · {g.count}문항 연습 →
+                </button>
+              ))}
+            <button className="deskRow" onClick={() => go("daily")}>
+              오늘의 추천 학습 →
+            </button>
             <Activity go={go} />
             <Trends go={go} />
           </>
@@ -551,10 +513,11 @@ function Today({ go }) {
   while (counts[kday(Date.now() - streak * 86400000)]) streak++;
   return (
     <>
+      <Hub go={go} />
       <div className="hero">
         <div>
-          <small>OTI IN AMERICA　 /　 DAY {streak || 1}</small>
-          <h1>매일 조금씩, 오티와 함께.</h1>
+          <small>{finished ? "학습 완료" : "약 15~25분 · 최대 12문항"}</small>
+          <h2>오늘의 추천 학습</h2>{" "}
           <p>
             {finished
               ? "오늘의 추천 문제를 모두 풀었어요."
@@ -569,25 +532,16 @@ function Today({ go }) {
             className="primary"
             onClick={() => go(finished ? "profile" : "daily")}
           >
-            {finished ? "오늘의 학습 분석" : "오늘의 추천 학습"} →
+            {finished ? "오늘의 학습 분석" : "추천 학습 시작"} →
           </button>
         </div>
-        <Scene
-          name={
-            streak >= 3
-              ? "pearl"
-              : new Date().getHours() >= 20
-                ? "night"
-                : "book"
-          }
-        />
+        <Scene name="book" />{" "}
       </div>
       <section className="metrics">
         {[
           [duration(secs), "순공부 시간"],
           [n + "문항", "오늘 푼 문제"],
           [streak + "일", "연속 학습"],
-          [Object.keys(state.pearls || {}).length + "개", "모은 진주"],
         ].map(([v, l]) => (
           <div key={l}>
             <b>{v}</b>
@@ -595,12 +549,34 @@ function Today({ go }) {
           </div>
         ))}
       </section>
+      {!state.readingHistory?.length &&
+        !state.listenHistory?.length &&
+        !state.oralHistory?.length &&
+        !state.writeExams?.length && (
+          <details>
+            <summary>처음이라면 실력 진단하기</summary>
+            <Diagnostic go={go} />
+          </details>
+        )}
       <button className="deskRow" onClick={() => go("combined")}>
         {state.combined
           ? "모의고사 이어서 풀기"
           : "선택 모의고사 · 원하는 영역만 응시하기"}{" "}
         →
       </button>
+      {!state.combined &&
+        [
+          ["listenDraft", "listening", "Listening"],
+          ["writeDraft", "exam", "Writing"],
+          ["oralDraft", "speaking", "Speaking"],
+        ].map(
+          ([k, d, t]) =>
+            state[k] && (
+              <button key={k} className="deskRow" onClick={() => go(d)}>
+                {t} 이어서 풀기 →
+              </button>
+            ),
+        )}
       {resume && resume !== "combined" && (
         <button className="deskRow" onClick={() => go(resume)}>
           Reading 이어서 풀기 →

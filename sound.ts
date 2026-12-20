@@ -83,7 +83,14 @@ export function player() {
     token++;
     cancel();
   }
-  async function play(id, rate = 1, segment = null, spec = null) {
+  async function play(
+    id,
+    rate = 1,
+    segment = null,
+    spec = null,
+    offset = 0,
+    progress = null,
+  ) {
     stop();
     const current = token;
     let src = "./ear/" + id + ".mp3",
@@ -132,7 +139,22 @@ export function player() {
       a.onended = () => close();
       a.onerror = () => close(true);
       const start = () => a.play().catch(() => close(true));
-      if (range) {
+      if (progress) {
+        let prev = -1;
+        a.ontimeupdate = () => {
+          const t = Math.floor(a.currentTime);
+          if (prev !== t) {
+            prev = t;
+            progress(t);
+          }
+        };
+      }
+      if (offset > 0) {
+        a.onloadedmetadata = () => {
+          a.currentTime = Math.min(offset, a.duration);
+          start();
+        };
+      } else if (range) {
         a.onloadedmetadata = () => {
           a.currentTime = a.duration * range.start;
           start();

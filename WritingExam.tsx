@@ -1,3 +1,4 @@
+import { ReportIssue } from "./Hub";
 import React, { useEffect, useState } from "react";
 import { state, save, ask } from "./sync";
 import { capture } from "./notebook.mjs";
@@ -20,7 +21,18 @@ export default function WritingExam({
   ready,
   previous = null,
 }) {
-  const [run, set] = useState(previous),
+  const [run, set] = useState(() =>
+      !previous && state.writeDraft
+        ? {
+            ...state.writeDraft,
+            base: counter(2) - (state.writeDraft.elapsed || 0),
+            until:
+              state.writeDraft.remaining != null
+                ? Date.now() + state.writeDraft.remaining
+                : state.writeDraft.until,
+          }
+        : previous,
+    ),
     [now, tick] = useState(Date.now()),
     [busy, lock] = useState(-1),
     [error, warn] = useState("");
@@ -32,7 +44,7 @@ export default function WritingExam({
     const pool = writingPool(state, replay),
       questions = (solo ? [mode] : types).map((k) => pool[k][0]);
     if (questions.some((q) => !q) || pool.tasks.length < count)
-      return window.studio.restock("w:"+mode);
+      return window.studio.restock("w:" + mode);
     const sentences = shuffled(pool.tasks)
       .slice(0, count)
       .map(([prompt, lead, parts, end, extra, why]) => ({
@@ -63,6 +75,21 @@ export default function WritingExam({
     });
   }
   const active = run && !run.done;
+  React.useLayoutEffect(() => {
+    if (!active) return;
+    const store = () =>
+      save("writeDraft", {
+        ...run,
+        elapsed: counter(2) - run.base,
+        remaining:
+          run.mode !== "full" && run.until
+            ? Math.max(0, run.until - Date.now())
+            : null,
+      });
+    store();
+    window.addEventListener("pagehide", store);
+    return () => window.removeEventListener("pagehide", store);
+  }, [run]);
   useEffect(() => {
     if (!active) return;
     window.examRunning = true;
@@ -110,7 +137,15 @@ export default function WritingExam({
   function advance(auto = false) {
     if (
       !auto &&
-      !confirm("이 과제를 제출할까요? 이전 과제로 돌아갈 수 없습니다.")
+      !confirm(
+        (
+          run.stage === 0
+            ? run.sentences.some((x) => !x.chosen.length)
+            : !run.text[run.stage - 1]?.trim()
+        )
+          ? "미응답이 있어요. 그대로 제출할까요?"
+          : "이 과제를 제출할까요? 이전 과제로 돌아갈 수 없습니다.",
+      )
     )
       return;
     const stage = run.stage + 1;
@@ -127,6 +162,7 @@ export default function WritingExam({
         seconds: counter(2) - run.base,
         at: Date.now(),
       };
+      save("writeDraft", null);
       persist(result);
       if (complete) complete(result);
       else set(result);
@@ -321,6 +357,19 @@ export default function WritingExam({
   return (
     <section className="rd">
       <div className="rdbar rdtop">
+        <ReportIssue
+          item={
+            "Writing " + (run.stage === 0 ? s.prompt : q.id + " " + q.title)
+          }
+        />
+        <button
+          onClick={() => {
+            window.examRunning = false;
+            go("home");
+          }}
+        >
+          저장 후 나가기
+        </button>
         <b>
           {
             ["Build a Sentence", "Write an Email", "Academic Discussion"][

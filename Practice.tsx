@@ -1,3 +1,4 @@
+import { ReportIssue } from "./Hub";
 import React, { useState, useEffect } from "react";
 import { ask, state, save } from "./sync";
 import { lessons, transfers, strategies } from "./lessons";
@@ -137,6 +138,7 @@ export function WritingPractice({ list, q, open, go, ready }) {
             {variant ? "응용 문제" : strategies[q.group]} ·{" "}
             {email ? "EMAIL" : "DISCUSSION"}
           </small>
+          <ReportIssue item={"Writing " + q.id + " " + prompt} />
           <p className="question">{prompt}</p>
           <ul>
             {points.map((p, i) => (
@@ -462,6 +464,7 @@ export function OralPractice({ record, listen }) {
       <div className="workspace">
         <div>
           <small>INTERVIEW · 45초</small>
+          <ReportIssue item={"Speaking " + question} />
           <h2>{question}</h2>
           <div className="rdbar">
             <button onClick={() => listen(question)}>질문 듣기</button>

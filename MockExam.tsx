@@ -34,7 +34,8 @@ export function MockExam({ go, ready }) {
     ];
     const shortage = selected.filter((i) => missing[i]);
     const mic = selected.includes(3);
-    const blocked = selected.includes(0) && state.readDraft;
+    const draftKeys = ["readDraft", "listenDraft", "writeDraft", "oralDraft"];
+    const blocked = selected.find((i) => state[draftKeys[i]]) != null;
     async function setup() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -50,7 +51,8 @@ export function MockExam({ go, ready }) {
       <section>
         <h1>선택 모의고사</h1>
         <p>
-          시험을 볼 영역을 하나 이상 골라 주세요. 완료한 영역은 자동 저장돼요.
+          시험을 볼 영역을 하나 이상 골라 주세요. 실전 제한 시간은 창을 닫아도
+          흘러요. 말하기는 중단된 문항부터 다시 녹음해요.
         </p>
         <div className="sectionPicker">
           {names.map((name, i) => (
@@ -93,8 +95,8 @@ export function MockExam({ go, ready }) {
           </button>
         ))}
         {blocked && (
-          <button onClick={() => go("reading")}>
-            풀던 Reading 먼저 완료하기
+          <button onClick={() => go("home")}>
+            홈에서 진행 중인 영역 먼저 완료하기
           </button>
         )}
         {mic && (
@@ -203,6 +205,16 @@ function Report({ exam }) {
   return (
     <section>
       <h2>{new Date(exam.at).toLocaleDateString("ko-KR")} · 성적표</h2>
+      {w && (
+        <button onClick={() => window.studio.go("exam", w)}>
+          Writing 답안 채점
+        </button>
+      )}
+      {s && (
+        <button onClick={() => window.studio.go("speaking", "history")}>
+          Speaking 녹음 채점
+        </button>
+      )}
       {scores.map(
         (x, i) =>
           part(i) && (
