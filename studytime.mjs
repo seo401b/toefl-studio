@@ -108,6 +108,11 @@ export function during(kind) {
     last = from;
   };
 }
+export function clearClock() {
+  storage = "";
+  client = null;
+  pending = {};
+}
 function cache() {
   if (storage)
     try {
@@ -132,7 +137,7 @@ export async function flushTime(force = false) {
       .map(([m, s]) => [+m, s])
       .slice(0, 300);
     const { data, error } = await client.rpc("toefl_clock", { batch });
-    if (error || !data) return;
+    if (!client || error || !data) return;
     totals = Object.fromEntries(
       data.map((x) => [x.day_key, x.seconds_by_area]),
     );

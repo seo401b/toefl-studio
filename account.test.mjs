@@ -5,6 +5,7 @@ const server = await createServer({
 });
 await server.listen();
 const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH,
   channel: process.platform === "win32" ? "msedge" : undefined,
 });
 try {
@@ -21,6 +22,38 @@ try {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(server.resolvedUrls.local[0] + "?preview");
     await page.waitForFunction(() => window.studio);
+    const click = (name) =>
+      page.getByRole("button", { name, exact: true }).click();
+    const go = (dest) => page.evaluate((dest) => window.studio.go(dest), dest);
+    await go("home");
+    await page.getByText(/선택 모의고사 · 원하는/).click();
+    await page.getByRole("button", { name: /Reading.*30분/ }).click();
+    await page.getByRole("button", { name: /Writing.*23분/ }).click();
+    await click("선택한 영역으로 시작");
+    await page.getByText("Writing · 23분 실전 시작").waitFor();
+    await click("진행 종료");
+    await page.evaluate(() =>
+      window.studio.save("extraReviews", [
+        {
+          id: "sample",
+          area: 0,
+          topic: "어휘",
+          title: "독해 · 어휘",
+          prompt: "test",
+          key: "ok",
+          at: 1,
+        },
+      ]),
+    );
+    await click("오늘의 추천 학습 →");
+    await page.getByText(/새 문제 4개 · 복습 1개/).waitFor();
+    await page.locator("textarea").last().fill("ok");
+    await click("제출");
+    await page.getByText("정답", { exact: true }).first().waitFor();
+    await click("홈으로");
+    await click("오늘의 추천 학습 →");
+    await page.getByText(/새 문제 4개 · 복습 0개/).waitFor();
+    await go("home");
     await page.getByLabel("마이페이지").click();
     await page.locator(".account").waitFor();
     if (await page.getByText("운영자 도구").count())

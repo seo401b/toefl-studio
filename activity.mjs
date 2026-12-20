@@ -8,6 +8,7 @@ const keys = [
   "speaking",
   "practiceLogs",
   "earReviews",
+  "marks",
 ];
 export function localDay(t) {
   return new Date(+new Date(t) + 32400000).toISOString().slice(0, 10);
@@ -19,6 +20,10 @@ export function events(state, key) {
     if (Number.isFinite(t) && count) result[id] = [t, subject, count];
   };
   const wants = (k) => !key || key === k;
+  if (wants("marks"))
+    for (const [id, m] of Object.entries(state.marks || {}))
+      for (const r of m.runs || [])
+        if (r.daily) add("daily:" + id + ":" + r.at, r.at, r.area, 1);
   if (wants("readingHistory"))
     for (const r of state.readingHistory || []) {
       let n = 0;

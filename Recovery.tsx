@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { recovery } from "./db";
 import { parseRecovery, verifyRecovery, passwordIssue } from "./recovery.mjs";
-const redirectTo = location.origin+location.pathname;
-export const callback = parseRecovery(new URL(location.href));
-if (callback) history.replaceState(null, "", location.pathname);
+const redirectTo = location.origin + location.pathname;
+const params = new URLSearchParams(location.hash.slice(1));
+export const oauthError =
+  [params, new URLSearchParams(location.search)].some(
+    (p) => p.has("error") || p.has("error_code"),
+  ) && !localStorage.getItem("toefl-password-reset-code-verifier");
+export const callback = oauthError
+  ? null
+  : parseRecovery(new URL(location.href));
+if (callback || oauthError) history.replaceState(null, "", location.pathname);
 const invalid =
   "링크가 만료되었거나 확인할 수 없습니다. 새 메일을 요청하고 같은 브라우저에서 최신 링크를 열어 주세요.";
 export function RecoveryForm() {

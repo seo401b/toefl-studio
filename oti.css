@@ -373,3 +373,31 @@ header.otiHead button[aria-label="마이페이지"] {
   border-radius: 16px;
   padding: 4px;
 }
+.sectionPicker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.sectionPicker button {
+  display: grid;
+  text-align: left;
+  gap: 8px;
+  padding: 18px 14px;
+  border: 1px solid #ccd6c8;
+  border-radius: 16px;
+  background: white;
+  color: #273d30;
+}
+.sectionPicker button[aria-pressed="true"] {
+  background: #ecf4e7;
+  border-color: #50764b;
+  box-shadow: inset 0 0 0 1px #50764b;
+}
+.gateway summary {
+  padding: 14px 0;
+  cursor: pointer;
+}
+.account .accountGrid {
+  grid-template-columns: 1fr;
+}

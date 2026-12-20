@@ -12,12 +12,19 @@ grant usage on schema auth to authenticated;
 insert into auth.users values ('${a}',now()),('${b}',now());insert into auth.sessions select id,id from auth.users;`);
   for (const file of ["schema", "budget", "studio-upgrade", "community"])
     await pg.exec(fs.readFileSync(file + ".sql", "utf8"));
-  await pg.exec("set role authenticated;set test.member_id='00000000-0000-4000-a000-000000000001'");
-  await assert.rejects(pg.exec("select join_studio('v1')"),/registration closed/);
+  await pg.exec(
+    "set role authenticated;set test.member_id='00000000-0000-4000-a000-000000000001'",
+  );
+  await assert.rejects(
+    pg.exec("select join_studio('v1')"),
+    /registration closed/,
+  );
   await pg.exec("reset role;update studio_private.flags set registration=true");
   await pg.exec("set role authenticated");
-  await assert.rejects(pg.exec("select join_studio('v1')"),/google required/);
-  await pg.exec("reset role;insert into auth.identities select id,'google' from auth.users");
+  await assert.rejects(pg.exec("select join_studio('v1')"), /google required/);
+  await pg.exec(
+    "reset role;insert into auth.identities select id,'google' from auth.users",
+  );
   const query = async (q) => (await pg.query(q)).rows[0];
   await pg.exec(
     `set role authenticated;set test.member_id='${a}';select join_studio('v1');select study_save('[{"kind":"goal","rev":0,"payload":{"minutes":60}}]');`,
@@ -46,6 +53,21 @@ insert into auth.users values ('${a}',now()),('${b}',now());insert into auth.ses
   assert.equal((await reserve(a, 50000)).id, null);
   assert.equal((await reserve(b, 50001)).id, null);
   assert((await reserve(b, 50000)).id);
+  await pg.exec(fs.readFileSync("withdraw.sql", "utf8"));
+  await pg.exec("set role authenticated");
+  await assert.rejects(
+    pg.exec(`select oti_withdraw('${a}','${a}')`),
+    /permission denied/,
+  );
+  await pg.exec("reset role;set role service_role");
+  await assert.rejects(
+    pg.exec(`select oti_withdraw('${a}','${b}')`),
+    /inactive/,
+  );
+  await pg.exec(`select oti_withdraw('${a}','${a}');reset role`);
+  assert.equal((await query("select count(*) n from study_records")).n, 0);
+  assert.equal((await query("select count(*) n from auth.users")).n, 2);
+  assert.equal((await query("select id from studio_private.members")).id, b);
   console.log(
     "PASS isolated records, revision conflicts, admin denial, reservation and global cap",
   );

@@ -13,15 +13,17 @@ export function MockExam({ go, ready }) {
   const [exam, update] = useState(state.combined || null);
   const [check, warn] = useState("");
   const names = ["Reading", "Listening", "Writing", "Speaking"];
+  const [selected, select] = useState([0]);
+  const plan = exam?.plan ?? [0, 1, 2, 3];
+  const step = exam?.parts.length ?? 0;
+  const current = plan[step];
   React.useEffect(() => {
     changeArea(
-      exam
-        ? ["reading", "listening", "exam", "speaking", "speaking"][
-            exam.parts.length
-          ]
+      exam && current != null
+        ? ["reading", "listening", "exam", "speaking"][current]
         : "home",
     );
-  }, [exam]);
+  }, [exam, current]);
   if (!exam) {
     const w = writingPool(state);
     const missing = [
@@ -30,53 +32,92 @@ export function MockExam({ go, ready }) {
       w.tasks.length < 10 || !w.email.length || !w.discussion.length,
       !oralPool(state).length,
     ];
+    const shortage = selected.filter((i) => missing[i]);
+    const mic = selected.includes(3);
+    const blocked = selected.includes(0) && state.readDraft;
     async function setup() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: true,
         });
         stream.getTracks().forEach((t) => t.stop());
-        await new Audio("./ear/0.mp3").play();
-        warn("마이크 연결 완료 · 음성이 들렸는지 확인하세요.");
+        warn("마이크 연결 완료");
       } catch {
-        warn("마이크 권한과 음성 출력을 확인하세요.");
+        warn("브라우저에서 마이크 사용을 허용해 주세요.");
       }
     }
     return (
       <section>
-        <h1>통합 모의고사</h1>
-        <p>Reading 30분 → Listening 29분 → Writing 23분 → Speaking 약 8분</p>
+        <h1>선택 모의고사</h1>
         <p>
-          영역별로 시작하며 완료한 영역은 저장합니다. 풀이 중 창을 닫으면 진행
-          중인 영역의 답안을 잃을 수 있습니다. 공식 적응형 시험과 다른 자체
-          연습입니다.
+          시험을 볼 영역을 하나 이상 골라 주세요. 완료한 영역은 자동 저장돼요.
         </p>
-        {missing.some(Boolean) && (
-          <p>
-            <button onClick={()=>window.studio.restock("combined")}>부족한 문제 준비</button> · {names.filter((_, i) => missing[i]).join(", ")}
-          </p>
-        )}
-        {state.readDraft && (
+        <div className="sectionPicker">
+          {names.map((name, i) => (
+            <button
+              key={name}
+              aria-pressed={selected.includes(i)}
+              onClick={() =>
+                select((prev) =>
+                  prev.includes(i)
+                    ? prev.filter((v) => v !== i)
+                    : [...prev, i].sort(),
+                )
+              }
+            >
+              <b>
+                {selected.includes(i) ? "✓ " : ""}
+                {name}
+              </b>
+              <small>{[30, 29, 23, 8][i]}분</small>
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={() => select(selected.length === 4 ? [] : [0, 1, 2, 3])}
+        >
+          {selected.length === 4 ? "선택 해제" : "전체 선택"}
+        </button>
+        <p>
+          {selected.length}개 영역 · 약{" "}
+          {selected.reduce((v, i) => v + [30, 29, 23, 8][i], 0)}분
+        </p>
+        {shortage.map((i) => (
+          <button
+            key={i}
+            onClick={() =>
+              window.studio.restock(["r", "l", "w", "s"][i] + ":full")
+            }
+          >
+            {names[i]} 문제 보충
+          </button>
+        ))}
+        {blocked && (
           <button onClick={() => go("reading")}>
-            진행 중인 Reading 먼저 완료하기
+            풀던 Reading 먼저 완료하기
           </button>
         )}
-        <button onClick={setup}>소리와 마이크 확인</button>
-        <p>{check}</p>
+        {mic && (
+          <>
+            <button onClick={setup}>마이크 확인</button>
+            <p role="status">{check}</p>
+          </>
+        )}
         <button
           className="primary"
           disabled={
-            missing.some(Boolean) ||
-            !!state.readDraft ||
-            !check.startsWith("마이크 연결 완료")
+            !selected.length ||
+            !!shortage.length ||
+            !!blocked ||
+            (mic && check !== "마이크 연결 완료")
           }
           onClick={() => {
-            const x = { at: Date.now(), parts: [] };
+            const x = { at: Date.now(), plan: selected, parts: [] };
             save("combined", x);
             update(x);
           }}
         >
-          통합 시험 시작
+          선택한 영역으로 시작
         </button>
         {(state.mockResults || []).map((x) => (
           <Report key={x.at} exam={x} />
@@ -84,13 +125,13 @@ export function MockExam({ go, ready }) {
       </section>
     );
   }
-  const i = exam.parts.length;
+  const i = current;
   function complete(r) {
     const x = {
       ...exam,
       parts: [...exam.parts, { id: r.id || r.at, seconds: r.seconds }],
     };
-    if (i === 3) {
+    if (step + 1 === plan.length) {
       save("mockResults", [x, ...(state.mockResults || [])]);
       save("combined", null);
     } else save("combined", x);
@@ -101,43 +142,50 @@ export function MockExam({ go, ready }) {
   return (
     <>
       <div className="rdbar">
-        <b>통합 시험 · {i < 4 ? i + 1 + " / 4　" + names[i] : "완료"}</b>
+        <b>
+          선택 모의고사 ·{" "}
+          {i != null
+            ? step + 1 + " / " + plan.length + "　" + names[i]
+            : "완료"}
+        </b>
         <button
           onClick={() => {
             if (
-              i === 4 ||
-              confirm("통합 진행을 종료할까요? 제출한 영역 기록은 유지됩니다.")
+              i == null ||
+              confirm("시험 진행을 종료할까요? 제출한 영역 기록은 유지됩니다.")
             ) {
               save("combined", null);
+              window.examRunning = false;
               go("home");
             }
           }}
         >
-          {i === 4 ? "홈" : "진행 종료"}
+          {i == null ? "홈" : "진행 종료"}
         </button>
       </div>
-      {i === 0 ? (
+      {i == null ? (
+        <Report exam={exam} />
+      ) : i === 0 ? (
         <Reading {...props} />
       ) : i === 1 ? (
         <Listening {...props} />
       ) : i === 2 ? (
         <WritingExam {...props} />
       ) : (
-        <>
-          {i === 4 && <Report exam={exam} />}
-          <Speaking {...props} />
-        </>
+        <Speaking {...props} />
       )}
     </>
   );
 }
 function Report({ exam }) {
+  const plan = exam.plan ?? [0, 1, 2, 3];
+  const part = (i) => exam.parts[plan.indexOf(i)];
   const [r, l, w, s] = [
     "readingHistory",
     "listenHistory",
     "writeExams",
     "oralHistory",
-  ].map((k, i) => state[k]?.find((x) => (x.id || x.at) === exam.parts[i].id));
+  ].map((k, i) => state[k]?.find((x) => (x.id || x.at) === part(i)?.id));
   const qs = r?.ps.flatMap((p, j) =>
     items(p).map((_, i) => isRight(p, i, r.answers[j + "-" + i])),
   );
@@ -155,12 +203,15 @@ function Report({ exam }) {
   return (
     <section>
       <h2>{new Date(exam.at).toLocaleDateString("ko-KR")} · 성적표</h2>
-      {scores.map((x, i) => (
-        <p key={i}>
-          {["Reading", "Listening", "Writing", "Speaking"][i]}　
-          {x || "기록 없음"} · {duration(exam.parts[i].seconds)}
-        </p>
-      ))}
+      {scores.map(
+        (x, i) =>
+          part(i) && (
+            <p key={i}>
+              {["Reading", "Listening", "Writing", "Speaking"][i]}　
+              {x || "기록 없음"} · {duration(part(i).seconds)}
+            </p>
+          ),
+      )}
       <p>
         영작과 녹음은 제출 수입니다. 세부 결과는 영역별 학습 기록에서
         확인하세요.

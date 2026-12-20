@@ -7,7 +7,7 @@ import { ears, oralPool, writingPool } from "./inventory";
 import { historyRecords } from "./notebook.mjs";
 import { player, spoken } from "./sound";
 import { speak } from "./speaking.mjs";
-import { during, changeArea } from "./studytime.mjs";
+import { during, changeArea, kday } from "./studytime.mjs";
 const common =
   "시간 부족|집중력 저하|단순 실수|문제 요구사항 오해|난이도가 높음|확신 없이 추측|긴장 또는 당황|기억나지 않음";
 const reasons = [
@@ -516,6 +516,112 @@ function Insights({ all, ready, start }) {
     </>
   );
 }
+function dailySet(today) {
+  const all = collect(state);
+  const due = all.filter((x) => (x.due ? x.due <= Date.now() : !x.done));
+  const weak = summary(due)[0];
+  const review = [...new Set([...(weak?.rows || []), ...due])].slice(0, 2);
+  const used = new Set(all.map((x) => x.id));
+  const pool = new Map();
+  function add(x) {
+    if (!used.has(x.id) && pool.size < 5 - review.length) pool.set(x.id, x);
+  }
+  if (weak && (weak.area !== 2 || weak.rows[0].type)) fresh(weak).forEach(add);
+  const reading = available(state).pool;
+  const listening = ears(state);
+  const tasks = writingPool(state).tasks;
+  const candidates = [
+    () => reading.flatMap((p) => items(p).map((q) => read(p, q))),
+    () =>
+      listening.groups
+        .flat(2)
+        .map((i) => listen(listening.bank, i, listening.kind)),
+    () =>
+      tasks.map(([prompt, lead, parts, end, extra, why]) => ({
+        area: 2,
+        id: "daily-build:" + prompt,
+        title: "문장 조립 · " + prompt,
+        topic: "문장 구성",
+        prompt: [
+          prompt,
+          lead + " ___ " + end,
+          [...parts.split("|"), extra].filter(Boolean).sort().join(" / "),
+        ].join("\n"),
+        key: parts.split("|").join(" "),
+        why,
+      })),
+    () =>
+      oralPool(state)
+        .flatMap((s) => s.repeat)
+        .map((prompt) => ({
+          area: 3,
+          id: "st:" + prompt,
+          title: "Listen and Repeat",
+          topic: "문장 반복",
+          type: "repeat",
+          prompt,
+          why: prompt,
+        })),
+  ];
+  const first = weak?.area ?? 0;
+  const groups = [first, ...[0, 2, 1, 3].filter((i) => i !== first)].map((i) =>
+    candidates[i](),
+  );
+  for (
+    let j = 0;
+    pool.size < 5 - review.length && groups.some((g) => j < g.length);
+    j++
+  )
+    for (const g of groups) if (g[j]) add(g[j]);
+  const extra = [...pool.values()];
+  const rows = extra
+    .flatMap((x, i) => (review[i] ? [review[i], x] : [x]))
+    .concat(review.slice(extra.length));
+  return { today, rows: rows.map((x) => ({ ...x, review: used.has(x.id) })) };
+}
+export function Daily({ Scene, go }) {
+  const [quiz] = useState(() => {
+    const today = kday(Date.now());
+    const set =
+      state.dailySet?.today === today ? state.dailySet : dailySet(today);
+    return {
+      ...set,
+      rows: set.rows.filter(
+        (x) => !state.marks?.[x.id]?.runs?.some((r) => r.daily === today),
+      ),
+    };
+  });
+  useEffect(() => {
+    if (quiz.rows.length && state.dailySet?.today !== quiz.today)
+      save("dailySet", quiz);
+  }, [quiz]);
+  if (!quiz.rows.length)
+    return (
+      <section>
+        <h2>
+          {state.dailySet?.today === quiz.today
+            ? "오늘의 추천 학습 완료"
+            : "새 문제가 필요해요"}
+        </h2>
+        {state.dailySet?.today !== quiz.today && (
+          <button onClick={() => window.studio.restock("r:mini")}>
+            Reading 문제 보충
+          </button>
+        )}
+        <button onClick={() => go("home")}>홈으로</button>
+      </section>
+    );
+  return (
+    <>
+      <h2>오늘의 추천 학습</h2>
+      <p>
+        새 문제 {quiz.rows.filter((x) => !x.review).length}개 · 복습{" "}
+        {quiz.rows.filter((x) => x.review).length}개
+      </p>
+      <Test quiz={quiz} leave={() => go("home")} Scene={Scene} />
+    </>
+  );
+}
 function Test({ quiz, leave, Scene }) {
   const [n, next] = useState(0),
     [answer, write] = useState(""),
@@ -629,6 +735,8 @@ function Test({ quiz, leave, Scene }) {
     const item = {
       at,
       practice,
+      area: x.area,
+      daily: quiz.today,
       answer: x.options ? x.options[answer] : answer || "녹음",
       pass,
       level,
@@ -657,9 +765,11 @@ function Test({ quiz, leave, Scene }) {
     <section>
       <div className="rdbar">
         <b>
+          {quiz.today &&
+            order[x.area] + (x.review ? " · 복습 " : " · 새 문제 ")}
           {n + 1} / {list.length}
         </b>
-        <button onClick={leave}>복습 종료</button>
+        <button onClick={leave}>{quiz.today ? "홈으로" : "복습 종료"}</button>
       </div>
       {quiz.name && <p className="guide">{tip(quiz.name, x.area)}</p>}
       {x.passage && <p style={{ whiteSpace: "pre-wrap" }}>{x.passage}</p>}
@@ -764,7 +874,7 @@ function Test({ quiz, leave, Scene }) {
           {x.evidence && <p>근거　{x.evidence}</p>}
           {result !== "자가 비교" && n === list.length - 1 && (
             <p>
-              이번 복습에서 {list.length}문항 중 {hits.current}문항을
+              이번 학습에서 {list.length}문항 중 {hits.current}문항을
               해결했어요.
             </p>
           )}
@@ -795,7 +905,9 @@ function Test({ quiz, leave, Scene }) {
               }}
             >
               {n === list.length - 1
-                ? "결과 저장 완료 · 목록으로"
+                ? quiz.today
+                  ? "학습 완료 · 홈으로"
+                  : "목록으로"
                 : "다음 문제 →"}
             </button>
           )}

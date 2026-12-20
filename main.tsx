@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { db } from "./db";
 import { redirect } from "./release";
-import { RecoveryForm, callback } from "./Recovery.tsx";
+import { RecoveryForm, callback, oauthError } from "./Recovery.tsx";
 import { load, save, state, ask, flush } from "./sync";
 import {
   bindInteraction,
@@ -33,7 +33,7 @@ import Listening from "./Listening";
 import Speaking from "./Speaking.tsx";
 import { Notebook } from "./Notebook.tsx";
 import { order, notePages, pages } from "./progress.mjs";
-import { Mistakes, collect, summary } from "./Mistakes";
+import { Daily, Mistakes, collect, summary } from "./Mistakes";
 import { restock, refreshPool } from "./request";
 import "./style.css";
 import "./oti.css";
@@ -73,12 +73,37 @@ function Scene({ name }) {
 }
 function App() {
   const [ok, set] = useState(false),
-    [msg, say] = useState(""),
+    [msg, say] = useState(
+      oauthError
+        ? "Google 로그인을 완료하지 못했어요. 다시 시도해 주세요."
+        : "",
+    ),
     [sync, status] = useState(""),
     [ready, ai] = useState(false),
     [reset, show] = useState(!!callback),
     [member, identify] = useState(null);
+  const [busy, lock] = useState(!callback && !local);
+  async function google() {
+    if (busy) return;
+    lock(true);
+    say("Google로 연결 중…");
+    try {
+      const { error } = await db.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: redirect,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) throw error;
+    } catch {
+      lock(false);
+      say("Google에 연결하지 못했어요. 다시 시도해 주세요.");
+    }
+  }
+  const activeUser = React.useRef(null);
   async function enter(user) {
+    activeUser.current = user?.id;
     try {
       if (!local) {
         const { data, error } = await db.rpc("studio_active");
@@ -100,6 +125,7 @@ function App() {
           .catch(() => status("기본 교재 사용 중"));
       }
     } catch {
+      identify(null);
       say(
         "학습 기록을 불러오지 못했습니다. 연결을 확인하고 다시 로그인하세요.",
       );
@@ -111,26 +137,60 @@ function App() {
       enter(null);
       return;
     }
-    db.auth
-      .getSession()
-      .then(({ data }) => data.session && enter(data.session.user));
-    const { data } = db.auth.onAuthStateChange((e) => {
+    const restore = () =>
+      db.auth
+        .getSession()
+        .then(({ data, error }) => {
+          if (error) throw error;
+          if (data.session) return enter(data.session.user);
+        })
+        .catch(() => say("세션을 확인할 수 없어요. 다시 로그인해 주세요."))
+        .finally(() => lock(false));
+    if (sessionStorage.getItem("oti-withdrawn")) {
+      sessionStorage.removeItem("oti-withdrawn");
+      say("Oti 회원 탈퇴가 완료됐어요.");
+    }
+    restore();
+    const back = (e) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener("pageshow", back);
+    const { data } = db.auth.onAuthStateChange((e, session) => {
+      if (
+        e === "SIGNED_IN" &&
+        activeUser.current &&
+        session?.user.id !== activeUser.current
+      )
+        location.replace(redirect);
       if (e === "SIGNED_OUT") location.replace(redirect);
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      window.removeEventListener("pageshow", back);
+      data.subscription.unsubscribe();
+    };
   }, []);
   async function login(e) {
     e.preventDefault();
+    if (busy) return;
+    lock(true);
+    activeUser.current = null;
+    identify(null);
     say("확인 중…");
-    const f = new FormData(e.currentTarget),
-      credentials = {
-        email: String(f.get("email")).trim(),
-        password: String(f.get("password")),
-      };
-    const { data, error } = await db.auth.signInWithPassword(credentials);
-    if (error) return say("이메일과 비밀번호 또는 인증 상태를 확인하세요.");
-    if (data.session) enter(data.user);
-    else say("이메일 인증 링크를 확인하세요.");
+    try {
+      const f = new FormData(e.currentTarget),
+        credentials = {
+          email: String(f.get("email")).trim(),
+          password: String(f.get("password")),
+        };
+      const { data, error } = await db.auth.signInWithPassword(credentials);
+      if (error) return say("이메일과 비밀번호 또는 인증 상태를 확인하세요.");
+      if (data.session) await enter(data.user);
+      else say("이메일 인증 링크를 확인하세요.");
+    } catch {
+      say("연결을 확인하고 다시 시도해 주세요.");
+    } finally {
+      lock(false);
+    }
   }
   if (ok) return <Studio sync={sync} ready={ready} />;
   if (member && member.identities?.some((i) => i.provider === "google"))
@@ -160,38 +220,39 @@ function App() {
             {import.meta.env.VITE_GOOGLE !== "no" && (
               <button
                 type="button"
-                onClick={() =>
-                  db.auth.signInWithOAuth({
-                    provider: "google",
-                    options: {
-                      redirectTo: redirect,
-                      queryParams: { prompt: "select_account" },
-                    },
-                  })
-                }
+                className="primary"
+                disabled={busy}
+                onClick={google}
               >
                 Google로 로그인 또는 가입
               </button>
             )}
-            <label>
-              기존 회원 이메일
-              <input type="email" name="email" autoComplete="email" required />
-            </label>
-            <label>
-              비밀번호
-              <input
-                name="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                minLength={1}
-              />
-            </label>
-            <button className="primary">이메일로 로그인</button>
-            <button type="button" onClick={() => show(true)}>
-              비밀번호 찾기
-            </button>
-
+            <details open={import.meta.env.VITE_GOOGLE === "no"}>
+              <summary>기존 회원 이메일 로그인</summary>
+              <label>
+                이메일
+                <input
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  required
+                />
+              </label>
+              <label>
+                비밀번호
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  minLength={1}
+                />
+              </label>
+              <button disabled={busy}>이메일로 로그인</button>
+              <button type="button" onClick={() => show(true)}>
+                비밀번호 찾기
+              </button>
+            </details>
             <a
               href={import.meta.env.VITE_POLICY_URL || "./policy.html"}
               target="_blank"
@@ -290,7 +351,7 @@ function Studio({ sync, ready }) {
     },
   };
   useEffect(() => {
-    if (page !== "combined") changeArea(page);
+    if (page !== "combined" && page !== "daily") changeArea(page);
   }, [page, version]);
   useEffect(() => {
     const t = setInterval(
@@ -397,6 +458,8 @@ function Studio({ sync, ready }) {
         )}
         {page === "home" ? (
           <Today go={go} />
+        ) : page === "daily" ? (
+          <Daily key={version} Scene={Scene} go={go} />
         ) : page === "learn" ? (
           <Learn go={go} />
         ) : page === "combined" ? (
@@ -472,6 +535,11 @@ function Today({ go }) {
     due = rows.filter((x) => (x.due ? x.due <= Date.now() : !x.done)),
     weak = summary(due)[0],
     i = weak?.area ?? 0;
+  const finished =
+    state.dailySet?.today === today &&
+    state.dailySet.rows.every((x) =>
+      state.marks?.[x.id]?.runs?.some((r) => r.daily === today),
+    );
   const resume = state.combined
     ? "combined"
     : state.readDraft
@@ -488,22 +556,20 @@ function Today({ go }) {
           <small>OTI IN AMERICA　 /　 DAY {streak || 1}</small>
           <h1>매일 조금씩, 오티와 함께.</h1>
           <p>
-            {resume
-              ? "풀던 시험을 이어서 마무리해요."
+            {finished
+              ? "오늘의 추천 문제를 모두 풀었어요."
               : weak
                 ? order[i] +
                   " · " +
                   weak.name +
-                  " 관련 " +
-                  weak.count +
-                  "문항이 기다리고 있어요."
-                : order[i] + " 연습으로 오늘을 시작해요."}
+                  " 복습과 새 문제를 함께 풀어요."
+                : "새 문제로 시작해요. 틀린 문제는 다음 복습에 반영돼요."}
           </p>
           <button
             className="primary"
-            onClick={() => go(resume || (weak ? notePages[i] : areas[i]))}
+            onClick={() => go(finished ? "profile" : "daily")}
           >
-            {resume ? "이어서 풀기" : weak ? "오답 연습" : "학습 시작"} →
+            {finished ? "오늘의 학습 분석" : "오늘의 추천 학습"} →
           </button>
         </div>
         <Scene
@@ -529,9 +595,17 @@ function Today({ go }) {
           </div>
         ))}
       </section>
-      <button className="deskRow" onClick={() => go("notes")}>
-        오늘 복습할 오답　{due.length}개 →
+      <button className="deskRow" onClick={() => go("combined")}>
+        {state.combined
+          ? "모의고사 이어서 풀기"
+          : "선택 모의고사 · 원하는 영역만 응시하기"}{" "}
+        →
       </button>
+      {resume && resume !== "combined" && (
+        <button className="deskRow" onClick={() => go(resume)}>
+          Reading 이어서 풀기 →
+        </button>
+      )}
     </>
   );
 }
@@ -554,7 +628,7 @@ function Learn({ go }) {
         ))}
       </div>
       <button className="deskRow" onClick={() => go("combined")}>
-        {state.combined ? "통합 시험 이어서 풀기" : "통합 모의고사 · 약 90분"} →
+        {state.combined ? "모의고사 이어서 풀기" : "선택 모의고사"} →
       </button>
       <Diagnostic go={go} />
     </>

@@ -1,33 +1,17 @@
 import Oti from "./Oti";
 import React, { useEffect, useState } from "react";
 import { db } from "./db";
-import { brand, contact, operator, redirect } from "./release";
-import {
-  state,
-  save,
-  backup,
-  flush,
-  hasUnsavedChanges,
-  ask,
-  budget,
-} from "./sync";
-import { studyDays, flushTime, kday } from "./studytime.mjs";
+import { brand, contact, redirect } from "./release";
+import { state, save, flush, hasUnsavedChanges } from "./sync";
+import { clearClock, flushTime } from "./studytime.mjs";
 import "./community.css";
 const env = import.meta.env;
-import { days } from "./activity.mjs";
-import { duration } from "./studytime.mjs";
 import {
   UserRound,
   ShieldCheck,
-  Database,
   MessagesSquare,
-  Settings2,
   ChevronRight,
   LogOut,
-  Download,
-  Shell,
-  Clock3,
-  BookOpenCheck,
   LockKeyhole,
 } from "lucide-react";
 import "./account.css";
@@ -38,6 +22,11 @@ async function rpc(name, params = {}) {
 }
 async function leave(global = false) {
   const user = (await db.auth.getSession()).data.session?.user;
+  const { error } = await db.auth.signOut({
+    scope: global ? "global" : "local",
+  });
+  if (error) throw error;
+  if (user) clearClock();
   if (user)
     for (const k of Object.keys(localStorage))
       if (
@@ -45,10 +34,6 @@ async function leave(global = false) {
         k.startsWith("studio-clock:" + user.id + ":")
       )
         localStorage.removeItem(k);
-  const { error } = await db.auth.signOut({
-    scope: global ? "global" : "local",
-  });
-  if (error) throw error;
   location.replace(redirect);
 }
 export function Consent({ user, enter }) {
@@ -110,30 +95,15 @@ function Row({ icon: Icon, title, note, children }) {
   );
 }
 export function Account({ sync, go }) {
-  const [manager, isManager] = useState(false);
   const [user, identify] = useState(null),
     [busy, lock] = useState(false),
     [msg, say] = useState(""),
-    [admin, set] = useState(null),
-    [factor, mfa] = useState(null),
     [nick, rename] = useState(state.nickname || "오티와 공부하는 나"),
     [field, select] = useState("password"),
     [avatar, choose] = useState(state.avatar || "book"),
-    [danger, confirmAction] = useState(""),
-    [remaining, usage] = useState(budget?.remaining);
+    [danger, confirmAction] = useState(false);
   useEffect(() => {
-    db.auth.getSession().then((r) => {
-      const u = r.data.session?.user;
-      identify(u);
-      if (u)
-        rpc("oti_manager")
-          .then(isManager)
-          .catch(() => isManager(false));
-      if (u)
-        ask("status")
-          .then((r) => usage(r.budget.remaining))
-          .catch(() => {});
-    });
+    db.auth.getSession().then(({ data }) => identify(data.session?.user));
   }, []);
   async function run(fn, success = "변경사항을 저장했어요.") {
     if (busy) return;
@@ -145,7 +115,7 @@ export function Account({ sync, go }) {
     } catch (e) {
       say(
         e.message === "sync"
-          ? "저장되지 않은 변경이 있어요. 동기화를 확인하고 기록을 내려받아 주세요."
+          ? "저장되지 않은 변경이 있어요. 연결을 확인한 뒤 다시 시도해 주세요."
           : e.code === "weak_password"
             ? "더 안전한 비밀번호를 사용해 주세요."
             : e.code === "same_password"
@@ -156,26 +126,12 @@ export function Account({ sync, go }) {
       lock(false);
     }
   }
-  const clock = studyDays(),
-    count = Object.values(days(state))
-      .flat()
-      .reduce((a, b) => a + b, 0),
-    seconds = Object.values(clock)
-      .flat()
-      .reduce((a, b) => a + b, 0);
   const logout = (global) =>
     run(async () => {
       await Promise.all([flush(), flushTime()]);
       if (hasUnsavedChanges()) throw Error("sync");
       await leave(global);
     });
-  const labels = {
-    writing: "쓰기 첨삭",
-    voice: "말하기 채점",
-    review: "오답 코칭",
-    diagnose: "종합 진단 · 최근 7일",
-    auto: "자동 출제·음성 등",
-  };
   return (
     <div className="account">
       <div className="otterTitle">
@@ -197,19 +153,7 @@ export function Account({ sync, go }) {
           로그아웃
         </button>
       </div>
-      <div className="accountStats">
-        {[
-          [Clock3, duration(seconds), "누적 공부"],
-          [BookOpenCheck, count + "문항", "풀이 기록"],
-          [Shell, Object.keys(state.pearls || {}).length + "개", "모은 진주"],
-        ].map(([Icon, value, label], i) => (
-          <button key={label} onClick={() => go(i === 2 ? "notes" : "profile")}>
-            <Icon />
-            <b>{value}</b>
-            <small>{label}</small>
-          </button>
-        ))}
-      </div>
+      <p role="status">{msg}</p>
       <div className="accountGrid">
         <div>
           <h3>내 계정</h3>
@@ -257,148 +201,83 @@ export function Account({ sync, go }) {
             <Row
               icon={ShieldCheck}
               title="로그인 및 보안"
-              note="비밀번호 · 이메일 · 기기 관리"
+              note="로그인 방식 · 기기 관리"
             >
-              <form
-                key={field}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const el = e.currentTarget,
-                    f = new FormData(el);
-                  if (field === "password" && f.get("again") !== f.get("value"))
-                    return say("두 비밀번호가 일치하지 않아요.");
-                  run(
-                    async () => {
-                      const { error } = await db.auth.updateUser(
-                        { [field]: f.get("value") },
-                        { emailRedirectTo: redirect },
-                      );
-                      if (error) throw error;
-                      el.reset();
-                    },
-                    field === "email"
-                      ? "이메일 변경 인증 메일을 확인하세요."
-                      : "비밀번호를 변경했어요.",
-                  );
-                }}
-              >
-                <select
-                  aria-label="변경 항목"
-                  value={field}
-                  onChange={(e) => select(e.target.value)}
-                >
-                  <option value="password">비밀번호 변경</option>
-                  <option value="email">이메일 변경</option>
-                </select>
-                <input
-                  required
-                  name="value"
-                  type={field}
-                  minLength={field === "password" ? 12 : 1}
-                  autoComplete={field === "password" ? "new-password" : "email"}
-                  placeholder={
-                    field === "email" ? "새 이메일" : "새 비밀번호 12자 이상"
-                  }
-                />
-                {field === "password" && (
-                  <input
-                    required
-                    type="password"
-                    name="again"
-                    autoComplete="new-password"
-                    placeholder="새 비밀번호 확인"
-                  />
-                )}
-                <button disabled={busy} className="primary">
-                  변경하기
-                </button>
-              </form>
-              <button disabled={busy} onClick={() => logout(true)}>
-                모든 기기에서 로그아웃
-              </button>
-            </Row>
-            <Row
-              icon={Settings2}
-              title="학습 환경"
-              note="캐릭터 움직임 · AI 잔여 횟수"
-            >
-              <label>
-                <input
-                  type="checkbox"
-                  defaultChecked={state.still}
-                  onChange={(e) => save("still", e.target.checked)}
-                />{" "}
-                움직임 줄이기
-              </label>
-              <h4>남은 AI 이용 횟수</h4>
-              {remaining
-                ? Object.entries(remaining).map(([k, n]) => (
-                    <p className="quotaRow" key={k}>
-                      {labels[k] || k}
-                      <b>{n}회</b>
-                    </p>
-                  ))
-                : "이용량을 확인할 수 없어요."}
-              <small>
-                일일 한도는 한국 시간 자정에 갱신돼요. 공용 예산에 따라 이용이
-                제한될 수 있어요.
-              </small>
-            </Row>
-          </section>
-        </div>
-        <div>
-          <h3>데이터와 지원</h3>
-          <section>
-            <Row
-              icon={Database}
-              title="내 학습 데이터"
-              note="기록 내려받기 · 초기화 · 회원 탈퇴"
-            >
-              <button onClick={() => backup()}>
-                <Download size={16} /> 학습 기록 저장 (.json)
-              </button>
               <p>
-                초기화하면 계정은 유지되고 학습 기록과 프로필 설정은 삭제돼요.
-                탈퇴하면 로그인 계정도 삭제돼요. 두 작업 모두 되돌릴 수 없어요.
+                {user?.identities
+                  ?.map((i) =>
+                    i.provider === "google"
+                      ? "Google"
+                      : i.provider === "email"
+                        ? "이메일"
+                        : i.provider,
+                  )
+                  .join(" · ")}
               </p>
-              {["reset", "delete"].map((op, i) => (
-                <button
-                  className="danger"
-                  key={op}
-                  onClick={() => confirmAction(op)}
-                >
-                  {i ? "회원 탈퇴" : "기록 초기화"}
-                </button>
-              ))}
-              {danger && (
+              {user?.identities?.some((i) => i.provider === "email") && (
                 <form
-                  key={danger}
+                  key={field}
                   onSubmit={(e) => {
                     e.preventDefault();
-                    run(async () => {
-                      await Promise.all([flush(), flushTime()]);
-                      const { error } = await db.functions.invoke(
-                        "studio-account",
-                        { body: { op: danger } },
-                      );
-                      if (error) throw error;
-                      await leave(true);
-                    });
+                    const el = e.currentTarget,
+                      f = new FormData(el);
+                    if (
+                      field === "password" &&
+                      f.get("again") !== f.get("value")
+                    )
+                      return say("두 비밀번호가 일치하지 않아요.");
+                    run(
+                      async () => {
+                        const { error } = await db.auth.updateUser(
+                          { [field]: f.get("value") },
+                          { emailRedirectTo: redirect },
+                        );
+                        if (error) throw error;
+                        el.reset();
+                      },
+                      field === "email"
+                        ? "이메일 변경 인증 메일을 확인하세요."
+                        : "비밀번호를 변경했어요.",
+                    );
                   }}
                 >
-                  <label>
-                    {danger === "delete" ? "회원 탈퇴" : "기록 초기화"}를
-                    진행하려면 삭제를 입력하세요.
-                    <input required pattern="삭제" />
-                  </label>
-                  <button disabled={busy} className="danger">
-                    영구 삭제
-                  </button>
-                  <button type="button" onClick={() => confirmAction("")}>
-                    취소
+                  <select
+                    aria-label="변경 항목"
+                    value={field}
+                    onChange={(e) => select(e.target.value)}
+                  >
+                    <option value="password">비밀번호 변경</option>
+                    <option value="email">이메일 변경</option>
+                  </select>
+                  <input
+                    required
+                    name="value"
+                    type={field}
+                    minLength={field === "password" ? 12 : 1}
+                    autoComplete={
+                      field === "password" ? "new-password" : "email"
+                    }
+                    placeholder={
+                      field === "email" ? "새 이메일" : "새 비밀번호 12자 이상"
+                    }
+                  />
+                  {field === "password" && (
+                    <input
+                      required
+                      type="password"
+                      name="again"
+                      autoComplete="new-password"
+                      placeholder="새 비밀번호 확인"
+                    />
+                  )}
+                  <button disabled={busy} className="primary">
+                    변경하기
                   </button>
                 </form>
               )}
+              <button disabled={busy} onClick={() => logout(true)}>
+                모든 기기에서 로그아웃
+              </button>
             </Row>
             <Row
               icon={MessagesSquare}
@@ -438,142 +317,61 @@ export function Account({ sync, go }) {
                 </p>
               )}
             </Row>
-            {manager && (
-              <Row
-                icon={LockKeyhole}
-                title="운영자 도구"
-                note="관리자 전용 · 인증 앱 필요"
-              >
-                <details>
-                  <summary>운영자 인증</summary>
-                  <button
-                    onClick={() =>
-                      run(async () => {
-                        const { data, error } = await db.auth.mfa.listFactors();
-                        if (error) throw error;
-                        if (data.totp.length) return mfa(data.totp[0]);
-                        const result = await db.auth.mfa.enroll({
-                          factorType: "totp",
-                        });
-                        if (result.error) throw result.error;
-                        mfa(result.data);
-                      })
-                    }
-                  >
-                    인증 앱 연결
-                  </button>
-                  {factor && (
-                    <>
-                      {factor.totp?.qr_code && (
-                        <img
-                          alt="인증 앱에 추가할 QR 코드"
-                          src={factor.totp.qr_code}
-                        />
-                      )}
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const code = e.currentTarget.elements.code.value;
-                          run(async () => {
-                            const { error } =
-                              await db.auth.mfa.challengeAndVerify({
-                                factorId: factor.id,
-                                code,
-                              });
-                            if (error) throw error;
-                            mfa(null);
-                            set(await rpc("studio_admin"));
-                          });
-                        }}
-                      >
-                        <input
-                          name="code"
-                          inputMode="numeric"
-                          required
-                          pattern="[0-9]{6}"
-                        />
-                        <button>인증번호 확인</button>
-                      </form>
-                    </>
-                  )}
-                </details>
-                <button
-                  onClick={() =>
-                    run(async () => set(await rpc("studio_admin")))
-                  }
-                >
-                  운영자 현황
+            <Row
+              icon={LockKeyhole}
+              title="회원 탈퇴"
+              note="Oti 회원 정보와 학습 기록 삭제"
+            >
+              <p>
+                프로필, 답안, 녹음, 문의 내역이 영구 삭제돼요. Google 계정과
+                다른 서비스에서 쓰는 공용 로그인 정보는 유지돼요. 다시
+                가입하려면 Google 계정이 필요해요.
+              </p>
+              {!danger ? (
+                <button className="danger" onClick={() => confirmAction(true)}>
+                  탈퇴 진행
                 </button>
-
-                {admin && (
-                  <>
-                    <h2>운영 현황</h2>
-                    {["suspend", "restore"].map((op, i) => (
-                      <button
-                        key={op}
-                        onClick={() =>
-                          run(async () => {
-                            const target = prompt("회원 ID를 입력하세요");
-                            if (target)
-                              set(
-                                await rpc("studio_admin", {
-                                  operation: op,
-                                  target,
-                                }),
-                              );
-                          })
-                        }
-                      >
-                        {i ? "정지 해제" : "회원 정지"}
-                      </button>
-                    ))}
-                    <p>
-                      회원 {admin.members}명 · 누적 AI 비용 $
-                      {admin.used / 1000000}
-                    </p>
-                    <button
-                      onClick={() =>
-                        run(async () =>
-                          set(
-                            await rpc("studio_admin", { operation: "toggle" }),
-                          ),
-                        )
-                      }
-                    >
-                      {admin.enabled ? "AI 긴급 중지" : "AI 허용"}
-                    </button>
-                    {admin.reports.map((r) => (
-                      <details key={r.id}>
-                        <summary>{r.created_at}</summary>
-                        <p>{r.body}</p>
-                        <button
-                          onClick={() =>
-                            run(async () =>
-                              set(
-                                await rpc("studio_admin", {
-                                  operation: "close",
-                                  target: r.id,
-                                }),
-                              ),
-                            )
-                          }
-                        >
-                          처리 완료
-                        </button>
-                      </details>
-                    ))}
-                  </>
-                )}
-              </Row>
-            )}
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    run(async () => {
+                      if (
+                        !user ||
+                        (await db.auth.getUser()).data.user?.id !== user.id
+                      )
+                        throw Error("session");
+                      await flush();
+                      const { data, error } = await db.functions.invoke(
+                        "studio-account",
+                        { body: { op: "delete", owner: user.id } },
+                      );
+                      if (error || !data?.ok) throw Error("withdraw");
+                      sessionStorage.setItem("oti-withdrawn", "1");
+                      await leave();
+                    });
+                  }}
+                >
+                  <label>
+                    확인을 위해 ‘탈퇴’를 입력하세요.
+                    <input required pattern="탈퇴" autoComplete="off" />
+                  </label>
+                  <button disabled={busy || !user} className="danger">
+                    영구 삭제하고 탈퇴
+                  </button>
+                  <button
+                    disabled={busy}
+                    type="button"
+                    onClick={() => confirmAction(false)}
+                  >
+                    취소
+                  </button>
+                </form>
+              )}
+            </Row>
           </section>
         </div>
       </div>
-      {msg && (
-        <button className="accountMsg" role="status" onClick={() => say("")}>
-          {msg}　×
-        </button>
-      )}
     </div>
   );
 }
