@@ -573,3 +573,7 @@ body {
     font-size: 15px;
   }
 }
+.otiMain .hero,.otiMain .hero p{color:#263d31}
+.hub .bigBand small{display:inline;vertical-align:baseline}
+.hub .bands article details{border:0;padding:0;margin:8px 0 0}
+@media(min-width:761px){header.otiHead>div{display:flex;align-items:center;gap:28px;padding:12px 4%}header.otiHead nav{margin-right:auto}}
