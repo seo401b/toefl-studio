@@ -10,7 +10,7 @@ create function auth.uid() returns uuid language sql as $$select current_setting
 create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',auth.uid(),'aal','aal1')$$;
 grant usage on schema auth to authenticated;
 insert into auth.users values ('${a}',now()),('${b}',now());insert into auth.sessions select id,id from auth.users;`);
-  for (const file of ["schema", "budget", "studio-upgrade", "community"])
+  for (const file of ["schema", "budget", "studio-upgrade", "community", "manager-ai"])
     await pg.exec(fs.readFileSync(file + ".sql", "utf8"));
   await pg.exec(
     "set role authenticated;set test.member_id='00000000-0000-4000-a000-000000000001'",
@@ -53,6 +53,16 @@ insert into auth.users values ('${a}',now()),('${b}',now());insert into auth.ses
   assert.equal((await reserve(a, 50000)).id, null);
   assert.equal((await reserve(b, 50001)).id, null);
   assert((await reserve(b, 50000)).id);
+  await pg.exec(`update studio_private.members set manager=true where id='${a}';`)
+  assert((await reserve(a,0)).unlimited)
+  assert.equal((await reserve(a,100)).id,null)
+  for(const task of ["writing","voice","review","check","diagnose","expressive","insight","readingTask"]){
+    const {r}=await query(`select member_reserve('${a}','${a}','${task}','mock',9000000,'new-${task}') r`)
+    assert.equal(!!r.id,task!=="review")
+  }
+  assert.equal((await reserve(b,1)).id,null)
+  await pg.exec("update studio_private.flags set enabled=false")
+  assert.equal((await reserve(a,0)).enabled,false)
   await pg.exec(fs.readFileSync("withdraw.sql", "utf8"));
   await pg.exec("set role authenticated");
   await assert.rejects(
