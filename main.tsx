@@ -1,4 +1,4 @@
-import Oti from "./Oti";
+import Oti, { portrait } from "./Oti";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -48,15 +48,12 @@ const local =
   location.search === "?preview";
 const logo = (
   <strong className="otiLogo">
-    <span>
-      <img src="./oti/stars/wave.webp" alt="" />
-    </span>
+    <img src={portrait("symbol")} alt="" />
     Oti
   </strong>
 );
 function Scene({ name }) {
-  const path = "./oti/" + name;
-  return <img className="scene" alt="오티" src={path + ".jpg"} />;
+  return <img className="scene" alt="" src={portrait(name)} />;
 }
 function App() {
   const [ok, set] = useState(false),
@@ -170,9 +167,9 @@ function App() {
   return (
     <main className="gateway">
       <article>
-        <Scene name="campus" />
+        <Scene name="wave" />
         <div>
-          <small>OTI IN AMERICA　 /　 01</small>
+          <small>OTI　·　TOEFL PRACTICE</small>
           <h1>
             매일 조금씩,
             <br />
@@ -354,7 +351,7 @@ function Studio({ sync, ready }) {
               {state.avatar ? (
                 <img
                   className="navPortrait"
-                  src={"./oti/" + state.avatar + ".jpg"}
+                  src={portrait(state.avatar)}
                   alt=""
                 />
               ) : (
@@ -521,7 +518,7 @@ function Today({ go }) {
             {finished ? "오늘의 학습 분석" : "추천 학습 시작"} →
           </button>
         </div>
-        <Scene name="book" />{" "}
+        <Scene name={finished ? "success" : "read"} />{" "}
       </div>
       <section className="metrics">
         {[

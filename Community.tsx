@@ -1,4 +1,4 @@
-import Oti from "./Oti";
+import { portraits, portrait } from "./Oti";
 import React, { useEffect, useState } from "react";
 import { db } from "./db";
 import { brand, contact, redirect } from "./release";
@@ -110,7 +110,7 @@ export function Account({ sync, go }) {
     [busy, lock] = useState(false),
     [msg, say] = useState(""),
     [nick, rename] = useState(state.nickname || "오티와 공부하는 나"),
-    [avatar, choose] = useState(state.avatar || "book"),
+    [avatar, choose] = useState(state.avatar || "read"),
     [danger, confirmAction] = useState(false);
   useEffect(() => {
     db.auth.getSession().then(({ data }) => identify(data.session?.user));
@@ -146,10 +146,9 @@ export function Account({ sync, go }) {
     <div className="account">
       <div className="otterTitle">
         <h1>마이페이지</h1>
-        <Oti mode="wave" />
       </div>
       <div className="accountCover">
-        <img src={"./oti/" + (state.avatar || "book") + ".jpg"} alt="오티" />
+        <img src={portrait(state.avatar)} alt="오티" />
         <div>
           <h2>{state.nickname || "오티와 공부하는 나"}</h2>
           <div>{user?.email || "학습자"}</div>
@@ -168,7 +167,7 @@ export function Account({ sync, go }) {
         <div>
           <h3>내 계정</h3>
           <section>
-            <Row icon={UserRound} title="프로필 편집" note="닉네임과 오티 사진">
+            <Row icon={UserRound} title="프로필 편집" note="닉네임과 오티 표정">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -180,18 +179,15 @@ export function Account({ sync, go }) {
                   );
                 }}
               >
-                <div className="avatars">
-                  {["book", "campus", "pearl", "river"].map((a, i) => (
+                <div className="avatars" role="group" aria-label="오티 표정">
+                  {Object.entries(portraits).map(([a, label]) => (
                     <button
                       type="button"
                       key={a}
                       aria-pressed={avatar === a}
                       onClick={() => choose(a)}
                     >
-                      <img
-                        src={"./oti/" + a + ".jpg"}
-                        alt={["독서", "캠퍼스", "진주", "강가"][i]}
-                      />
+                      <img src={portrait(a)} alt={label} />
                     </button>
                   ))}
                 </div>

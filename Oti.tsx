@@ -1,6 +1,24 @@
 import React from "react";
 import "./mascot.css";
 
+export const portraits = {
+  symbol: "기본",
+  wave: "인사",
+  success: "별을 안은 오티",
+  think: "생각 중",
+  read: "독서",
+  listen: "듣기",
+  write: "글쓰기",
+  talk: "말하기",
+  sprout: "새싹",
+};
+export function portrait(name = "read") {
+  if (["book", "river", "pearl", "campus"].includes(name))
+    return "./oti/" + name + ".jpg";
+  return (
+    "./oti/brand/" + (Object.hasOwn(portraits, name) ? name : "read") + ".webp"
+  );
+}
 export default function Oti({ mode = "wave" }) {
   const src = "./oti/stars/";
   const animate =
@@ -8,7 +26,7 @@ export default function Oti({ mode = "wave" }) {
     typeof window !== "undefined" &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
     !navigator.connection?.saveData;
-  const poster = src + (mode === "celebrate" ? "success" : mode) + ".webp";
+  const poster = portrait(mode === "celebrate" ? "success" : mode);
   return animate ? (
     <video
       className="otter celebrate"

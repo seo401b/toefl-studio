@@ -597,19 +597,76 @@ body {
     margin-right: auto;
   }
 }
-.otiLogo > span {
-  display: block;
-  width: 39px;
-  height: 39px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: #f5ead7;
+.otiLogo img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
 }
-.otiLogo > span img {
-  display: block;
-  width: 100%;
-  transform: scale(1.68);
-  transform-origin: 54% 8%;
+.otiLogo {
+  letter-spacing: -1px;
+  gap: 6px;
+}
+.gateway article .scene,
+.hero .scene {
+  object-fit: contain;
+  object-position: center;
+  border-radius: 0;
+}
+.gateway article .scene {
+  padding: 6% 6% 0;
+}
+.account .avatars {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.account .avatars img,
+.accountCover img,
+.navPortrait {
+  background: #faf7f0;
+  object-fit: contain;
+}
+.otiGrid button img.otter {
+  padding: 6px;
+  object-fit: contain;
+}
+.otiGrid .otter.read {
+  background: #edf2e7;
+}
+.otiGrid .otter.listen {
+  background: #e9f1fb;
+}
+.otiGrid .otter.write {
+  background: #fff3d9;
+}
+.otiGrid .otter.talk {
+  background: #fdebe3;
+}
+@media (max-width: 580px) {
+  .otiLogo img {
+    width: 38px;
+    height: 38px;
+  }
+  .otiMain .hero {
+    position: relative;
+  }
+  .otiMain .hero .scene {
+    display: block;
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 60px;
+    pointer-events: none;
+  }
+  .otiMain .hero button {
+    max-width: calc(100% - 64px);
+    padding: 12px 15px;
+  }
+  .otiMain .hero > div {
+    width: 100%;
+  }
+  .otiMain .hero p {
+    padding-right: 45px;
+  }
 }
 button:is(.primary, [aria-pressed="true"]),
 .tabs button.active,
@@ -658,4 +715,23 @@ button.primary:disabled {
   .setDates {
     flex-direction: column;
   }
+}
+.account .accountBody .avatars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 260px;
+  gap: 12px;
+}
+.account .accountBody .avatars button {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 4px;
+  border-radius: 16px;
+  margin: 0;
+  justify-content: center;
+}
+.account .accountBody .avatars button img {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
 }

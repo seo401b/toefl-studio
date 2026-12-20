@@ -359,7 +359,7 @@ export default function Review({ notes, ready, go, Scene }) {
           <h2>{order[notes]} 오답노트</h2>
           {pending.length > 0 && <p>복습이 필요한 순서로 이어서 풀어요.</p>}
         </div>
-        {visible.length > 0 && <Oti mode={solved ? "rose" : "review"} />}
+        {visible.length > 0 && <Oti mode={solved ? "success" : "think"} />}
       </div>
       {notice && <p role="status">{notice}</p>}
       <div className="setActions">
@@ -384,7 +384,7 @@ export default function Review({ notes, ready, go, Scene }) {
       </div>
       {!visible.length && (
         <div className="setEmpty">
-          <Oti mode={solved ? "think" : "rose"} />
+          <Oti mode={solved ? "think" : "sprout"} />
           {solved ? "아직 해결한 세트가 없어요." : "지금 복습할 문제가 없어요."}
         </div>
       )}
@@ -1170,7 +1170,7 @@ function Test({ quiz, leave, Scene }) {
             <Oti
               key={n}
               mode={
-                result === "정답"
+                result === "정답" || result === "해결했어요"
                   ? after === list.length && hits.current === list.length
                     ? "celebrate"
                     : "success"

@@ -26,6 +26,12 @@ try {
       page.getByRole("button", { name, exact: true }).click();
     const go = (dest) => page.evaluate((dest) => window.studio.go(dest), dest);
     await go("home");
+    await page.locator(".hero img").waitFor({ state: "attached" });
+    if (process.env.CAPTURE)
+      await page.screenshot({
+        path: "/tmp/brandhome" + width + ".png",
+        fullPage: true,
+      });
     await click("목표 설정");
     await page.locator(".hub select").selectOption("5.5");
     await click("저장");
@@ -85,6 +91,18 @@ try {
       throw Error("manager visibility");
     await page.locator(".accountRow summary").first().click();
     await page.locator(".avatars button").last().click();
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll(".avatars img").length === 9 &&
+        [...document.querySelectorAll(".avatars img,.otiLogo img")].every(
+          (i) => i.naturalWidth > 0,
+        ),
+    );
+    if (process.env.CAPTURE)
+      await page.locator(".avatars").scrollIntoViewIfNeeded();
+    if (process.env.CAPTURE)
+      await page.screenshot({ path: "/tmp/avatar" + width + ".png" });
+
     await page.getByPlaceholder("20자 이내").fill("새 학습자");
     await page.getByText("프로필 저장").click();
     await page.locator(".accountCover h2").getByText("새 학습자").waitFor();
