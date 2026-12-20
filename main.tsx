@@ -29,7 +29,7 @@ import { days } from "./activity.mjs";
 import { lessons } from "./lessons";
 import { Account, Consent } from "./Community";
 import { Activity, Trends } from "./Dashboard";
-import Diagnostic from "./Diagnostic";
+
 import { MockExam } from "./MockExam";
 import { WritingPractice, WritingHistory } from "./Practice";
 import WritingExam from "./WritingExam";
@@ -48,7 +48,9 @@ const local =
   location.search === "?preview";
 const logo = (
   <strong className="otiLogo">
-    <img src="./oti/mark.svg" alt="" />
+    <span>
+      <img src="./oti/stars/wave.webp" alt="" />
+    </span>
     Oti
   </strong>
 );
@@ -533,15 +535,6 @@ function Today({ go }) {
           </div>
         ))}
       </section>
-      {!state.readingHistory?.length &&
-        !state.listenHistory?.length &&
-        !state.oralHistory?.length &&
-        !state.writeExams?.length && (
-          <details>
-            <summary>처음이라면 실력 진단하기</summary>
-            <Diagnostic go={go} />
-          </details>
-        )}
       <button className="deskRow" onClick={() => go("combined")}>
         {state.combined
           ? "모의고사 이어서 풀기"
@@ -580,7 +573,14 @@ function Learn({ go }) {
             <span>
               <b>{x}</b>
               <small>
-                {["캠퍼스 도서관", "강가 벤치", "기숙사 책상", "학생회관"][i]}
+                {
+                  [
+                    "빈칸 채우기 · 지문 독해",
+                    "응답 · 대화 · 공지 · 강의",
+                    "문장 조립 · 이메일 · 토론",
+                    "따라 말하기 · 인터뷰",
+                  ][i]
+                }
               </small>
             </span>
             →
@@ -590,7 +590,6 @@ function Learn({ go }) {
       <button className="deskRow" onClick={() => go("combined")}>
         {state.combined ? "모의고사 이어서 풀기" : "선택 모의고사"} →
       </button>
-      <Diagnostic go={go} />
     </>
   );
 }

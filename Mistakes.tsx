@@ -9,7 +9,7 @@ import { historyRecords } from "./notebook.mjs";
 import { player, spoken } from "./sound";
 import { speak } from "./speaking.mjs";
 import { during, changeArea, kday } from "./studytime.mjs";
-import { reviewSets } from "./sets.mjs";
+import { reviewSets, listeningTitle } from "./sets.mjs";
 import { BookOpen, Headphones, PenLine, Mic, ChevronRight } from "lucide-react";
 const day = 86400000;
 function read(p, q) {
@@ -56,9 +56,20 @@ export function collect(s) {
     add = (x) => {
       if (!rows.has(x.id)) rows.set(x.id, x);
     };
+  const readingDates = new Map();
+  for (const r of s.readingHistory || [])
+    for (const p of r.ps) {
+      const key = passageId(p),
+        dates = readingDates.get(key) || {};
+      const field =
+        r.mode === "집중 복습" || p.focus ? "reviewAt" : "practiceAt";
+      dates[field] = Math.max(dates[field] || 0, r.at);
+      readingDates.set(key, dates);
+    }
   for (const x of readNotes(s.readingHistory || []))
     add({
       ...read(x.p, x.q),
+      ...readingDates.get(passageId(x.p)),
       at: x.r.at,
       previous: x.q.options?.[x.value] ?? x.value,
       done: x.solved,
@@ -75,6 +86,7 @@ export function collect(s) {
         rows.set(item.id, {
           ...item,
           at: r.at,
+          reviewAt: s.earReviews?.[r.at + ":" + i]?.at(-1)?.at,
           flag,
           done: right && !flag,
           previous: item.options[r.answers[j]],
@@ -242,40 +254,61 @@ function fresh(g) {
 export default function Review({ notes, ready, go, Scene }) {
   const [solved, show] = useState(false),
     [quiz, start] = useState(null);
+  const [notice, notify] = useState("");
+  if (quiz) {
+    const current = quiz.queue?.[quiz.index] || quiz;
+    const more = quiz.queue && quiz.index + 1 < quiz.queue.length;
+    function leave(count, hits, advance = false) {
+      window.scrollTo(0, 0);
+      if (advance && more) {
+        start({
+          ...quiz,
+          index: quiz.index + 1,
+          count: quiz.count + count,
+          hits: quiz.hits + hits,
+        });
+        return;
+      }
+      if (quiz.queue) {
+        const total = quiz.count + count;
+        notify(
+          total
+            ? (advance ? "복습 완료" : "여기까지 복습했어요") +
+                " · " +
+                total +
+                "문항 중 " +
+                (quiz.hits + hits) +
+                "문항 해결"
+            : "",
+        );
+      }
+      start(null);
+    }
+    return <Test key={quiz.index} quiz={current} leave={leave} Scene={Scene} />;
+  }
   const all = collect(state);
-  if (quiz)
-    return (
-      <Test
-        quiz={quiz}
-        Scene={Scene}
-        leave={() => {
-          start(null);
-          window.scrollTo(0, 0);
-        }}
-      />
-    );
   if (notes < 0) return <Insights all={all} ready={ready} start={start} />;
   const sets = reviewSets(all.filter((x) => x.area === notes));
   const pending = sets.filter((g) => g.pending.length);
   const visible = solved ? sets.filter((g) => !g.pending.length) : pending;
   const Icon = [BookOpen, Headphones, PenLine, Mic][notes];
   function launch(g, entire = false) {
-    const rows = entire ? g.all : g.pending;
-    start({ rows, title: title(g) });
+    const groups = solved ? [g] : [g, ...pending.filter((v) => v !== g)];
+    const queue = groups.map((v, i) => ({
+      rows: solved || (i === 0 && entire) ? v.all : v.pending,
+      title: title(v),
+      setNumber: i + 1,
+      setCount: groups.length,
+    }));
+    start({ queue, index: 0, count: 0, hits: 0 });
+    notify("");
     window.scrollTo(0, 0);
   }
   function title(g) {
     const x = g.all[0];
     if (notes === 0)
       return x.title.split(" · ").slice(0, -1).join(" · ") || x.title;
-    if (notes === 1)
-      return (
-        x.title.split(" · ")[0] +
-        " 듣기 · " +
-        (typeof x.track === "number"
-          ? "음원 " + (x.track + 1)
-          : x.prompt.slice(0, 60))
-      );
+    if (notes === 1) return listeningTitle(x, state.listenExtra);
     return x.title;
   }
   return (
@@ -283,10 +316,11 @@ export default function Review({ notes, ready, go, Scene }) {
       <div className="setHeading">
         <div>
           <h2>{order[notes]} 오답노트</h2>
-          {pending.length > 0 && <p>복습이 필요한 순서로 정리했어요.</p>}
+          {pending.length > 0 && <p>복습이 필요한 순서로 이어서 풀어요.</p>}
         </div>
         {visible.length > 0 && <Oti mode={solved ? "rose" : "review"} />}
       </div>
+      {notice && <p role="status">{notice}</p>}
       <div className="setActions">
         <div className="setTabs">
           {[false, true].map((v) => (
@@ -302,7 +336,8 @@ export default function Review({ notes, ready, go, Scene }) {
         </div>
         {!solved && pending.length > 0 && (
           <button className="primary" onClick={() => launch(pending[0])}>
-            첫 세트 시작 →
+            복습 시작 · {pending.reduce((sum, g) => sum + g.pending.length, 0)}
+            문항 →
           </button>
         )}
       </div>
@@ -319,10 +354,19 @@ export default function Review({ notes, ready, go, Scene }) {
             <span>
               <b>{title(g)}</b>
               <small>
-                {kday(g.last)} ·{" "}
                 {solved
                   ? g.all.length + "문항"
                   : g.pending.length + "문항 복습"}
+              </small>
+              <small className="setDates">
+                <span>
+                  풀이일 {g.solvedAt ? kday(g.solvedAt) : "기록 없음"}
+                </span>
+                <span>
+                  {g.reviewedAt
+                    ? "최근 복습일 " + kday(g.reviewedAt)
+                    : "복습 기록 없음"}
+                </span>
               </small>
             </span>
             <ChevronRight />
@@ -752,6 +796,11 @@ function Test({ quiz, leave, Scene }) {
   const reveal = result != null;
   return (
     <section>
+      {quiz.setCount && (
+        <small>
+          세트 {quiz.setNumber} / {quiz.setCount} · 제출한 답은 자동 저장돼요
+        </small>
+      )}
       {quiz.title && <h2>{quiz.title}</h2>}
       <div className="rdbar">
         <ReportIssue item={x.id + " " + x.title} />
@@ -760,7 +809,19 @@ function Test({ quiz, leave, Scene }) {
             order[x.area] + (x.review ? " · 복습 " : " · 새 문제 ")}
           {n + 1} / {list.length}
         </b>
-        <button onClick={leave}>{quiz.today ? "홈으로" : "복습 종료"}</button>
+        {(!quiz.setCount || !reveal || result === "자가 비교") && (
+          <button
+            onClick={() =>
+              leave(n + Number(reveal && result !== "자가 비교"), hits.current)
+            }
+          >
+            {quiz.today
+              ? "홈으로"
+              : quiz.setCount
+                ? "여기까지 복습하기"
+                : "복습 종료"}
+          </button>
+        )}
       </div>
       {quiz.name && <p className="guide">{tip(quiz.name, x.area)}</p>}
       {x.passage && <p className="setPassage">{maskedPassage(x, list)}</p>}
@@ -876,30 +937,42 @@ function Test({ quiz, leave, Scene }) {
               <button onClick={() => submit(true)}>스스로 해결</button>
             </>
           ) : (
-            <button
-              onClick={() => {
-                if (n === list.length - 1) return leave();
-                if (x.track !== list[n + 1].track) audio.current.stop();
-                window.scrollTo(0, 0);
-                next(n + 1);
-                write("");
-                set(null);
-                show("");
-                newPearl.current = false;
-                listen(false);
-                explain("");
-                tick(0);
-                time(0);
-                warn("");
-                began.current = Date.now();
-              }}
-            >
-              {n === list.length - 1
-                ? quiz.today
-                  ? "학습 완료 · 홈으로"
-                  : "목록으로"
-                : "다음 문제 →"}
-            </button>
+            <div className="rdbar">
+              <button
+                className="primary"
+                onClick={() => {
+                  if (n === list.length - 1)
+                    return leave(list.length, hits.current, true);
+                  if (x.track !== list[n + 1].track) audio.current.stop();
+                  window.scrollTo(0, 0);
+                  next(n + 1);
+                  write("");
+                  set(null);
+                  show("");
+                  newPearl.current = false;
+                  listen(false);
+                  explain("");
+                  tick(0);
+                  time(0);
+                  warn("");
+                  began.current = Date.now();
+                }}
+              >
+                {n === list.length - 1
+                  ? quiz.today
+                    ? "학습 완료 · 홈으로"
+                    : quiz.setNumber < quiz.setCount
+                      ? "다음 세트 →"
+                      : "목록으로"
+                  : "다음 문제 →"}
+              </button>
+              {quiz.setCount &&
+                (n + 1 < list.length || quiz.setNumber < quiz.setCount) && (
+                  <button onClick={() => leave(n + 1, hits.current)}>
+                    여기까지 복습하기
+                  </button>
+                )}
+            </div>
           )}
         </>
       )}
