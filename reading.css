@@ -337,3 +337,44 @@
   border-radius: 4px;
   padding: 1px 3px;
 }
+.wordReview .rdtext {
+  margin: 16px 0;
+  font-size: 17px;
+  line-height: 2.15;
+}
+.wordReview h2 {
+  font-size: 18px;
+}
+.buildReview {
+  margin-bottom: 20px;
+}
+.buildReview .rdprompt button:disabled {
+  opacity: 1;
+}
+.rewrite {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 18px 0;
+}
+.rewrite details {
+  margin: 12px 0;
+}
+.rewrite li {
+  margin: 6px 0;
+}
+@media (max-width: 520px) {
+  .wordReview .rdword {
+    max-width: 100%;
+    font-size: 15px;
+    --cell-width: 17px;
+  }
+  .wordReview .rdword span {
+    width: 17px;
+  }
+  .wordReview .rdword input {
+    letter-spacing: 7.97px;
+    padding-left: 4px;
+    background-size: 17px 100%;
+    background-image: linear-gradient(90deg, #868b971f 16px, var(--line) 16px);
+  }
+}

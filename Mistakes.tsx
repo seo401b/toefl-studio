@@ -5,7 +5,9 @@ import { state, save, ask } from "./sync";
 import { order, passageId, readNotes, available } from "./progress.mjs";
 import { items } from "./readbank.mjs";
 import { ears, oralPool, writingPool } from "./inventory";
-import { historyRecords } from "./notebook.mjs";
+import { Words } from "./Reading";
+import { SentenceBuilder } from "./WritingExam";
+import { capture, historyRecords } from "./notebook.mjs";
 import { player, spoken } from "./sound";
 import { speak } from "./speaking.mjs";
 import { during, changeArea, kday } from "./studytime.mjs";
@@ -109,6 +111,12 @@ export function collect(s) {
             t.end +
             "\n" +
             t.options.join(" / "),
+          build: {
+            prompt: t.prompt,
+            lead: t.lead,
+            end: t.end,
+            options: t.options,
+          },
           key: t.answer,
           why: t.why,
           previous: t.chosen.join(" "),
@@ -122,24 +130,49 @@ export function collect(s) {
         a === 2 &&
         r.action === "sentence" &&
         [...rows.values()].some(
-          (x) => x.id.startsWith("b:") && x.prompt.startsWith(r.context),
+          (x) => x.id.startsWith("b:") && x.build.prompt === r.context,
         )
       )
         continue;
+      const originals =
+        a === 2 && r.action === "writing"
+          ? (s.writing?.history || []).filter((h) =>
+              h.prompt?.startsWith(r.context),
+            )
+          : [];
       const original =
-        a === 2
-          ? s.writing?.history?.find((h) => h.prompt?.startsWith(r.context))
-          : null;
+        originals.find(
+          (h) => capture("writing", h, { findings: [] })?.id === r.id,
+        ) || (originals.length === 1 ? originals[0] : null);
+      const task =
+        original &&
+        s.writeExams
+          ?.find((h) => h.id === original.examId)
+          ?.questions?.find((q) => q.id === original.questionId);
       add({
         area: a,
         id: "e:" + r.id,
-        title: topic,
+        title: original
+          ? (original.type === "email" ? "이메일" : "토론") +
+            " · " +
+            (original.title || topic)
+          : topic,
+
+        targets: r.items.map((v) => v.pattern),
+        assignment: original
+          ? {
+              prompt: original.prompt,
+              points: original.points || task?.points || [],
+              recipient: task?.recipient,
+              subject: task?.subject,
+            }
+          : null,
         topic,
         at: r.at,
         prompt: original
           ? [original.prompt, ...(original.points || [])].join("\n")
           : r.context,
-        type: r.type,
+        type: original?.type || r.type,
         previous: r.spoken || original?.answer || r.items[0].original,
         why: r.items.map((x) => x.explanation + " " + x.corrected).join("\n"),
       });
@@ -232,6 +265,14 @@ function fresh(g) {
         id: "wt:" + x.id,
         title: x.title,
         prompt: [x.prompt, ...x.points].join("\n"),
+        type: x.type,
+
+        assignment: {
+          prompt: x.prompt,
+          points: x.points,
+          recipient: x.recipient,
+          subject: x.subject,
+        },
         why: x.sample,
         topic: g.name,
       }));
@@ -637,20 +678,47 @@ export function Daily({ Scene, go }) {
     </>
   );
 }
-function maskedPassage(x, list) {
-  if (x.gap == null) return x.passage;
-  const parts = [];
-  let start = 0;
-  for (const v of list
-    .filter((v) => v.area === 0 && v.group === x.group && v.gap != null)
-    .sort((a, b) => a.gap - b.gap)) {
-    if (v.gap < start) continue;
-    parts.push(x.passage.slice(start, v.gap));
-    const blank = "_".repeat(v.key.length);
-    parts.push(x === v ? <mark key={v.gap}>{blank}</mark> : blank);
-    start = v.gap + v.key.length;
+// Recover the same input controls for daily sets saved before structured prompts.
+function builder(row) {
+  if (row.build) return row.build;
+  if (!row.id.startsWith("daily-build:")) return null;
+  const [prompt, frame, options] = row.prompt.split("\n");
+  if (!frame?.includes("___") || !options) return null;
+  const [lead, end] = frame.split("___");
+  return {
+    prompt,
+    lead: lead.trim(),
+    end: end.trim(),
+    options: options.split(" / "),
+  };
+}
+function gapInfo(x) {
+  if (x.area !== 0 || !x.passage || typeof x.key !== "string") return null;
+  const gap = x.gap ?? x.passage.indexOf("_".repeat(x.key.length));
+  if (gap < 0) return null;
+  const prefix = x.passage.slice(0, gap).match(/[a-z]+$/i)?.[0] || "";
+  return {
+    pos: gap - prefix.length,
+    prefix,
+    word: prefix + x.key,
+    tail: x.key,
+    why: x.why,
+  };
+}
+function gapPassage(rows, list) {
+  const first = rows[0];
+  let text = first.passage;
+  for (const row of list) {
+    if (row.group !== first.group || row.area !== 0) continue;
+    const q = gapInfo(row);
+    if (!q) continue;
+    const at = q.pos + q.prefix.length;
+    text =
+      text.slice(0, at) +
+      "_".repeat(q.tail.length) +
+      text.slice(at + q.tail.length);
   }
-  return [...parts, x.passage.slice(start)];
+  return { kind: 0, text, focus: rows.map(gapInfo) };
 }
 function Test({ quiz, leave, Scene }) {
   const [n, next] = useState(0),
@@ -670,6 +738,60 @@ function Test({ quiz, leave, Scene }) {
     newPearl = useRef(false);
   const list = quiz.rows,
     x = list[n];
+  const [letters, fill] = useState({}),
+    [selected, select] = useState(0),
+    [pieces, arrange] = useState([]),
+    [feedback, grade] = useState(null),
+    [busy, lock] = useState(false);
+  const gaps = gapInfo(x)
+    ? quiz.setCount && list.every((v) => gapInfo(v) && v.group === x.group)
+      ? list
+      : [x]
+    : null;
+  const after = n + (gaps?.length || 1);
+  const submitted =
+    gaps && gaps.length > 1
+      ? gaps.filter((v) => letters[v.id]).length
+      : list.length;
+  const build = builder(x);
+  const rewrite = x.area === 2 && x.key == null;
+  const draft = build ? pieces.join(" ") : answer;
+  const previous = x.runs?.at(-1)?.answer || x.previous;
+  async function assess() {
+    lock(true);
+    warn("");
+    try {
+      const { result } = await ask(
+        "check",
+        {
+          skill: "writing",
+          pattern: x.targets?.join(", ") || x.topic,
+          task: {
+            material: x.prompt,
+            type: x.type,
+            recipient: x.assignment?.recipient,
+            subject: x.assignment?.subject,
+            criterion:
+              "Address the original prompt and all required points. Correct the previous errors without requiring the same wording.",
+            previous,
+            corrections: x.why,
+          },
+          responses: [answer],
+        },
+        { note: false },
+      );
+      if (typeof result?.pass !== "boolean")
+        throw Error("채점 결과를 확인하지 못했어요.");
+      grade(result);
+      submit(result.pass, result);
+    } catch (e) {
+      warn(
+        e.message + " 답안은 그대로예요. 다시 채점하거나 직접 비교해 주세요.",
+      );
+    } finally {
+      lock(false);
+    }
+  }
   useEffect(() => {
     changeArea(["reading", "listening", "study", "speaking"][x.area]);
     return () => changeArea(window.studio.page);
@@ -757,41 +879,70 @@ function Test({ quiz, leave, Scene }) {
       warn("녹음 권한을 확인해 주세요.");
     }
   }
-  function submit(pass) {
+  function submit(correct, assessment = null) {
     const at = Date.now(),
-      runs = state.marks?.[x.id]?.runs || x.runs || [],
-      prior = runs.at(-1),
-      level = pass ? Math.min(4, (prior?.pass ? prior.level : -1) + 1) : -1;
-    const item = {
-      at,
-      practice,
-      area: x.area,
-      daily: quiz.today,
-      answer: x.options ? x.options[answer] : answer || "녹음",
-      pass,
-      level,
-      relapse: !!prior?.pass && !pass,
-      due:
-        pass && prior?.level === 4 && prior.pass
-          ? null
-          : at + [1, 3, 7, 14, 30][Math.max(0, level)] * day,
-      seconds: Math.round((at - began.current) / 1000),
-    };
-    if (!x.runs)
-      save("extraReviews", [
-        ...(state.extraReviews || []),
-        { ...x, at, previous: item.answer },
-      ]);
-    save("marks", {
-      ...state.marks,
-      [x.id]: { ...state.marks?.[x.id], runs: [...runs, item] },
-    });
-    if (pass) {
-      hits.current++;
-      newPearl.current = x.key != null && !state.pearls?.[x.id];
-      if (newPearl.current) save("pearls", { ...state.pearls, [x.id]: true });
+      marks = { ...state.marks },
+      pearls = { ...state.pearls },
+      extras = [];
+    const rows = gaps || [x];
+    let solved = 0;
+    for (const row of rows) {
+      const response = gaps
+        ? letters[row.id] || ""
+        : row.options
+          ? row.options[answer]
+          : draft || "녹음";
+      if (gaps && !response) continue;
+      const pass = gaps
+        ? response.toLowerCase() === row.key.toLowerCase()
+        : correct;
+      const runs = marks[row.id]?.runs || row.runs || [],
+        prior = runs.at(-1);
+      const level = pass
+        ? Math.min(4, (prior?.pass ? (prior.level ?? 0) : -1) + 1)
+        : -1;
+      const item = {
+        at,
+        practice,
+        area: row.area,
+        daily: quiz.today,
+        answer: response,
+        pass,
+        level,
+        relapse: !!prior?.pass && !pass,
+        due:
+          pass && prior?.level === 4 && prior.pass
+            ? null
+            : at + [1, 3, 7, 14, 30][Math.max(0, level)] * day,
+        seconds: Math.round((at - began.current) / 1000 / rows.length),
+        ...(assessment
+          ? { feedback: assessment.feedback, revision: assessment.revision }
+          : {}),
+      };
+      if (!row.runs) extras.push({ ...row, at, previous: response });
+      marks[row.id] = { ...marks[row.id], runs: [...runs, item] };
+      if (pass) {
+        solved++;
+        if (row.key != null && !pearls[row.id]) {
+          newPearl.current = true;
+          pearls[row.id] = true;
+        }
+      }
     }
-    set(pass ? "정답" : "한 번 더 연습해요");
+    if (extras.length)
+      save("extraReviews", [...(state.extraReviews || []), ...extras]);
+    save("marks", marks);
+    if (newPearl.current) save("pearls", pearls);
+    hits.current += solved;
+    set(
+      solved === rows.length
+        ? rewrite
+          ? "해결했어요"
+          : "정답"
+        : gaps
+          ? solved + " / " + submitted + " 정답"
+          : "한 번 더 연습해요",
+    );
   }
   const reveal = result != null;
   return (
@@ -801,15 +952,20 @@ function Test({ quiz, leave, Scene }) {
           세트 {quiz.setNumber} / {quiz.setCount} · 제출한 답은 자동 저장돼요
         </small>
       )}
-      {quiz.title && <h2>{quiz.title}</h2>}
+      {quiz.title && !build && <h2>{quiz.title}</h2>}
       <div className="rdbar">
         <ReportIssue item={x.id + " " + x.title} />
         <b>
           {quiz.today &&
             order[x.area] + (x.review ? " · 복습 " : " · 새 문제 ")}
-          {n + 1} / {list.length}
+          {gaps && gaps.length > 1
+            ? Object.values(letters).filter(Boolean).length +
+              " / " +
+              gaps.length +
+              "개 입력"
+            : n + 1 + " / " + list.length}
         </b>
-        {(!quiz.setCount || !reveal || result === "자가 비교") && (
+        {!busy && (!quiz.setCount || !reveal || result === "자가 비교") && (
           <button
             onClick={() =>
               leave(n + Number(reveal && result !== "자가 비교"), hits.current)
@@ -824,7 +980,25 @@ function Test({ quiz, leave, Scene }) {
         )}
       </div>
       {quiz.name && <p className="guide">{tip(quiz.name, x.area)}</p>}
-      {x.passage && <p className="setPassage">{maskedPassage(x, list)}</p>}
+      {gaps ? (
+        <div className="rd wordReview">
+          <Words
+            p={gapPassage(gaps, list)}
+            values={(i) => letters[gaps[i].id] || ""}
+            change={(i, v) => fill((old) => ({ ...old, [gaps[i].id]: v }))}
+            n={selected}
+            select={select}
+            done={reveal}
+          />
+          {!reveal && gaps.length > 1 && (
+            <small>
+              비워 둔 칸은 미응답으로 남아 다음에 다시 풀 수 있어요.
+            </small>
+          )}
+        </div>
+      ) : (
+        x.passage && <p className="setPassage">{x.passage}</p>
+      )}
       {[1, 3].includes(x.area) && (
         <div className="rdbar">
           <button onClick={() => play()}>
@@ -833,7 +1007,41 @@ function Test({ quiz, leave, Scene }) {
           {x.area === 1 && <button onClick={() => play(0.85)}>0.85배속</button>}
         </div>
       )}
-      {(x.area !== 3 || reveal) && (
+      {rewrite && (
+        <div className="rewrite">
+          {x.assignment ? (
+            <>
+              <p>{x.assignment.prompt}</p>
+              <ul>
+                {x.assignment.points?.map((v, i) => (
+                  <li key={i}>{v}</li>
+                ))}
+              </ul>
+              {x.assignment.recipient && (
+                <div className="mailhead">
+                  To　{x.assignment.recipient}
+                  <br />
+                  Subject　{x.assignment.subject}
+                </div>
+              )}
+            </>
+          ) : (
+            <p>{x.prompt}</p>
+          )}
+          {previous && (
+            <>
+              <b>
+                다시 쓸 때 확인할 부분 · {x.targets?.join(" · ") || x.topic}
+              </b>
+              <details>
+                <summary>이전 답안 보기</summary>
+                <p>{previous}</p>
+              </details>
+            </>
+          )}
+        </div>
+      )}
+      {!rewrite && !build && !gaps && (x.area !== 3 || reveal) && (
         <h3 style={{ whiteSpace: "pre-wrap" }}>{x.prompt}</h3>
       )}
       {timed && (
@@ -845,6 +1053,9 @@ function Test({ quiz, leave, Scene }) {
       {delay > 0 ? (
         <p role="status">잠시 기억해 두세요. {delay}초 뒤에 답하세요.</p>
       ) : (
+        !gaps &&
+        !build &&
+        !rewrite &&
         step && (
           <label>
             {step}
@@ -857,7 +1068,27 @@ function Test({ quiz, leave, Scene }) {
           </label>
         )
       )}
-      {x.options ? (
+      {gaps ? null : build ? (
+        <div className="rd buildReview">
+          <SentenceBuilder
+            s={{ ...build, chosen: pieces }}
+            change={arrange}
+            disabled={reveal}
+          />
+        </div>
+      ) : rewrite ? (
+        <>
+          <textarea
+            aria-label="영어 답안"
+            rows={10}
+            spellCheck={false}
+            disabled={busy || reveal}
+            value={answer}
+            onChange={(e) => write(e.target.value)}
+          />
+          <p>{answer.trim().split(/\s+/).filter(Boolean).length} words</p>
+        </>
+      ) : x.options ? (
         x.options.map((v, i) => (
           <button
             disabled={reveal || delay > 0}
@@ -886,24 +1117,51 @@ function Test({ quiz, leave, Scene }) {
           onChange={(e) => write(e.target.value)}
         />
       )}
-      {!reveal ? (
+      {!reveal && rewrite ? (
+        <div className="rdbar">
+          <button
+            className="primary"
+            disabled={busy || !answer.trim()}
+            onClick={assess}
+          >
+            {busy ? "채점 중…" : "AI 채점"}
+          </button>
+          <button
+            disabled={busy || !answer.trim()}
+            onClick={() => {
+              warn("");
+              set("자가 비교");
+            }}
+          >
+            직접 비교
+          </button>
+        </div>
+      ) : !reveal ? (
         <button
           className="primary"
           disabled={
             delay > 0 ||
             (recall && !heard && !repeated) ||
-            (x.area === 3 ? !url || recording : answer === "")
+            (gaps
+              ? !gaps.some((v) => letters[v.id])
+              : build
+                ? pieces.length !== build.options.length - 1
+                : x.area === 3
+                  ? !url || recording
+                  : answer === "")
           }
           onClick={() =>
-            x.key == null
-              ? set("자가 비교")
-              : submit(
-                  String(answer).trim().toLowerCase() ===
-                    String(x.key).trim().toLowerCase(),
-                )
+            gaps
+              ? submit(false)
+              : x.key == null
+                ? set("자가 비교")
+                : submit(
+                    String(draft).trim().toLowerCase() ===
+                      String(x.key).trim().toLowerCase(),
+                  )
           }
         >
-          제출
+          {gaps && gaps.length > 1 ? "지문 채점" : "제출"}
         </button>
       ) : (
         <>
@@ -913,7 +1171,7 @@ function Test({ quiz, leave, Scene }) {
               key={n}
               mode={
                 result === "정답"
-                  ? n === list.length - 1 && hits.current === list.length
+                  ? after === list.length && hits.current === list.length
                     ? "celebrate"
                     : "success"
                   : "think"
@@ -921,16 +1179,40 @@ function Test({ quiz, leave, Scene }) {
             />
           </div>
           {x.evidence && <p>근거　{x.evidence}</p>}
-          {result !== "자가 비교" && n === list.length - 1 && (
+          {result !== "자가 비교" && after === list.length && (
             <p>
-              이번 학습에서 {list.length}문항 중 {hits.current}문항을
-              해결했어요.
+              이번 학습에서 {submitted}문항 중 {hits.current}문항을 해결했어요.
             </p>
           )}
-          <p>이전 답변　{x.runs?.at(-1)?.answer || x.previous || "없음"}</p>
-          <p>
-            {x.options?.[x.key] ?? x.key}　{x.why}
-          </p>
+          {feedback && (
+            <div className="rewrite">
+              <h3>이번 답안 피드백</h3>
+              <p>{feedback.feedback}</p>
+              <p>{feedback.revision}</p>
+              <p>{feedback.next}</p>
+            </div>
+          )}
+          {!gaps && !rewrite && <p>이전 답변　{previous || "없음"}</p>}
+          {rewrite ? (
+            <details open={!feedback}>
+              <summary>{previous ? "이전 첨삭" : "모범 답안"}</summary>
+              <p style={{ whiteSpace: "pre-wrap" }}>{x.why}</p>
+            </details>
+          ) : build ? (
+            <div>
+              <b>
+                정답　{build.lead} {x.key}
+                {build.end}
+              </b>
+              <p>{x.why}</p>
+            </div>
+          ) : (
+            !gaps && (
+              <p>
+                {x.options?.[x.key] ?? x.key}　{x.why}
+              </p>
+            )
+          )}
           {result === "자가 비교" ? (
             <>
               <button onClick={() => submit(false)}>다시 연습</button>
@@ -941,11 +1223,15 @@ function Test({ quiz, leave, Scene }) {
               <button
                 className="primary"
                 onClick={() => {
-                  if (n === list.length - 1)
-                    return leave(list.length, hits.current, true);
+                  if (after === list.length)
+                    return leave(submitted, hits.current, true);
                   if (x.track !== list[n + 1].track) audio.current.stop();
                   window.scrollTo(0, 0);
-                  next(n + 1);
+                  next(after);
+                  fill({});
+                  select(0);
+                  arrange([]);
+                  grade(null);
                   write("");
                   set(null);
                   show("");
@@ -958,7 +1244,7 @@ function Test({ quiz, leave, Scene }) {
                   began.current = Date.now();
                 }}
               >
-                {n === list.length - 1
+                {after === list.length
                   ? quiz.today
                     ? "학습 완료 · 홈으로"
                     : quiz.setNumber < quiz.setCount
@@ -967,8 +1253,15 @@ function Test({ quiz, leave, Scene }) {
                   : "다음 문제 →"}
               </button>
               {quiz.setCount &&
-                (n + 1 < list.length || quiz.setNumber < quiz.setCount) && (
-                  <button onClick={() => leave(n + 1, hits.current)}>
+                (after < list.length || quiz.setNumber < quiz.setCount) && (
+                  <button
+                    onClick={() =>
+                      leave(
+                        gaps && gaps.length > 1 ? submitted : after,
+                        hits.current,
+                      )
+                    }
+                  >
                     여기까지 복습하기
                   </button>
                 )}

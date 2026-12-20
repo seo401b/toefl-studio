@@ -69,7 +69,7 @@ export function ReadingStats({ go = null }) {
     </section>
   );
 }
-function Words({ p, values, change, done, n, select }) {
+export function Words({ p, values, change, done, n, select }) {
   const inputs = useRef([]);
   let end = 0;
   return (
@@ -111,7 +111,10 @@ function Words({ p, values, change, done, n, select }) {
                     autoComplete="off"
                     autoCapitalize="none"
                     spellCheck={false}
-                    style={{ width: q.tail.length * 22 }}
+                    style={{
+                      width:
+                        "calc(" + q.tail.length + " * var(--cell-width, 22px))",
+                    }}
                     maxLength={q.tail.length}
                     value={v}
                     onKeyDown={(e) => {

@@ -395,37 +395,7 @@ export default function WritingExam({
               </button>
             ))}
           </div>
-          <h2>{s.prompt}</h2>
-          <p>
-            불필요한 조각 한 개를 제외하고 문장을 완성하세요. 선택한 조각을
-            누르면 취소됩니다.
-          </p>
-          <div className="rdbar rdprompt">
-            <strong>{s.lead}</strong>
-            {s.chosen.map((x) => (
-              <button
-                key={x}
-                onClick={() => change(s.chosen.filter((a) => a !== x))}
-              >
-                {x}
-              </button>
-            ))}
-            {s.end}
-          </div>
-          <div className="rdbar">
-            {s.options.map((x) => (
-              <button
-                key={x}
-                disabled={
-                  s.chosen.includes(x) ||
-                  s.chosen.length >= s.options.length - 1
-                }
-                onClick={() => change([...s.chosen, x])}
-              >
-                {x}
-              </button>
-            ))}
-          </div>
+          <SentenceBuilder s={s} change={change} />
         </>
       ) : (
         <>
@@ -478,5 +448,46 @@ export default function WritingExam({
         )}
       </div>
     </section>
+  );
+}
+
+export function SentenceBuilder({ s, change, disabled = false }) {
+  return (
+    <>
+      <h2>{s.prompt}</h2>
+      <p>
+        불필요한 조각 한 개를 제외하고 문장을 완성하세요. 선택한 조각을 누르면
+        취소됩니다.
+      </p>
+      <div className="rdbar rdprompt">
+        <strong>{s.lead}</strong>
+        {s.chosen.map((x, i) => (
+          <button
+            key={i}
+            disabled={disabled}
+            onClick={() => change(s.chosen.filter((_, j) => j !== i))}
+          >
+            {x}
+          </button>
+        ))}
+        {s.end}
+      </div>
+      <div className="rdbar">
+        {s.options.map((x, i) => (
+          <button
+            key={i}
+            disabled={
+              disabled ||
+              s.chosen.filter((v) => v === x).length >
+                s.options.slice(0, i).filter((v) => v === x).length ||
+              s.chosen.length >= s.options.length - 1
+            }
+            onClick={() => change([...s.chosen, x])}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

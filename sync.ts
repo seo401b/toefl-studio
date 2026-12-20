@@ -114,7 +114,11 @@ export function backup(conflict = false) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 500);
 }
-export async function ask(action: string, data: any = {}) {
+export async function ask(
+  action: string,
+  data: any = {},
+  { note = true } = {},
+) {
   if (!owner && !import.meta.env.SSR) throw Error("로그인이 필요합니다.");
   if (labels[action])
     data = {
@@ -146,6 +150,7 @@ export async function ask(action: string, data: any = {}) {
   if (r.data.budget) budget = r.data.budget;
   if (r.data.model && !/Task$|^(expressive|speakingSet)$/.test(action))
     save("lastUsage", { action, model: r.data.model, bill: r.data.bill });
+  if (!note) return r.data;
   const event =
     action === "voice"
       ? capture(
