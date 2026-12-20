@@ -36,7 +36,7 @@ import WritingExam from "./WritingExam";
 import Reading from "./Reading";
 import Listening from "./Listening";
 import Speaking from "./Speaking.tsx";
-import { Notebook } from "./Notebook.tsx";
+
 import { order, notePages, pages } from "./progress.mjs";
 import { Focus, Daily, Mistakes, collect, summary } from "./Mistakes";
 import { restock, refreshPool } from "./request";
@@ -461,22 +461,6 @@ function Studio({ sync, ready }) {
               ))}
             </div>
             <Mistakes Scene={Scene} key={page} {...{ notes, ready, go }} />
-            {notes >= 0 && (
-              <details>
-                <summary>상세 해설과 기존 복습 기록</summary>
-                {notes === 0 ? (
-                  <Reading notes ready={ready} go={go} />
-                ) : notes === 1 ? (
-                  <Listening notes go={go} />
-                ) : (
-                  <Notebook
-                    skill={notes === 2 ? "writing" : "speaking"}
-                    ready={ready}
-                    go={go}
-                  />
-                )}
-              </details>
-            )}
           </>
         )}
         {!focus && (

@@ -9,14 +9,8 @@ import { historyRecords } from "./notebook.mjs";
 import { player, spoken } from "./sound";
 import { speak } from "./speaking.mjs";
 import { during, changeArea, kday } from "./studytime.mjs";
-const causes = [
-  "어휘",
-  "문법 및 문장 구조",
-  "내용 이해",
-  "추론 및 문제 해석",
-  "시간 부족",
-  "단순 실수",
-];
+import { reviewSets } from "./sets.mjs";
+import { BookOpen, Headphones, PenLine, Mic, ChevronRight } from "lucide-react";
 const day = 86400000;
 function read(p, q) {
   return {
@@ -25,6 +19,8 @@ function read(p, q) {
     title: p.title + " · " + q.skill,
     topic: q.skill,
     group: passageId(p),
+    position: q.pos ?? p.questions?.indexOf(q),
+    gap: q.pos == null ? null : q.pos + q.prefix.length,
     passage: p.kind
       ? p.text
       : p.text.slice(0, q.pos) +
@@ -46,6 +42,7 @@ function listen(bank, i, kind) {
     title: kind(i) + " · " + prompt,
     topic: kind(i),
     group: track,
+    position: Number(String(i).split(":").at(-1)),
     track,
     evidence: bank[i][6],
     prompt,
@@ -146,7 +143,7 @@ export function collect(s) {
         ...m,
         runs,
         done: last && last.at >= x.at ? last.pass : x.done,
-        due: last?.due,
+        due: last && last.at >= x.at ? last.due : undefined,
         topic: m.tags?.[0] || x.topic,
       };
     })
@@ -243,41 +240,9 @@ function fresh(g) {
     }));
 }
 export default function Review({ notes, ready, go, Scene }) {
-  const [, redraw] = useState(0),
-    [selected, pick] = useState([]),
-    [tags, tag] = useState([]),
-    [filter, set] = useState("전체"),
-    [quiz, start] = useState(null),
-    [custom, name] = useState(""),
-    [group, label] = useState("");
-  const all = collect(state),
-    rows = all.filter((x) => x.area === notes),
-    selectedRows = rows.filter((x) => selected.includes(x.id)),
-    groups = summary(rows);
-  const filters = {
-    전체: () => true,
-    미분류: (x) => !x.tags?.length,
-    "복습 예정": (x) => (x.due ? x.due <= Date.now() : !x.done),
-    해결: (x) => x.done,
-  };
-  const visible = rows.filter(filters[filter] || filters.전체);
-  function assign() {
-    const list = [...new Set([...tags, custom.trim()].filter(Boolean))];
-    const marks = { ...state.marks };
-    if (list.length)
-      for (const id of selected)
-        marks[id] = { ...marks[id], tags: list, taggedAt: Date.now() };
-    save("marks", marks);
-    if (group.trim())
-      save("bundles", [
-        { name: group.trim(), area: notes, ids: selected },
-        ...(state.bundles || []),
-      ]);
-    tag([]);
-    name("");
-    label("");
-    set("전체");
-  }
+  const [solved, show] = useState(false),
+    [quiz, start] = useState(null);
+  const all = collect(state);
   if (quiz)
     return (
       <Test
@@ -285,142 +250,90 @@ export default function Review({ notes, ready, go, Scene }) {
         Scene={Scene}
         leave={() => {
           start(null);
-          pick([]);
+          window.scrollTo(0, 0);
         }}
       />
     );
   if (notes < 0) return <Insights all={all} ready={ready} start={start} />;
+  const sets = reviewSets(all.filter((x) => x.area === notes));
+  const pending = sets.filter((g) => g.pending.length);
+  const visible = solved ? sets.filter((g) => !g.pending.length) : pending;
+  const Icon = [BookOpen, Headphones, PenLine, Mic][notes];
+  function launch(g, entire = false) {
+    const rows = entire ? g.all : g.pending;
+    start({ rows, title: title(g) });
+    window.scrollTo(0, 0);
+  }
+  function title(g) {
+    const x = g.all[0];
+    if (notes === 0)
+      return x.title.split(" · ").slice(0, -1).join(" · ") || x.title;
+    if (notes === 1)
+      return (
+        x.title.split(" · ")[0] +
+        " 듣기 · " +
+        (typeof x.track === "number"
+          ? "음원 " + (x.track + 1)
+          : x.prompt.slice(0, 60))
+      );
+    return x.title;
+  }
   return (
-    <section>
-      <h2>{order[notes]} 오답</h2>
-      {rows.some(filters["복습 예정"]) && (
-        <button
-          className="primary"
-          onClick={() =>
-            start({ rows: rows.filter(filters["복습 예정"]).slice(0, 10) })
-          }
-        >
-          오늘 복습 시작 →
-        </button>
-      )}
-      <div className="rdbar">
-        {Object.entries(filters).map(([k, f]) => (
-          <button
-            key={k}
-            aria-pressed={filter === k}
-            onClick={() => {
-              pick([]);
-              set(k);
-            }}
-          >
-            {k} {rows.filter(f).length}
-          </button>
-        ))}
+    <section className="setBook">
+      <div className="setHeading">
+        <div>
+          <h2>{order[notes]} 오답노트</h2>
+          {pending.length > 0 && <p>복습이 필요한 순서로 정리했어요.</p>}
+        </div>
+        {visible.length > 0 && <Oti mode={solved ? "rose" : "review"} />}
       </div>
-      <details>
-        <summary>원인별 · 저장한 묶음</summary>
-        {[
-          ...groups.map((g) => ({
-            name: g.name,
-            ids: g.rows.map((x) => x.id),
-          })),
-          ...(state.bundles || []).filter((b) => b.area === notes),
-        ].map((g, i) => (
-          <button
-            key={i}
-            onClick={() => {
-              pick(g.ids);
-              set("전체");
-            }}
-          >
-            {g.name} · {g.ids.length}
-          </button>
-        ))}
-      </details>
-      {!visible.length && <p>해당하는 문제가 없습니다.</p>}
-      {visible.map((x) => (
-        <label className="mist" key={x.id}>
-          <input
-            type="checkbox"
-            checked={selected.includes(x.id)}
-            onChange={() =>
-              pick(
-                selected.includes(x.id)
-                  ? selected.filter((k) => k !== x.id)
-                  : [...selected, x.id],
-              )
-            }
-          />
-          <span>
-            {x.title}
-            <small>
-              {x.flag ? "★ 헷갈림 · " : ""}
-              {x.tags?.join(" · ") || x.topic || "미분류"}　
-              {x.due
-                ? x.due <= Date.now()
-                  ? "오늘 복습"
-                  : kday(x.due) + " 복습"
-                : x.done
-                  ? "해결"
-                  : "미해결"}
-            </small>
-          </span>
-        </label>
-      ))}
-      {!!selectedRows.length && (
-        <div className="choices">
-          <details>
-            <summary>원인 지정 · 처음 고른 항목이 대표 원인입니다</summary>
-            {causes.map((t) => (
-              <button
-                key={t}
-                aria-pressed={tags.includes(t)}
-                onClick={() =>
-                  tag(
-                    tags.includes(t)
-                      ? tags.filter((k) => k !== t)
-                      : [...tags, t],
-                  )
-                }
-              >
-                {tags[0] === t ? "★ " : ""}
-                {t}
-              </button>
-            ))}
-            <input
-              placeholder="기타 원인"
-              maxLength={65}
-              value={custom}
-              onChange={(e) => name(e.target.value)}
-            />
-            <input
-              placeholder="묶음 이름 (선택)"
-              value={group}
-              maxLength={50}
-              onChange={(e) => label(e.target.value)}
-            />
+      <div className="setActions">
+        <div className="setTabs">
+          {[false, true].map((v) => (
             <button
-              disabled={!tags.length && !custom.trim() && !group.trim()}
-              onClick={assign}
+              key={String(v)}
+              aria-pressed={solved === v}
+              onClick={() => show(v)}
             >
-              저장
+              {v ? "해결한 것" : "복습할 것"}
+              <b>{v ? sets.length - pending.length : pending.length}</b>
             </button>
-          </details>
-          <button onClick={() => pick([])}>선택 해제</button>
-          <button
-            className="primary"
-            onClick={() =>
-              start({
-                rows: selectedRows.sort((a, b) =>
-                  String(a.group).localeCompare(String(b.group)),
-                ),
-              })
-            }
-          >
-            {selectedRows.length}문항만 다시 풀기 →
+          ))}
+        </div>
+        {!solved && pending.length > 0 && (
+          <button className="primary" onClick={() => launch(pending[0])}>
+            첫 세트 시작 →
           </button>
+        )}
+      </div>
+      {!visible.length && (
+        <div className="setEmpty">
+          <Oti mode={solved ? "think" : "rose"} />
+          {solved ? "아직 해결한 세트가 없어요." : "지금 복습할 문제가 없어요."}
         </div>
       )}
+      {visible.map((g) => (
+        <div className="setRow" key={g.key}>
+          <button className="setMain" onClick={() => launch(g, solved)}>
+            <Icon />
+            <span>
+              <b>{title(g)}</b>
+              <small>
+                {kday(g.last)} ·{" "}
+                {solved
+                  ? g.all.length + "문항"
+                  : g.pending.length + "문항 복습"}
+              </small>
+            </span>
+            <ChevronRight />
+          </button>
+          {!solved && g.pending.length < g.all.length && (
+            <button onClick={() => launch(g, true)}>
+              세트 전체 {g.all.length}문항
+            </button>
+          )}
+        </div>
+      ))}
     </section>
   );
 }
@@ -680,6 +593,21 @@ export function Daily({ Scene, go }) {
     </>
   );
 }
+function maskedPassage(x, list) {
+  if (x.gap == null) return x.passage;
+  const parts = [];
+  let start = 0;
+  for (const v of list
+    .filter((v) => v.area === 0 && v.group === x.group && v.gap != null)
+    .sort((a, b) => a.gap - b.gap)) {
+    if (v.gap < start) continue;
+    parts.push(x.passage.slice(start, v.gap));
+    const blank = "_".repeat(v.key.length);
+    parts.push(x === v ? <mark key={v.gap}>{blank}</mark> : blank);
+    start = v.gap + v.key.length;
+  }
+  return [...parts, x.passage.slice(start)];
+}
 function Test({ quiz, leave, Scene }) {
   const [n, next] = useState(0),
     [answer, write] = useState(""),
@@ -824,6 +752,7 @@ function Test({ quiz, leave, Scene }) {
   const reveal = result != null;
   return (
     <section>
+      {quiz.title && <h2>{quiz.title}</h2>}
       <div className="rdbar">
         <ReportIssue item={x.id + " " + x.title} />
         <b>
@@ -834,18 +763,14 @@ function Test({ quiz, leave, Scene }) {
         <button onClick={leave}>{quiz.today ? "홈으로" : "복습 종료"}</button>
       </div>
       {quiz.name && <p className="guide">{tip(quiz.name, x.area)}</p>}
-      {x.passage && <p style={{ whiteSpace: "pre-wrap" }}>{x.passage}</p>}
-      {repeated ? (
-        <p>앞에서 들은 같은 음원입니다.</p>
-      ) : (
-        [1, 3].includes(x.area) && (
-          <>
-            <button onClick={() => play()}>듣기</button>
-            {x.area === 1 && (
-              <button onClick={() => play(0.85)}>0.85배속</button>
-            )}
-          </>
-        )
+      {x.passage && <p className="setPassage">{maskedPassage(x, list)}</p>}
+      {[1, 3].includes(x.area) && (
+        <div className="rdbar">
+          <button onClick={() => play()}>
+            {repeated ? "같은 음원 다시 듣기" : "듣기"}
+          </button>
+          {x.area === 1 && <button onClick={() => play(0.85)}>0.85배속</button>}
+        </div>
       )}
       {(x.area !== 3 || reveal) && (
         <h3 style={{ whiteSpace: "pre-wrap" }}>{x.prompt}</h3>
@@ -923,16 +848,17 @@ function Test({ quiz, leave, Scene }) {
         <>
           <div className="otterTitle">
             <h3>{result}</h3>
-            {!newPearl.current && (
-              <Oti mode={result === "정답" ? "success" : "think"} />
-            )}
+            <Oti
+              key={n}
+              mode={
+                result === "정답"
+                  ? n === list.length - 1 && hits.current === list.length
+                    ? "celebrate"
+                    : "success"
+                  : "think"
+              }
+            />
           </div>
-          {Scene && result === "정답" && newPearl.current && (
-            <div className="award">
-              <Scene name="pearl" />
-              진주를 발견했어요.
-            </div>
-          )}
           {x.evidence && <p>근거　{x.evidence}</p>}
           {result !== "자가 비교" && n === list.length - 1 && (
             <p>
@@ -953,6 +879,8 @@ function Test({ quiz, leave, Scene }) {
             <button
               onClick={() => {
                 if (n === list.length - 1) return leave();
+                if (x.track !== list[n + 1].track) audio.current.stop();
+                window.scrollTo(0, 0);
                 next(n + 1);
                 write("");
                 set(null);

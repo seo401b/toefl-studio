@@ -101,7 +101,7 @@ try {
     if (await page.getByText(/공식 성적 입력|나의 학습 목표/).count())
       throw Error("old controls");
     await page.evaluate(() => window.studio.go("learn"));
-    await page.locator("svg.otter").first().waitFor();
+    await page.locator("img.otter").first().waitFor();
     console.log("PASS", width);
   }
 } finally {
