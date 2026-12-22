@@ -6,6 +6,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { sets, questions, convert, encode, speak } from "./speaking.mjs";
 import { cacheKey, ask, save, state } from "./sync";
 import { OralPractice, OldOral } from "./Practice";
+import RepeatPractice from "./RepeatPractice";
 import { Mic, Headphones, AudioLines } from "lucide-react";
 const modes = {
   all: "실전 시험",
@@ -370,7 +371,7 @@ export default function Speaking({
       {!complete && page !== "exam" && (
         <div className="tabs">
           {Object.entries({
-            study: "템플릿 연습",
+            study: "연습",
             setup: "시험",
             history: "학습 기록",
             ...(r.id ? { result: "현재 결과" } : {}),
@@ -386,7 +387,11 @@ export default function Speaking({
           ))}
         </div>
       )}
-      {page === "study" && <OralPractice record={run} listen={listen} />}
+      {page === "study" && (
+        <RepeatPractice>
+          <OralPractice record={run} listen={listen} />
+        </RepeatPractice>
+      )}
       {page === "setup" && (
         <>
           <h1>Speaking 실전 시험</h1>

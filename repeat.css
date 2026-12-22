@@ -1,0 +1,71 @@
+.oral .repeatBox {
+  max-width: 800px;
+  margin: auto;
+  padding: clamp(14px, 4vw, 32px);
+  border: 1px solid #dce6f3;
+  background: white;
+  border-radius: 20px;
+}
+.repeatBox progress {
+  width: 100%;
+  accent-color: #195fd2;
+  height: 8px;
+  margin-top: 14px;
+}
+.repeatCenter {
+  text-align: center;
+  padding: 44px 0 20px;
+  color: #195fd2;
+}
+.repeatLevels,
+.repeatActions,
+.repeatWords {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 24px 0 0;
+}
+.repeatLevels button {
+  flex: 1;
+  min-width: 122px;
+  padding: 20px;
+  font-size: 18px;
+}
+.repeatLevels small {
+  display: block;
+  margin-top: 6px;
+  color: #506789;
+  font-size: 13px;
+}
+.oral .repeatWords {
+  gap: 4px;
+  margin: 24px 0 36px;
+}
+.oral .repeatWords button {
+  font-size: clamp(18px, 3vw, 24px);
+  padding: 6px;
+  border: 1px solid transparent;
+  border-bottom-color: #cfdbec;
+  border-radius: 7px;
+  color: #19304e;
+  background: #f5f8fc;
+}
+.oral .repeatWords button[aria-pressed="true"] {
+  background: #ffebad;
+  border-color: #edaf36;
+  color: #743f05;
+}
+.repeatHint {
+  padding: 16px;
+  background: #f4f7fb;
+  margin: 14px 0;
+  border-radius: 12px;
+}
+.repeatHint div {
+  color: #195fd2;
+  margin-top: 6px;
+}
+.repeatHint p {
+  margin-bottom: 0;
+}
