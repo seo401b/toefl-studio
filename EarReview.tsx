@@ -1,4 +1,5 @@
 import timings from "./dialog.json";
+import { ListeningCoach } from "./Coach";
 import { listenBank } from "./listenbank.mjs";
 import React, { useState, useEffect, useMemo } from "react";
 import { state, save, ask } from "./sync";
@@ -245,6 +246,11 @@ export default function EarReview({ r, i, j, a, b, kind, script }) {
             : "복습 " + new Date(last.due).toLocaleDateString("ko-KR")
           : ""}
       </summary>
+      {step < 4 && <details className="quickCoach"><summary>정답과 첫 답 코칭 바로 보기</summary>
+        <p>내 답　{b[2][a] || "미응답"}</p>
+        <p>정답　{b[2][b[3]]} · {b[4]}</p>
+        <ListeningCoach b={b} value={a} script={script} line={line} flag={!!r.flags?.[i]}/>
+      </details>}
       <p>① 의미 회상　→　② 표현 복원　→　③ 원인 확인　→　④ 새 문장</p>
       {step === 0 && last && (
         <details>
@@ -325,6 +331,7 @@ export default function EarReview({ r, i, j, a, b, kind, script }) {
             <br />
             정답　{b[2][b[3]]} · {b[4]}
           </p>
+          <ListeningCoach b={b} value={a} script={script} line={line} flag={!!r.flags?.[i]} replay={out.second} notes={{heard,note,cause:out.self}}/>
         </>
       )}
       {step === 4 && (

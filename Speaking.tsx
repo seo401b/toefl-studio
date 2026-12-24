@@ -1,4 +1,5 @@
 import { ReportIssue } from "./Hub";
+import { OralCoach } from "./Coach";
 import { during, counter } from "./studytime.mjs";
 import { oralPool } from "./inventory";
 import { spoken } from "./sound";
@@ -600,6 +601,7 @@ export default function Speaking({
                 </strong>
               </div>
               <p className="en">{x.question}</p>
+              {!x.grade && <details><summary>다음 답변을 위한 코칭</summary><OralCoach x={x}/></details>}
               {x.modelText && (
                 <details>
                   <summary>답변 구조와 예시 비교</summary>
@@ -691,6 +693,7 @@ export default function Speaking({
                         </p>
                       ),
                   )}
+                  <OralCoach x={x}/>
                   <div className="flow">{x.grade.example}</div>
                   <button onClick={() => listen(x.grade.example)}>
                     예시 듣기

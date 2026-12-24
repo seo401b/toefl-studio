@@ -5,6 +5,7 @@ import { state, save, ask } from "./sync";
 import { order, passageId, readNotes, available } from "./progress.mjs";
 import { items } from "./readbank.mjs";
 import { ears, oralPool, writingPool } from "./inventory";
+import { ReadingCoach, ListeningCoach, BuildCoach } from "./Coach";
 import { Words } from "./Reading";
 import { SentenceBuilder } from "./WritingExam";
 import { capture, historyRecords } from "./notebook.mjs";
@@ -36,6 +37,8 @@ function read(p, q) {
     why: q.why,
   };
 }
+
+
 function listen(bank, i, kind) {
   const [track, prompt, options, key, why] = bank[i];
   return {
@@ -1179,6 +1182,9 @@ function Test({ quiz, leave, Scene }) {
             />
           </div>
           {x.evidence && <p>근거　{x.evidence}</p>}
+          {x.area===0 && x.options && <ReadingCoach p={{text:x.passage}} q={{...x,quote:x.evidence,skill:x.topic}} value={answer}/>}
+          {x.area===1 && x.options && <ListeningCoach b={[x.track,x.prompt,x.options,x.key,x.why]} value={answer} script={ears(state).scripts[x.track]}/>}
+          {build && <BuildCoach s={{...build,chosen:pieces,answer:x.key,why:x.why}}/>}
           {result !== "자가 비교" && after === list.length && (
             <p>
               이번 학습에서 {submitted}문항 중 {hits.current}문항을 해결했어요.

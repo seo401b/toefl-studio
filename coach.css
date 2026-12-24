@@ -1,0 +1,66 @@
+.answerCoach,
+.priorityCoach {
+  margin: 14px 0 8px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f1f7f2;
+  border-left: 4px solid #52805b;
+  color: #253f31;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.answerCoach > strong,
+.priorityCoach > strong {
+  color: #235235;
+  display: block;
+}
+.answerCoach p,
+.priorityCoach p {
+  margin: 4px 0 12px;
+  color: #263e33;
+  white-space: pre-line;
+}
+.answerCoach .personalCoach {
+  border-top: 1px solid #cadad0;
+  padding: 10px 0 0;
+  border-bottom: none;
+}
+.answerCoach .personalCoach summary,
+.rd .gapCoach summary,
+.rdlog .quickCoach summary {
+  display: list-item;
+  cursor: pointer;
+  color: #295e41;
+  font-weight: 650;
+}
+.answerCoach label,
+.answerCoach small {
+  display: block;
+  margin: 10px 0;
+  color: #47594d;
+}
+.answerCoach textarea {
+  width: 100%;
+  min-height: 70px;
+  display: block;
+  margin-top: 8px;
+  font: inherit;
+}
+.rd .gapCoach {
+  padding: 13px 0;
+}
+.rd .gapCoach[open] > summary {
+  background: #fff5da;
+  border-radius: 6px;
+  padding: 8px;
+}
+@media (max-width: 560px) {
+  .answerCoach,
+  .priorityCoach {
+    padding: 12px;
+    font-size: 14px;
+  }
+}

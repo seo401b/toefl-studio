@@ -189,3 +189,32 @@ for(let round=0;round<4;round++){
 }
 assert.equal(nextWordPack(depletedWords).added.length,0);
 assert.equal(available(depletedWords).groups[0].length,0);
+
+import { readingAdvice, gapAdvice, readingPriority, evidenceAt } from "./coaching.mjs";
+import { listenAdvice } from "./listenAdvice.mjs";
+import { studioListening } from "./studioListening.mjs";
+const wrongReasons = new Set();
+for (const p of readingForm){
+ for (const q of items(p)){
+  if (p.kind===0){
+   assert.ok(gapAdvice(p,q,q.tail).observation.includes("정확히"));
+   assert.ok(gapAdvice(p,q,"").observation.includes("비워"));
+   continue;
+  }
+  for(let i=0;i<4;i++){
+   const {rule,trap}=readingAdvice(q,i);
+   assert.ok(rule);
+   if(i===q.key) assert.equal(trap,null);
+   else {assert.ok(trap);wrongReasons.add(trap)}
+  }
+ }
+}
+assert.equal(wrongReasons.size,90)
+assert.equal(new Set(studioListening.map(listenAdvice)).size,47)
+const example={p:{kind:1,text:"First clue. Next sentence."},q:{quote:"First clue"},value:0,right:false,i:0,j:0}
+assert.equal(evidenceAt(example.p.text,0,"First clue").overlap,true)
+assert.equal(evidenceAt(example.p.text,11,"First clue").overlap,false)
+assert.equal(readingPriority([example],{evidence:{"0-0":0}}).title,"근거를 답으로 바꾸기")
+assert.equal(readingPriority([example],{}).title,"근거 남기기")
+assert.equal(readingPriority([{...example,value:null}],{}).title,"미응답 줄이기")
+assert.equal(readingPriority([{...example,right:true}],{}),undefined)

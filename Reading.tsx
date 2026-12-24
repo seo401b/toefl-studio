@@ -1,4 +1,6 @@
 import { ReportIssue } from "./Hub";
+import { Coach, ReadingCoach } from "./Coach";
+import { gapAdvice, readingPriority } from "./coaching.mjs";
 import { counter } from "./studytime.mjs";
 import { ModeBar } from "./Practice";
 import { focusWord } from "./readbank.mjs";
@@ -70,7 +72,7 @@ export function ReadingStats({ go = null }) {
     </section>
   );
 }
-export function Words({ p, values, change, done, n, select }) {
+export function Words({ p, values, change, done, n, select, flagged = (i)=>false }) {
   const inputs = useRef([]);
   let end = 0;
   return (
@@ -139,14 +141,20 @@ export function Words({ p, values, change, done, n, select }) {
         {p.text.slice(end)}
       </div>
       {done &&
-        items(p).map((q, i) => (
-          <p key={i} className={n === i ? "rdchosen" : ""}>
+        items(p).map((q, i) => {
+          const {observation,rule,context}=gapAdvice(p,q,values(i))
+          return <details className="gapCoach" key={q.pos} open={n===i}>
+          <summary>
             <strong className={isRight(p, i, values(i)) ? "good" : "bad"}>
               {i + 1}. {values(i) ? q.prefix + values(i) : "미응답"} → {q.word}
             </strong>{" "}
             · {q.why}
-          </p>
-        ))}
+            {flagged(i) && " · ★ 헷갈림"}
+          </summary>
+          <p lang="en">{context}</p>
+          <Coach observation={observation} data={{skill:"reading",question:context,passage:p.text,rule,response:values(i)?q.prefix+values(i):"",target:q.word,flag:flagged(i),explanation:q.why}}/>
+          </details>
+        })}
     </>
   );
 }
@@ -159,6 +167,7 @@ function Choice({
   done,
   children,
   evidence,
+  flag,
   mark,
 }) {
   const q = items(p)[n],
@@ -270,6 +279,7 @@ function Choice({
                   ("ABCD"[values(n)] || "미응답")}
             </b>
             <p>{q.why}</p>
+            <ReadingCoach p={p} q={q} value={values(n)} evidence={evidence} flag={flag}/>
           </div>
         )}
       </div>
@@ -733,6 +743,7 @@ export default function Reading({
   const review = list.filter(
     (x) => marked(x) || (active ? !complete(x) : !x.right),
   );
+  const priority = !active && readingPriority(list, run);
   const after =
     review.find((x) => x.j > part || (x.j === part && x.i > n)) || review[0];
   const more = p.kind !== 0 && n + 1 < items(p).length;
@@ -865,6 +876,14 @@ export default function Reading({
               </button>
             )}
           </div>
+          {priority && <div className="priorityCoach">
+            <strong>이번에 먼저 연습할 것 · {priority.title} ({priority.rows.length}문항)</strong>
+            <p>{priority.tip}</p>
+            {priority.rows.map(x=><button key={x.j+"-"+x.i} onClick={()=>{
+              move(x.j,x.i);
+              requestAnimationFrame(()=>document.querySelector(x.p.kind?".rdwhy":".gapCoach[open]")?.scrollIntoView({block:"center"}))
+            }}>{x.j+1}지문 {x.i+1}번</button>)}
+          </div>}
           {spent && run.mode !== "집중 복습" && (
             <div className="rdsummary">
               {names.map((name, i) => {
@@ -949,7 +968,7 @@ export default function Reading({
       </div>
       {p.kind === 0 ? (
         <>
-          <Words {...{ p, values, change, n, select }} done={!active} />
+          <Words {...{ p, values, change, n, select }} done={!active} flagged={i=>!!run.flags?.[part+"-"+i]} />
           {active && (
             <div className="rdbar rdflags">
               헷갈린 빈칸 표시{" "}
@@ -969,6 +988,7 @@ export default function Reading({
         <Choice
           {...{ p, values, change, n, select }}
           evidence={run.evidence?.[key]}
+          flag={!!run.flags?.[key]}
           mark={(a) => set({ ...run, evidence: { ...run.evidence, [key]: a } })}
           done={!active}
         >

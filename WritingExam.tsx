@@ -1,4 +1,5 @@
 import { ReportIssue } from "./Hub";
+import { BuildCoach, WritingCoach } from "./Coach";
 import React, { useEffect, useState } from "react";
 import { state, save, ask } from "./sync";
 import { capture } from "./notebook.mjs";
@@ -301,6 +302,7 @@ export default function WritingExam({
               {s.end}
             </b>
             <p>{s.why}</p>
+            <BuildCoach s={s}/>
           </details>
         ))}
         {run.questions.map((q, i) => {
@@ -332,6 +334,7 @@ export default function WritingExam({
                   {busy === i ? "채점 중…" : "AI 채점"}
                 </button>
               )}
+              <WritingCoach q={q} text={run.text[i]}/>
               <details>
                 <summary>모범 답안</summary>
                 <p style={{ whiteSpace: "pre-wrap" }}>{q.sample}</p>
