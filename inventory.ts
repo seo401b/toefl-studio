@@ -1,4 +1,6 @@
 import { tasks } from "./buildbank.mjs";
+import { studioListening } from "./studioListening.mjs";
+import { sentenceForm, writingForm, oralForm } from "./studioProductive.mjs";
 import { lessons } from "./lessons";
 import { sets } from "./speaking.mjs";
 import { listenBank, category } from "./listenbank.mjs";
@@ -17,6 +19,11 @@ export function ears(state, replay = false) {
     if (!ids.has(t)) ids.set(t, []);
     ids.get(t).push(i);
   }
+  studioListening.forEach((question, index) => {
+    const id = "studio-v1:" + index;
+    bank[id] = question;
+    add("studio-" + question[0], id);
+  });
   listenBank.forEach(([t], i) => t !== 26 && add(t, i));
   for (const x of state.listenExtra || []) {
     scripts[x.id] = x.lines.map((l) => l.text).join("|");
@@ -36,14 +43,24 @@ export function ears(state, replay = false) {
     ),
   );
   function select(mode) {
+    // Two question forms share local audio. Never repeat a clip within a test.
+    const distinct = groups.map((group) => {
+      const tracks = new Set();
+      return group.filter((ids) => {
+        const track = bank[ids[0]][0];
+        if (tracks.has(track)) return false;
+        tracks.add(track);
+        return true;
+      });
+    });
     if (kinds.includes(mode))
-      return groups[kinds.indexOf(mode)]
+      return distinct[kinds.indexOf(mode)]
         .slice(0, mode === "응답" ? 5 : 1)
         .flat();
     const n = mode === "full" ? quota : [3, 1, 1, 1];
-    return groups.some((a, i) => a.length < n[i])
+    return distinct.some((a, i) => a.length < n[i])
       ? []
-      : groups.flatMap((a, i) => a.slice(0, n[i]).flat());
+      : distinct.flatMap((a, i) => a.slice(0, n[i]).flat());
   }
   return { bank, scripts, kind, groups, select };
 }
@@ -58,11 +75,11 @@ export function writingPool(state, replay = false) {
             h.sentences.map((s) => s.prompt),
           ),
     );
-  const list = [...lessons, ...(state.writeExtra || [])].filter(
+  const list = [...writingForm, ...lessons, ...(state.writeExtra || [])].filter(
     (q) => !used.has(q.id),
   );
   return {
-    tasks: [...tasks, ...(state.buildExtra || [])].filter(
+    tasks: [...sentenceForm, ...tasks, ...(state.buildExtra || [])].filter(
       (t) => !built.has(t[0]),
     ),
     email: list.filter((q) => q.type === "email"),
@@ -77,7 +94,7 @@ export function oralPool(state, replay = false) {
           h.rows.filter((x) => x.seconds || x.grade).map((x) => x.question),
         ),
   );
-  return [...sets, ...(state.speakingSets || [])].filter(
+  return [oralForm, ...sets, ...(state.speakingSets || [])].filter(
     (s) => ![...s.repeat, ...s.interview].some((q) => used.has(q)),
   );
 }

@@ -48,6 +48,11 @@ try {
     mini = fresh.select("mini"),
     full = fresh.select("full");
   assert.equal(full.length, 47);
+  for (const id of full) {
+    const [track, prompt, choices, key, why, line] = fresh.bank[id];
+    assert.ok(prompt && why && choices[key] && clips(track)[line]);
+    assert.equal(new Set(choices).size, 4);
+  }
   assert.equal(mini.length, 12);
   assert(!full.includes(3));
   const used = { listenHistory: [{ ids: mini }] };
@@ -56,7 +61,12 @@ try {
       .select("mini")
       .every((i) => !mini.includes(i)),
   );
-  assert.deepEqual(ears(used).select("full"), []);
+  assert.equal(ears(used).select("full").length, 47);
+  assert.equal(new Set(full.map(id => fresh.bank[id][0])).size, 26);
+  const second = ears({listenHistory:[{ids: full}]}).select("full");
+  assert.equal(second.length, 47);
+  assert.ok(second.every(id => !full.includes(id)));
+  assert.deepEqual(ears({listenHistory:[{ids: full},{ids:second}]}).select("full"), []);
   assert.equal(ears(used, true).select("full").length, 47);
   for (let i = 15; i <= 18; i++) {
     const voices = clips(i).map((x) => x.voice);
@@ -69,6 +79,18 @@ try {
   const w = writingPool({}),
     s = oralPool({}),
     r = available({});
+  const { sentenceForm, writingForm, oralForm } = await server.ssrLoadModule("/studioProductive.mjs");
+  const { readingForm, items } = await server.ssrLoadModule("/readbank.mjs");
+  assert.deepEqual(w.tasks.slice(0,10), sentenceForm);
+  assert.deepEqual([w.email[0],w.discussion[0]],writingForm);
+  assert.deepEqual(s[0],oralForm);
+  assert.equal(s[0].repeat.length,7);
+  assert.equal(s[0].interview.length,4);
+  assert.equal(r.full.flatMap(items).length,50);
+  assert.deepEqual(new Set(r.full), new Set(readingForm));
+  for (const [, , parts, , extra] of sentenceForm) {
+    assert.ok(!parts.split("|").includes(extra));
+  }
   for (const q of w.email) {
     assert(
       q.subject &&
@@ -78,7 +100,7 @@ try {
     );
   }
   const depleted = {
-    listenHistory: [{ ids: full }],
+    listenHistory: [{ ids: full }, {ids: second}],
     writing: { history: w.email.map((q) => ({ questionId: q.id })) },
     writeExams: [{ sentences: w.tasks.map((t) => ({ prompt: t[0] })) }],
     oralHistory: s.map((q) => ({

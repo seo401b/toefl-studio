@@ -1,3 +1,5 @@
+import { studioReading } from "./studioReading.mjs";
+export const readingForm = studioReading(words, read);
 export const names = [
   "Complete the Words",
   "Read in Daily Life",

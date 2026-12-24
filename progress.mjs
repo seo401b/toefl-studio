@@ -1,4 +1,4 @@
-import { bank, additional, items, isRight, fullSet } from "./readbank.mjs";
+import { bank, additional, items, isRight, fullSet, readingForm } from "./readbank.mjs";
 import { wordPacks } from "./wordPacks.mjs";
 export const order = ["Reading", "Listening", "Writing", "Speaking"];
 export const notePages = [
@@ -27,6 +27,7 @@ export function seenIds(state) {
 export function available(state) {
   const seen = new Set(seenIds(state));
   const pool = [
+    ...readingForm,
     ...bank.flat(),
     ...additional,
     ...(state.readExtra || []),

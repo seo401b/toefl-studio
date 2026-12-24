@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { bank, valid, items, isRight, gaps } from "./readbank.mjs";
+import { bank, valid, items, isRight, gaps, readingForm } from "./readbank.mjs";
 for (const set of bank) {
   assert.deepEqual(
     set.map((p) => items(p).length),
@@ -124,7 +124,7 @@ import { listenBank, listenIds } from "./listenbank.mjs";
 import { refill, needed } from "./refill.mjs";
 const freshOnly = additional.slice(-22);
 const stock = {
-  readSeen: [...bank.flat(), ...additional.slice(0, -22)].map(passageId),
+  readSeen: [...readingForm, ...bank.flat(), ...additional.slice(0, -22)].map(passageId),
 };
 for (let round = 0; round < 2; round++) {
   const full = available(stock).full;
@@ -132,7 +132,7 @@ for (let round = 0; round < 2; round++) {
   stock.readSeen.push(...full.map(passageId));
 }
 assert.equal(available(stock).pool.length, 0);
-for (const p of [...bank.flat(), ...additional]) {
+for (const p of [...readingForm, ...bank.flat(), ...additional]) {
   assert.ok(valid(p), p.title);
   for (const q of p.questions || [])
     if (q.prompt.includes("“")) {

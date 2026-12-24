@@ -45,8 +45,7 @@ export default function WritingExam({
       questions = (solo ? [mode] : types).map((k) => pool[k][0]);
     if (questions.some((q) => !q) || pool.tasks.length < count)
       return window.studio.restock("w:" + mode);
-    const sentences = shuffled(pool.tasks)
-      .slice(0, count)
+    const sentences = shuffled(pool.tasks.slice(0, count))
       .map(([prompt, lead, parts, end, extra, why]) => ({
         prompt,
         lead,

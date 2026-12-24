@@ -311,6 +311,7 @@ export default function Listening({ complete = null, notes = false, go }) {
               <p>
                 시작 즉시 영어 음성이 한 번 재생됩니다. 여러 문제가 연결된
                 음원은 한 번만 들려줍니다. 시간에는 음성 재생이 포함됩니다.
+                새 문제 세트는 기존 음원에 다른 질문과 선택지를 사용합니다.
               </p>
               <div className="rdbar">
                 <button className="primary" onClick={() => begin("full")}>
