@@ -226,7 +226,10 @@ function Studio({ sync, ready }) {
     [id, choose] = useState(state.resume?.id || "q1"),
     [version, update] = useState(0),
     [focus, hide] = useState(false),
-    [notice, message] = useState("");
+    [notices, setNotices] = useState<Record<string, {text: string, pending: boolean}>>({});
+  const notice = notices[page]?.text;
+  const message = (text: string, pending = false) =>
+    setNotices(old => ({ ...old, [page]: {text, pending} }));
   const list = [...lessons, ...(state.generated || [])],
     q = list.find((x) => x.id === id) || lessons[0];
   const area = areas.indexOf(
@@ -245,7 +248,7 @@ function Studio({ sync, ready }) {
     test(which);
     p(dest === "notes" ? notePages[0] : dest);
     update((v) => v + 1);
-    message("");
+    if (!notices[page]?.pending) message("");
     window.scrollTo(0, 0);
   }
   function open(key, level = 0) {
@@ -270,19 +273,12 @@ function Studio({ sync, ready }) {
           window.studio.page === page &&
           !window.examRunning &&
           !window.readingRunning;
-        await restock(mode, (text) => {
-          if (visible()) message(text);
-        });
+        await restock(mode, text => message(text, true));
+        message("새 문제가 준비됐어요. 시작을 눌러 주세요.");
         if (!visible()) return;
         update((v) => v + 1);
-        message("새 문제가 준비됐어요. 시작을 눌러 주세요.");
       } catch (e) {
-        if (
-          window.studio.page === page &&
-          !window.examRunning &&
-          !window.readingRunning
-        )
-          message(e.message);
+        message(e.message);
       }
     },
   };

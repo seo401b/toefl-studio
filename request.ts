@@ -1,5 +1,6 @@
 import { ask, state, flush } from "./sync";
 import { merge } from "./demand.mjs";
+import { available } from "./progress.mjs";
 export async function refreshPool() {
   const { pool } = await ask("catalog");
   merge(state, pool);
@@ -16,7 +17,11 @@ export async function restock(mode, message) {
       );
       const r = await ask("supply", { mode });
       if (r.pool) merge(state, r.pool);
-      if (r.ready) return;
+      if (r.ready) {
+        if (mode === "r:0" && !available(state).groups[0].length)
+          throw Error("새 단어 지문이 추가되지 않았어요. 동기화 상태를 확인하고 다시 요청해 주세요.");
+        return;
+      }
       if (r.wait) await new Promise((resolve) => setTimeout(resolve, 5000));
     }
     throw Error("준비 중입니다. 잠시 후 다시 선택해 주세요.");

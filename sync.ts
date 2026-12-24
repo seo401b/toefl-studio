@@ -9,6 +9,7 @@ let owner = "",
   changes = 0;
 export const cacheKey = (k) => "oti:" + owner + ":" + k;
 const drafts = [
+  "wordPackSize",
   "combined",
   "writeDraft",
   "listenDraft",

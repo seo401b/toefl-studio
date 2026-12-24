@@ -1,4 +1,5 @@
 import { bank, additional, items, isRight, fullSet } from "./readbank.mjs";
+import { wordPacks } from "./wordPacks.mjs";
 export const order = ["Reading", "Listening", "Writing", "Speaking"];
 export const notePages = [
   "readingNotes",
@@ -29,6 +30,7 @@ export function available(state) {
     ...bank.flat(),
     ...additional,
     ...(state.readExtra || []),
+    ...wordPacks.slice(0, state.wordPackSize || 0),
   ].filter((p) => {
     const id = passageId(p);
     if (seen.has(id)) return false;
@@ -42,6 +44,18 @@ export function available(state) {
     return ps.every(Boolean) ? ps : null;
   }
   return { pool, groups, mini: assemble(bank[0]), full: assemble(fullSet()) };
+}
+export function nextWordPack(state) {
+  const seen = new Set([...seenIds(state), ...available(state).pool.map(passageId)]);
+  let size = state.wordPackSize || 0;
+  const added = [];
+  while (size < wordPacks.length && added.length < 3) {
+    const passage = wordPacks[size++];
+    const id = passageId(passage);
+    if (!seen.has(id)) added.push(passage);
+    seen.add(id);
+  }
+  return {size, added};
 }
 export function snapshot(run, part, n, t) {
   const spent = [...run.spent];

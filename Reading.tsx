@@ -5,6 +5,7 @@ import { focusWord } from "./readbank.mjs";
 import {
   readNotes,
   available,
+  nextWordPack,
   snapshot,
   resume,
   seenIds,
@@ -298,8 +299,21 @@ export default function Reading({
   const active = !!run && !run.at;
   const { groups, pool, mini, full } = React.useMemo(
     () => available(state),
-    [run?.at, state.readExtra?.length],
+    [run?.at, state.readExtra?.length, state.wordPackSize],
   );
+  const [packNotice, reportPack] = use("");
+  const hasWords = React.useMemo(() => nextWordPack(state).added.length > 0, [groups]);
+  function addWords() {
+    const {size, added} = nextWordPack(state);
+    if (added.length) {
+      save("wordPackSize", size);
+      reportPack("새 지문 " + added.length + "개를 추가했어요.");
+    }
+    return added;
+  }
+  useEffect(() => {
+    if (!notes && !finishSection && !run && !state.wordPackSize && !groups[0].length) addWords();
+  }, [run, groups]);
   const resumeDraft = () => {
     base.current = counter(0);
     const r = resume(state[slot], Date.now());
@@ -358,6 +372,7 @@ export default function Reading({
     return spent;
   }
   function start(list, withLimit = timed, mode = "유형 연습") {
+    reportPack("");
     if (!list)
       return window.studio.restock(mode.includes("미니") ? "r:mini" : "r:full");
     base.current = counter(0);
@@ -419,7 +434,7 @@ export default function Reading({
     if (active && run.until && now >= run.until) finish();
   }, [now, active]);
   function nextPractice(kind, current) {
-    const next = groups[kind][0] || pool[0];
+    const next = groups[kind][0] || (kind === 0 ? addWords()[0] : pool[0]);
     if (next) start([next]);
     else {
       set(null);
@@ -543,12 +558,18 @@ export default function Reading({
                         onClick={() =>
                           group.length
                             ? start([group[0]])
-                            : window.studio.restock("r:" + i)
+                            : i === 0 && hasWords
+                              ? addWords()
+                              : window.studio.restock("r:" + i)
                         }
                       >
-                        연습 시작
+                        {group.length ? "연습 시작" : "새 지문 요청"}
                       </button>
+                      {i === 0 && group.length > 0 && hasWords && (
+                        <button onClick={addWords}>지문 늘리기</button>
+                      )}
                     </div>
+                    {i === 0 && packNotice && <p role="status">{packNotice}</p>}
                   </div>
                 ))}
               </div>

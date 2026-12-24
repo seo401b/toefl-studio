@@ -172,3 +172,20 @@ for (const [track, q, opts, k, reason] of listenBank) {
 console.log(
   "Two unseen forms, term highlighting, replenishment, listening tests OK",
 );
+
+import { nextWordPack } from "./progress.mjs";
+const depletedWords = {readSeen:available({}).groups[0].map(passageId)};
+for(let round=0;round<4;round++){
+ const {size,added}=nextWordPack(depletedWords);
+ assert.equal(added.length,3);
+ for(const p of added){
+  assert.ok(valid(p),p.title);
+  assert.equal(gaps(p).length,10);
+  for(const q of gaps(p)) assert.ok(isRight(p,gaps(p).findIndex(x=>x.pos===q.pos),q.tail))
+ }
+ depletedWords.wordPackSize=size;
+ assert.deepEqual(available(structuredClone(depletedWords)).groups[0],added);
+ depletedWords.readSeen.push(...added.map(passageId));
+}
+assert.equal(nextWordPack(depletedWords).added.length,0);
+assert.equal(available(depletedWords).groups[0].length,0);
