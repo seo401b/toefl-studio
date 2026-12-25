@@ -1,3 +1,4 @@
+import Guest from "./Guest";
 import Oti, { portrait } from "./Oti";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -164,54 +165,7 @@ function App() {
   if (ok) return <Studio sync={sync} ready={ready} />;
   if (member && member.identities?.some((i) => i.provider === "google"))
     return <Consent user={member} enter={() => enter(member)} />;
-  return (
-    <main className="gateway">
-      <article>
-        <Scene name="wave" />
-        <div>
-          <small>OTI　·　TOEFL PRACTICE</small>
-          <h1>
-            매일 조금씩,
-            <br />
-            오티와 함께.
-          </h1>
-          <p>A little better, every day.</p>
-        </div>
-      </article>
-      <section>
-        {logo}
-        <form onSubmit={(e) => e.preventDefault()}>
-          <h2>Oti 시작하기</h2>
-          <button
-            type="button"
-            className="primary"
-            disabled={busy}
-            onClick={google}
-          >
-            Google로 계속하기
-          </button>{" "}
-          <a
-            href={import.meta.env.VITE_POLICY_URL || "./policy.html"}
-            target="_blank"
-            rel="noopener"
-          >
-            이용약관과 개인정보 처리 안내
-          </a>
-          <p role="status">
-            {member ? "신규 가입은 Google 계정으로 진행해 주세요." : msg}
-          </p>
-          {member && (
-            <button
-              type="button"
-              onClick={() => db.auth.signOut({ scope: "local" })}
-            >
-              로그아웃
-            </button>
-          )}
-        </form>
-      </section>
-    </main>
-  );
+  return <Guest {...{ logo, busy, msg, google }} />;
 }
 const nav = [
   ["home", "홈", House],

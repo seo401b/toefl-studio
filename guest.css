@@ -1,0 +1,211 @@
+.trial {
+  min-height: 100svh;
+  padding: 0 5vw 32px;
+  background: #fcfcf6;
+  color: #233d34;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.trial .trTop {
+  display: flex;
+  width: min(100%, 1100px);
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 0;
+}
+.trial button {
+  border-radius: 40px;
+  font-size: 14px;
+  font-weight: 650;
+  background: #fff;
+  min-height: 44px;
+}
+.trial button:hover {
+  background: #e6efdf;
+}
+.trial small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #537456;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 1.3px;
+}
+.trial .trHero {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 3%;
+  width: min(100%, 1100px);
+  margin: auto;
+  padding: 36px 0;
+  text-align: left;
+}
+.trArt {
+  width: 45%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #fff6c9, #f8edb9 61%, transparent 61.4%);
+}
+.trArt img {
+  width: 93%;
+  filter: drop-shadow(0 16px 12px #603a1a14);
+}
+.trial h1 {
+  font-size: clamp(36px, 4.55vw, 62px);
+  letter-spacing: -0.06em;
+  line-height: 1.19;
+  color: #203f32;
+  margin: 22px 0;
+}
+.trial p {
+  color: #566459;
+  line-height: 1.65;
+  margin: 16px 0;
+}
+.trIntro p {
+  font-size: clamp(16px, 1.5vw, 19px);
+}
+.trial button.trGo {
+  width: 100%;
+  max-width: 390px;
+  padding: 17px 12px;
+  color: white;
+  background: #315d46;
+  border: none;
+  font-size: 18px;
+  margin-top: 12px;
+  gap: 12px;
+  box-shadow: 0 5px 0 #1e4230;
+}
+.trial .trGo:hover {
+  background: #234832;
+}
+.trNote,
+.trFoot {
+  font-size: 13px;
+  color: #677367;
+  text-align: center;
+}
+.trNote {
+  margin: 16px auto 0;
+  max-width: 390px;
+}
+.trFoot {
+  margin-top: 25px;
+}
+.trFoot a {
+  color: inherit;
+}
+.trial .trCard {
+  background: white;
+  border: 1px solid #e1e7d8;
+  border-radius: 30px;
+  width: min(100%, 530px);
+  padding: 30px;
+  margin: auto;
+  box-shadow: 0 12px 44px #36421c08;
+}
+.trCard small {
+  justify-content: center;
+}
+.trCard img {
+  width: 118px;
+  display: block;
+  margin: 8px auto;
+}
+.trCard h1 {
+  font-size: clamp(24px, 4vw, 32px);
+  margin: 15px 0;
+}
+.trProgress,
+.trWords {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 17px 0 0;
+}
+.trProgress span {
+  height: 5px;
+  width: 28%;
+  background: #edf0e8;
+  border-radius: 5px;
+}
+.trProgress .lit {
+  background: #548558;
+}
+.trWords {
+  flex-wrap: wrap;
+}
+.trWords button {
+  font-size: 17px;
+  padding: 7px 12px;
+  border-radius: 12px;
+}
+.trial button.trBack {
+  display: flex;
+  margin: 15px auto 0;
+  background: none;
+  border: 0;
+  color: #617466;
+}
+.trTip {
+  background: #f3f6ec;
+  padding: 16px;
+  border-radius: 16px;
+  text-align: left;
+  font-size: 14px;
+}
+.trTip p {
+  margin: 6px 0;
+}
+.trTip div {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .trial .trTop {
+    padding: 12px 0;
+  }
+  .trial .trHero {
+    flex-direction: column;
+    text-align: center;
+    padding: 4px 0 12px;
+    gap: 8px;
+  }
+  .trArt {
+    width: min(64vw, 31svh, 260px);
+  }
+  .trIntro {
+    width: 100%;
+  }
+  .trIntro small {
+    justify-content: center;
+    font-size: 11px;
+  }
+  .trIntro h1 {
+    font-size: clamp(32px, 9vw, 43px);
+    margin: 14px 0;
+  }
+  .trIntro p {
+    font-size: 15px;
+    margin: 12px 0;
+  }
+  .trial .trCard {
+    padding: 20px 13px;
+  }
+  .trCard img {
+    width: 88px;
+  }
+  .trial .trGo {
+    font-size: 16px;
+  }
+  .trFoot {
+    font-size: 12px;
+    margin-top: 16px;
+  }
+}
