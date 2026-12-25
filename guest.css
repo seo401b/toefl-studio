@@ -34,28 +34,6 @@
   font-weight: 750;
   letter-spacing: 1.3px;
 }
-.trial .trHero {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  justify-content: space-evenly;
-  gap: 3%;
-  width: min(100%, 1100px);
-  margin: auto;
-  padding: 36px 0;
-  text-align: left;
-}
-.trArt {
-  width: 45%;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle, #fff6c9, #f8edb9 61%, transparent 61.4%);
-}
-.trArt img {
-  width: 93%;
-  filter: drop-shadow(0 16px 12px #603a1a14);
-}
 .trial h1 {
   font-size: clamp(36px, 4.55vw, 62px);
   letter-spacing: -0.06em;
@@ -67,9 +45,6 @@
   color: #566459;
   line-height: 1.65;
   margin: 16px 0;
-}
-.trIntro p {
-  font-size: clamp(16px, 1.5vw, 19px);
 }
 .trial button.trGo {
   width: 100%;
@@ -171,30 +146,6 @@
   .trial .trTop {
     padding: 12px 0;
   }
-  .trial .trHero {
-    flex-direction: column;
-    text-align: center;
-    padding: 4px 0 12px;
-    gap: 8px;
-  }
-  .trArt {
-    width: min(64vw, 31svh, 260px);
-  }
-  .trIntro {
-    width: 100%;
-  }
-  .trIntro small {
-    justify-content: center;
-    font-size: 11px;
-  }
-  .trIntro h1 {
-    font-size: clamp(32px, 9vw, 43px);
-    margin: 14px 0;
-  }
-  .trIntro p {
-    font-size: 15px;
-    margin: 12px 0;
-  }
   .trial .trCard {
     padding: 20px 13px;
   }
@@ -208,4 +159,191 @@
     font-size: 12px;
     margin-top: 16px;
   }
+}
+.trial .tryHome {
+  padding: 24px 0;
+  width: min(100%, 1000px);
+  margin: auto;
+}
+.tryHome small {
+  justify-content: center;
+}
+.tryHome h1 {
+  font-size: clamp(27px, 5.4vw, 52px);
+  margin: 16px auto;
+}
+.tryHome p {
+  font-size: clamp(15px, 1.6vw, 18px);
+}
+.tryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin: 36px auto 22px;
+}
+.tryGrid button {
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+  background: #e7efdc;
+  border: 1px solid #00000008;
+  border-radius: 26px;
+  padding: 26px 4px;
+  transition: transform 0.2s;
+  color: #203f32;
+}
+.tryGrid button:nth-child(2) {
+  background: #fff0c8;
+}
+.tryGrid button:nth-child(3) {
+  background: #ffe5d4;
+}
+.tryGrid button:nth-child(4) {
+  background: #e2eef7;
+}
+.tryGrid button:hover {
+  transform: translateY(-3px);
+  border-color: #74906e;
+}
+.tryGrid img {
+  width: 80%;
+  max-width: 155px;
+  margin-bottom: 8px;
+}
+.tryGrid span {
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.tryGrid b {
+  display: flex;
+  align-items: center;
+  font-size: 23px;
+  letter-spacing: -1px;
+  margin-left: 12px;
+}
+.tryGrid em {
+  font-style: normal;
+  font-weight: 500;
+}
+.tryGrid strong {
+  background: #315d46;
+  color: white;
+  font-size: 11px;
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  border-radius: 20px;
+  padding: 3px 9px;
+}
+.trial .tryOther {
+  margin-top: 18px;
+  padding: 11px 24px;
+}
+.tryItem .tryPassage {
+  font:
+    500 21px/1.65 Georgia,
+    serif;
+  text-align: left;
+  background: #f7f7ef;
+  padding: 16px;
+  border-radius: 14px;
+  color: #24372c;
+}
+.tryPassage strong {
+  color: #497444;
+  letter-spacing: 2px;
+}
+.tryItem input {
+  display: block;
+  width: 100%;
+  font-size: 18px;
+  margin: 12px 0;
+  text-align: center;
+}
+.tryOptions {
+  display: grid;
+  gap: 7px;
+  margin: 16px 0 4px;
+}
+.tryOptions button {
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 16px;
+  border-radius: 14px;
+}
+.tryItem .trTip {
+  margin: 14px 0 4px;
+}
+.tryItem button:disabled:not(.trGo) {
+  opacity: 0.76;
+}
+.tryItem .tryLine {
+  background: #f2f5ec;
+  min-height: 68px;
+  border-radius: 12px;
+  align-items: center;
+  padding: 8px;
+  font-size: 14px;
+}
+.tryItem .trWords button {
+  padding: 6px 10px;
+  font-size: 16px;
+}
+@media (max-width: 760px) {
+  .tryGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 20px auto 14px;
+    max-width: 440px;
+  }
+  .tryGrid button {
+    border-radius: 20px;
+    padding: 14px 2px;
+    gap: 1px;
+    font-size: 13px;
+  }
+  .tryGrid b {
+    font-size: 19px;
+  }
+  .tryGrid img {
+    width: min(28vw, 14svh, 116px);
+    margin-bottom: 3px;
+  }
+  .tryGrid span {
+    font-size: 10px;
+  }
+  .trial .tryHome {
+    padding: 10px 0;
+  }
+  .tryHome h1 {
+    margin: 10px 0;
+  }
+  .tryHome p {
+    margin: 8px 0;
+  }
+}
+.tryGrid button em {
+  color: #41594e;
+}
+.trial form.tryItem {
+  display: block;
+  max-width: none;
+  width: 100%;
+  margin: 16px 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.tryItem .trWords button {
+  width: auto;
+  margin: 0;
+}
+.tryItem .tryOptions button {
+  margin: 0;
+}
+.tryItem button.trGo {
+  margin: 12px auto 4px;
 }
