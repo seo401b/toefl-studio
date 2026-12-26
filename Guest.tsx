@@ -9,6 +9,9 @@ import { modes, audioIds, TrialItem } from "./TrialItems";
 const ids = [12, 6, 0];
 type Row = { line: string; miss: number[] };
 export default function Guest({ logo, busy, msg, google }) {
+  function login() {
+    if (window.confirm("한국 거주 만 19세 이상만 가입할 수 있어. Google 인증 시 가입 완료 전에도 식별자·이메일·기본 프로필이 일본 도쿄의 Supabase에 전달되고, 공용 인증 계정은 오티 탈퇴 후에도 남아. 계속할까?\n취소하면 무료 체험을 계속할 수 있어.")) google();
+  }
   const [mode, choose] = useState(2),
     [scores, record] = useState<Record<number, number>>({});
   const [step, setStep] = useState(-1),
@@ -63,10 +66,11 @@ export default function Guest({ logo, busy, msg, google }) {
       />
       <div className="trTop">
         {logo}
-        <button disabled={busy} onClick={google}>
+        <button disabled={busy} onClick={login}>
           Google로 로그인
         </button>
       </div>
+      {(home || done) && <div className="trNote">로그인 전 <a href="./policy.html#privacy" target="_blank" rel="noreferrer">개인정보 처리방침</a>에서 인증 정보와 AI 답안의 국외 이전을 확인해 줘.</div>}
       {msg && <p role="status">{msg}</p>}
       {(home || done) && /Instagram|FBAN|FBAV/i.test(navigator.userAgent) && (
         <div className="trNote">
@@ -151,7 +155,7 @@ export default function Guest({ logo, busy, msg, google }) {
             <br />
             앞으로의 학습 기록을 남길 수 있어.
           </p>{" "}
-          <button disabled={busy} className="trGo" onClick={google}>
+          <button disabled={busy} className="trGo" onClick={login}>
             Google로 가입하고 계속하기 <ArrowRight />
           </button>
           <div className="trNote">
@@ -252,11 +256,11 @@ export default function Guest({ logo, busy, msg, google }) {
       )}
       <div className="trFoot">
         <a
-          href={import.meta.env.VITE_POLICY_URL || "./policy.html"}
+          href={"./policy.html"}
           target="_blank"
           rel="noopener"
         >
-          이용약관과 개인정보 처리 안내
+          이용약관과 개인정보 처리방침
         </a>
       </div>
     </div>
