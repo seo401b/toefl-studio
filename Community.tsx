@@ -5,7 +5,7 @@ import { brand, contact, redirect } from "./release";
 import { state, save, flush, hasUnsavedChanges } from "./sync";
 import { clearClock, flushTime } from "./studytime.mjs";
 import "./community.css";
-const env = import.meta.env;
+
 import {
   UserRound,
   ShieldCheck,
@@ -69,15 +69,15 @@ export function Consent({ user, enter }) {
         <p>{user.email}</p>
         <label>
           <input type="checkbox" required />
-          한국 거주 만 19세 이상이며{" "}
-          <a
-            href={env.VITE_POLICY_URL || "./policy.html"}
-            target="_blank"
-            rel="noopener"
-          >
-            이용약관과 개인정보 처리 안내
-          </a>
-          를 확인하고 약관에 동의합니다.
+          한국에 거주하는 만 19세 이상입니다.
+        </label>
+        <label>
+          <input type="checkbox" required />
+          <a href="./policy.html#terms" target="_blank" rel="noreferrer">이용약관</a>에 동의합니다.
+        </label>
+        <label>
+          <input type="checkbox" required />
+          <a href="./policy.html#privacy" target="_blank" rel="noreferrer">개인정보 처리방침</a>에서 회원 기록의 일본 보관과 AI 채점 시 답안·녹음 전송 안내를 확인했습니다.
         </label>
         <button disabled={busy} className="primary">
           가입하고 학습 시작
@@ -240,11 +240,11 @@ export function Account({ sync, go }) {
                 <button disabled={busy}>오류 신고</button>
               </form>
               <a
-                href={env.VITE_POLICY_URL || "./policy.html"}
+                href={"./policy.html"}
                 target="_blank"
                 rel="noopener"
               >
-                이용약관과 개인정보 처리 안내 ↗
+                이용약관과 개인정보 처리방침 ↗
               </a>
               {contact && (
                 <p>
@@ -258,7 +258,7 @@ export function Account({ sync, go }) {
               note="Oti 회원 정보와 학습 기록 삭제"
             >
               <p>
-                프로필, 답안, 녹음, 문의 내역이 영구 삭제돼요. Google 계정과
+                오티 프로필, 답안, 문의 내역을 삭제해요. 다른 기기의 녹음은 해당 브라우저에서 직접 지워 주세요. 비용·감사 기록은 남을 수 있어요. Google 계정과
                 다른 서비스에서 쓰는 공용 로그인 정보는 유지돼요. 다시
                 가입하려면 Google 계정이 필요해요.
               </p>
@@ -282,7 +282,7 @@ export function Account({ sync, go }) {
                         { body: { op: "delete", owner: user.id } },
                       );
                       if (error || !data?.ok) throw Error("withdraw");
-                      sessionStorage.setItem("oti-withdrawn", "1");
+                      try { sessionStorage.setItem("oti-withdrawn", "1"); } catch {}
                       await leave();
                     });
                   }}
